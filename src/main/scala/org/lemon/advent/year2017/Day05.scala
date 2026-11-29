@@ -6,14 +6,20 @@ import scala.annotation.tailrec
 
 private object Day05:
 
-  def parse(input: String) = input.linesIterator.map(_.toInt).toIndexedSeq
+  def parse(input: String) = input.linesIterator.map(_.toInt).toSeq
 
-  @tailrec
-  def run(instructions: Seq[Int], change: Int => Int, pointer: Int = 0, steps: Int = 0): Int =
-    if !instructions.isDefinedAt(pointer) then steps
-    else
-      val offset = instructions(pointer)
-      run(instructions.updated(pointer, change(offset)), change, pointer + offset, steps + 1)
+  def run(instructions: Seq[Int], change: Int => Int) =
+    val offsets = instructions.toArray
+
+    @tailrec
+    def loop(pointer: Int, steps: Int): Int =
+      if !offsets.isDefinedAt(pointer) then steps
+      else
+        val offset = offsets(pointer)
+        offsets(pointer) = change(offset)
+        loop(pointer + offset, steps + 1)
+
+    loop(0, 0)
 
   def part1(input: String) =
     run(parse(input), _ + 1)
