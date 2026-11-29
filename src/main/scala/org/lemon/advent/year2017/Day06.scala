@@ -2,6 +2,8 @@ package org.lemon.advent.year2017
 
 import org.lemon.advent.lib.*
 
+import scala.math.Integral.Implicits.*
+
 private object Day06:
 
   def parse(input: String) = input.wsv.map(_.toInt).toIndexedSeq
@@ -9,8 +11,7 @@ private object Day06:
   def redistribute(banks: Seq[Int]) =
     val blocks = banks.max
     val fullest = banks.indexOf(blocks)
-    val each = blocks / banks.size
-    val extra = blocks % banks.size
+    val (each, extra) = blocks /% banks.size
 
     banks.updated(fullest, 0).zipWithIndex.map { (bank, index) =>
       val distance = (index - fullest - 1) +% banks.size
