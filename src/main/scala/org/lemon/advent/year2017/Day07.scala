@@ -30,19 +30,14 @@ private object Day07:
     val (weight, holding) = towers(name)
     weight + holding.map(branchWeight(towers)).sum
 
-  def correctedWeight(towers: Map[String, (Int, Seq[String])])(name: String): Option[Int] =
+  @tailrec
+  def correctedWeight(towers: Map[String, (Int, Seq[String])])(name: String, expected: Int): Int =
     val (_, holding) = towers(name)
-    val byBranchWeight = holding.groupBy(branchWeight(towers))
-
-    if byBranchWeight.size <= 1 then holding.flatMap(correctedWeight(towers)).headOption
-    else
-      for
-        (branch, names) <- byBranchWeight.find((_, names) => names.size == 1)
-        other <- byBranchWeight.keys.find(_ != branch)
-        odd = names.head
-        (weight, _) = towers(odd)
-      yield correctedWeight(towers)(odd).getOrElse(weight - branch + other)
+    holding.groupBy(branchWeight(towers)).toSeq.sortBy((_, names) => names.size) match
+      case Seq((_, Seq(odd)), (other, _)) => correctedWeight(towers)(odd, other)
+      case _ => expected - holding.map(branchWeight(towers)).sum
 
   def part2(input: String) =
     val towers = parse(input)
-    correctedWeight(towers)(findRoot(towers)).get
+    val root = findRoot(towers)
+    correctedWeight(towers)(root, branchWeight(towers)(root))
