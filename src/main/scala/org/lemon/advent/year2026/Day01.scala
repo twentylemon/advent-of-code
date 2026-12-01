@@ -9,7 +9,7 @@ private object Day01:
 
   def part1(input: String) =
     val counts = parse(input).frequencies
-    counts.keys.toSeq.sortBy(counts).reverse.take(3).product
+    counts.keys.toSeq.sortBy(counts).takeRight(3).product
 
   def part2(input: String) =
     val counts = parse(input).frequencies
