@@ -14,7 +14,7 @@ private object Day05:
     Iterator.from(1)
       .grouped(100_000)
       .flatMap(_.par.flatMap(md).toVector.sortBy(_._1))
-      .map(tup => "%x".format(tup._2))
+      .map(_._2.toInt.toHexString)
       .take(8)
       .mkString
 
@@ -28,5 +28,5 @@ private object Day05:
       .take(8)
       .toSeq
       .sortBy(_._2)
-      .map((_, _, ch) => "%x".format(ch))
+      .map((_, _, ch) => ch.toInt.toHexString)
       .mkString
