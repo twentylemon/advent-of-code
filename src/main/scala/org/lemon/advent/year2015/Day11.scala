@@ -30,7 +30,7 @@ private object Day11:
     else next.take(iol) + (next(iol) + 1).toChar + "a" * (next.size - iol - 1)
 
   def part1(input: String) =
-    Iterator.iterate(input.trim)(increment).drop(1).filter(valid).nth(0)
+    Iterator.iterate(input)(increment).drop(1).filter(valid).nth(0)
 
   def part2(input: String) =
-    Iterator.iterate(input.trim)(increment).drop(1).filter(valid).nth(1)
+    Iterator.iterate(input)(increment).drop(1).filter(valid).nth(1)

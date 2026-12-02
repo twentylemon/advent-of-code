@@ -14,14 +14,14 @@ private object Day04:
     Option.when(hash(0) == 0 && hash(1) == 0 && hash(2) == 0)(idx)
 
   def part1(input: String) =
-    val md = fiveZeros(input.trim)
+    val md = fiveZeros(input)
     Iterator.from(1)
       .grouped(100_000)
       .flatMap(_.par.flatMap(md).seq.minOption)
       .next()
 
   def part2(input: String) =
-    val md = sixZeros(input.trim)
+    val md = sixZeros(input)
     Iterator.from(1)
       .grouped(100_000)
       .flatMap(_.par.flatMap(md).seq.minOption)

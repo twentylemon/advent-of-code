@@ -5,7 +5,7 @@ import org.lemon.advent.lib.*
 private object Day01:
 
   def parse(input: String) =
-    input.trim.map(_.asDigit)
+    input.map(_.asDigit)
 
   def part1(input: String) =
     val digits = parse(input)

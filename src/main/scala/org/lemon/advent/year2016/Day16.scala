@@ -14,7 +14,7 @@ private object Day16:
       .get
 
   def part1(input: String, length: Int = 272) =
-    checksum(fillDisk(input.trim, length))
+    checksum(fillDisk(input, length))
 
   def part2(input: String) =
     part1(input, length = 35651584)

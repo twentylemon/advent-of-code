@@ -7,7 +7,7 @@ import scala.annotation.tailrec
 private object Day17:
 
   def part1(input: String) =
-    val step = input.trim.toInt
+    val step = input.toInt
     val (buffer, _) = (1 to 2017).foldLeft((Vector(0), 0)) { case ((buffer, pos), value) =>
       val insertAt = (pos + step) % buffer.size + 1
       (buffer.patch(insertAt, Seq(value), 0), insertAt)
@@ -15,7 +15,7 @@ private object Day17:
     buffer((buffer.indexOf(2017) + 1) % buffer.size)
 
   def part2(input: String) =
-    val step = input.trim.toInt
+    val step = input.toInt
     @tailrec
     def loop(prev: Int, pos: Int, afterZero: Int): Int =
       if prev == 50_000_000 then afterZero

@@ -14,7 +14,7 @@ private object Day18:
     )
 
   def part1(input: String, rows: Int = 40) =
-    buildRoom(input.trim).take(rows).map(_.count(_ == '.')).sum
+    buildRoom(input).take(rows).map(_.count(_ == '.')).sum
 
   def part2(input: String) =
     part1(input, rows = 400000)

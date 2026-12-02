@@ -16,7 +16,7 @@ private object Day10:
     loop(0, mutable.StringBuilder(2 * str.size))
 
   def part1(input: String, times: Int = 40) =
-    Iterator.iterate(input.trim)(lookSay).nth(times).size
+    Iterator.iterate(input)(lookSay).nth(times).size
 
   def part2(input: String) =
-    Iterator.iterate(input.trim)(lookSay).nth(50).size
+    Iterator.iterate(input)(lookSay).nth(50).size
