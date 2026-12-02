@@ -13,7 +13,7 @@ private object Day13:
     )
 
   def part1(input: String, end: Coord = (31, 39)) =
-    pathFind(adjacency = adjacency(input.trim.toInt), start = Coord(1, 1), end = end).get.distance
+    pathFind(adjacency = adjacency(input.toInt), start = Coord(1, 1), end = end).get.distance
 
   def part2(input: String) =
-    distanceFrom(adjacency = adjacency(input.trim.toInt), start = Coord(1, 1), maxDistance = 50).size
+    distanceFrom(adjacency = adjacency(input.toInt), start = Coord(1, 1), maxDistance = 50).size

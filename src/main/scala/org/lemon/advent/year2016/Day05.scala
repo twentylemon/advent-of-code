@@ -10,7 +10,7 @@ private object Day05:
     Option.when(hash(0) == 0 && hash(1) == 0 && (hash(2) & 0xf0) == 0)((idx, hash(2), ((hash(3) >> 4) & 0x0f).toByte))
 
   def part1(input: String) =
-    val md = goochieMd5(input.trim)
+    val md = goochieMd5(input)
     Iterator.from(1)
       .grouped(100_000)
       .flatMap(_.par.flatMap(md).toVector.sortBy(_._1))
@@ -19,7 +19,7 @@ private object Day05:
       .mkString
 
   def part2(input: String) =
-    val md = goochieMd5(input.trim)
+    val md = goochieMd5(input)
     Iterator.from(1)
       .grouped(100_000)
       .flatMap(_.par.flatMap(md).toVector.sortBy(_._1))

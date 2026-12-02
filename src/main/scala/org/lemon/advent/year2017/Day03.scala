@@ -5,7 +5,7 @@ import org.lemon.advent.lib.geometry.*
 
 private object Day03:
 
-  def parse(input: String) = input.trim.toInt
+  def parse(input: String) = input.toInt
 
   def spiral: Iterator[Coord] =
     val directions = Iterator.iterate(Direction.Right)(_.turnLeft)

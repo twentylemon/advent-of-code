@@ -30,11 +30,11 @@ private object Day14:
       .nth(63)
 
   def part1(input: String) =
-    run(md5(input.trim))
+    run(md5(input))
 
   def stretch(input: String)(idx: Int) =
     val md = instance.get()
     Iterator.iterate(s"$input$idx")(str => hex.formatHex(md.digest(str.getBytes))).nth(2016 + 1)
 
   def part2(input: String) =
-    run(stretch(input.trim))
+    run(stretch(input))

@@ -19,7 +19,7 @@ def knot(lengths: Seq[Int], size: Int, rounds: Int): Seq[Int] =
   loop((0 until size).toVector, List.fill(rounds)(lengths).flatten, pos = 0, skip = 0)
 
 def knotHash(input: String): BigInt =
-  val lengths = input.trim.map(_.toInt) ++ Seq(17, 31, 73, 47, 23)
+  val lengths = input.map(_.toInt) ++ Seq(17, 31, 73, 47, 23)
   val sparse = knot(lengths, size = 256, rounds = 64)
   val dense = sparse.grouped(16).map(_.fold(0)(_ ^ _))
   dense.foldLeft(BigInt(0))((hash, byte) => (hash << 8) | byte)

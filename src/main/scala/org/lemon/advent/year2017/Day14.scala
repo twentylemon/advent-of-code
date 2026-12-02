@@ -9,7 +9,7 @@ private object Day14:
   def hashes(key: String) = (0 until 128).map(row => knotHash(s"$key-$row"))
 
   def part1(input: String) =
-    hashes(input.trim).map(_.bitCount).sum
+    hashes(input).map(_.bitCount).sum
 
   def usedSquares(key: String): Set[Coord] =
     hashes(key).zipWithIndex
@@ -17,7 +17,7 @@ private object Day14:
       .toSet
 
   def part2(input: String) =
-    val used = usedSquares(input.trim)
+    val used = usedSquares(input)
     val regions = used.foldLeft(DisjointSet(used)) { (regions, square) =>
       square.adjacent.filter(used).foldLeft(regions)(_.union(square, _))
     }

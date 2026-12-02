@@ -13,9 +13,9 @@ private object Day20:
     loop(1, 0)
 
   def part1(input: String) =
-    val n = input.trim.toInt
+    val n = input.toInt
     Iterator.from(1).find(10 * sumOfDivisors(_, Int.MaxValue) >= n).get
 
   def part2(input: String) =
-    val n = input.trim.toInt
+    val n = input.toInt
     Iterator.from(1).find(11 * sumOfDivisors(_, 50) >= n).get

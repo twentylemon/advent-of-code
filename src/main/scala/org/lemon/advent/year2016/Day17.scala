@@ -32,14 +32,13 @@ private object Day17:
   def part1(input: String) =
     val end = Coord(3, 3)
     pathFind(
-      adjacency = adjacency(input.trim),
+      adjacency = adjacency(input),
       heuristic = _._1.manhattan(end),
       start = (Coord(0, 0), List.empty[Direction]),
       ends = _._1 == end,
     ).map(p => pathToString(p.at._2)).get
 
   def part2(input: String) =
-    val pass = input.trim
     val paths = mutable.Set.empty[Int]
     val queue = mutable.Queue((Coord(0, 0), List.empty[Direction]))
     val end = Coord(3, 3)
@@ -47,6 +46,6 @@ private object Day17:
     while queue.nonEmpty do
       val state @ (coord, path) = queue.dequeue()
       if coord == end then paths += path.length
-      else queue ++= adjacency(pass)(state)
+      else queue ++= adjacency(input)(state)
 
     paths.max

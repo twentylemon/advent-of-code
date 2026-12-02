@@ -7,7 +7,7 @@ import java.nio.file.*
 import java.time.LocalDate
 
 def read(name: String): String =
-  Using.resource(Source.fromResource(name))(source => source.mkString)
+  Using.resource(Source.fromResource(name))(source => source.mkString.stripLineEnd)
 
 def file(year: Int)(day: Int) = s"year$year/day${"%02d".format(day)}.txt"
 
@@ -34,7 +34,7 @@ def setup(year: Int, day: Int) =
 
       val response = quickRequest
         .get(uri"https://adventofcode.com/$year/day/$day/input")
-        .cookie("session", source.mkString.trim)
+        .cookie("session", source.mkString.stripLineEnd)
         .send(DefaultSyncBackend())
         .body
 
