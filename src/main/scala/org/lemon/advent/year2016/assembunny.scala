@@ -30,8 +30,8 @@ private object Assembunny:
     case Cpy(x, y) => Jnz(x, y)
 
   def run(state: State) =
-    def step(r: String)(map: Option[Int] => Option[Int]) =
-      state.copy(registers = state.registers.updatedWith(r)(map), pointer = state.pointer + 1, output = None)
+    def step(r: String)(value: Int) =
+      state.copy(registers = state.registers.updated(r, value), pointer = state.pointer + 1, output = None)
     def jump(offset: String) = state.copy(pointer = state.pointer + valueOf(offset), output = None)
     def valueOf(x: String) = x.toIntOption.getOrElse(state.registers(x))
 
@@ -39,20 +39,20 @@ private object Assembunny:
       case Seq(Cpy(b, c), Inc(a), Dec(c2), Jnz(c3, oc), Dec(d), Jnz(d2, od))
           if c == c2 && c == c3 && valueOf(oc) == -2 && d == d2 && valueOf(od) == -5 =>
         Some(state.copy(
-          registers = state.registers.updatedWith(a)(_.map(_ + valueOf(b) * valueOf(d))).updated(c, 0).updated(d, 0),
+          registers = state.registers.updated(a, valueOf(a) + valueOf(b) * valueOf(d)).updated(c, 0).updated(d, 0),
           pointer = state.pointer + 6,
           output = None,
         ))
       case Seq(Inc(a), Dec(b), Jnz(b2, o), _*) if b == b2 && valueOf(o) == -2 =>
         Some(state.copy(
-          registers = state.registers.updatedWith(a)(_.map(_ + valueOf(b))).updated(b, 0),
+          registers = state.registers.updated(a, valueOf(a) + valueOf(b)).updated(b, 0),
           pointer = state.pointer + 3,
           output = None,
         ))
       case _ => state.program.lift(state.pointer).map {
-          case Cpy(x, y) => step(y)(_.map(_ => valueOf(x)))
-          case Inc(x) => step(x)(_.map(_ + 1))
-          case Dec(x) => step(x)(_.map(_ - 1))
+          case Cpy(x, y) => step(y)(valueOf(x))
+          case Inc(x) => step(x)(valueOf(x) + 1)
+          case Dec(x) => step(x)(valueOf(x) - 1)
           case Out(x) => state.copy(output = Some(valueOf(x)), pointer = state.pointer + 1)
           case Jnz(x, offset) if valueOf(x) != 0 => jump(offset)
           case Tgl(x) =>
