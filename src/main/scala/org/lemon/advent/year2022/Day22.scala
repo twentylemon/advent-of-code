@@ -34,12 +34,11 @@ private object Day22:
   def start(board: Map[Coord, Char]): NetState =
     (board.keys.filter(coord => coord.y == 0 && board(coord) == '.').minBy(_.x), Right)
 
-  def facingValue(d: Direction) =
-    d match
-      case Right => 0
-      case Down => 1
-      case Left => 2
-      case Up => 3
+  def facingValue(d: Direction) = d match
+    case Right => 0
+    case Down => 1
+    case Left => 2
+    case Up => 3
 
   def wrap(board: Map[Coord, Char], facing: Direction)(at: Coord): Coord =
     val next = at + facing
