@@ -9,10 +9,7 @@ private object Day02:
 
   def parsePulls(pulls: String): Seq[Seq[Dice]] = pulls.split(";")
     .map(_.csv)
-    .map(_.map(dice =>
-      dice match
-        case s"$num $colour" => Dice(num.toInt, colour)
-    ))
+    .map(_.map { case s"$num $colour" => Dice(num.toInt, colour) })
     .toSeq
 
   def parse(input: String): Seq[Game] = input.linesIterator.map {
@@ -23,8 +20,7 @@ private object Day02:
     .flatten
     .groupBy(_.colour)
     .view
-    .mapValues(_.maxBy(dice => dice.num))
-    .mapValues(_.num)
+    .mapValues(_.map(_.num).max)
 
   def isPossible(game: Game): Boolean =
     val max = getMaxPerColour(game)
