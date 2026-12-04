@@ -27,8 +27,8 @@ private object Day22:
         case _ => walked
     loop(path, Vector())
 
-  def parse(in: String): (Map[Coord, Char], Seq[Action]) =
-    val Seq(board, path) = in.chunks
+  def parse(input: String): (Map[Coord, Char], Seq[Action]) =
+    val Seq(board, path) = input.chunks
     (Coord.gridToMap(board).filter(_._2 != ' '), parseActions(path))
 
   def start(board: Map[Coord, Char]): NetState =
@@ -53,8 +53,8 @@ private object Day22:
       case Walk(steps) =>
         (Iterator.iterate(at)(wrap(board, facing)).take(steps + 1).takeWhile(board(_) != '#').last, facing)
 
-  def part1(in: String) =
-    val (board, actions) = parse(in)
+  def part1(input: String) =
+    val (board, actions) = parse(input)
     val (at, facing) = actions.foldLeft(start(board))(walk(board))
     1000 * (at.y + 1) + 4 * (at.x + 1) + facingValue(facing)
 
@@ -82,8 +82,8 @@ private object Day22:
       case Walk(steps) =>
         Iterator.iterate(state)(step(cube)).take(steps + 1).takeWhile((p, _) => surface(p) != '#').last
 
-  def part2(in: String) =
-    val (net, actions) = parse(in)
+  def part2(input: String) =
+    val (net, actions) = parse(input)
     val size = math.sqrt(net.size / 6).toInt
     val cube = Cuboid(size, size, size)
 
