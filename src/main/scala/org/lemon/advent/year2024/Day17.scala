@@ -96,6 +96,9 @@ private object Day17:
 
   def part2(input: String) =
     val (_, b, c, program) = parse(input)
+    // only the example outputs A like this
+    // BigInt((program.reverse :+ 0).mkString, 8).toLong
+
     // the program output depends on the length of A in octal
     // assumption is that the most significant tribit of A relates to the last output
     program.reverse.foldLeft(Seq(0L)) { (acc, ele) =>
