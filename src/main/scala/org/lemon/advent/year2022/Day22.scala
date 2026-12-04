@@ -4,6 +4,8 @@ import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 import org.lemon.advent.lib.graph.*
 
+import scala.annotation.tailrec
+
 private object Day22:
 
   enum Action:
@@ -15,7 +17,7 @@ private object Day22:
   type NetState = (Coord, Direction)
 
   def parseActions(path: String): Seq[Action] =
-    @annotation.tailrec
+    @tailrec
     def loop(path: String, actions: Seq[Action]): Seq[Action] =
       val (steps, rest) = path.span(_.isDigit)
       val walked = actions :+ Walk(steps.toInt)
