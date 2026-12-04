@@ -52,7 +52,7 @@ private object Day21:
               .sum
           ).min
     }
-    code => ('A' +: code).zip(code).map((start, end) => length(start, end, totalBots)).sum
+    code => ('A' +: code).sliding2.map((start, end) => length(start, end, totalBots)).sum
 
   def complexity(code: String, distance: Long) = code.filter(_.isDigit).toInt * distance
 
