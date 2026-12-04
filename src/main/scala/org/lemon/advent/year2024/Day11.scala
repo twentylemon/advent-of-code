@@ -16,7 +16,7 @@ private object Day11:
   def process(stones: Map[Long, Long]) =
     Iterator.iterate(stones)(_
       .map((stone, count) => blink(stone).groupMapReduce(identity)(_ => count)(_ + _))
-      .reduce((a, b) => a ++ b.map { case (k, v) => k -> (v + a.getOrElse(k, 0L)) }))
+      .reduce((a, b) => a ++ b.map((k, v) => k -> (v + a.getOrElse(k, 0L)))))
 
   def part1(input: String) =
     val stones = parse(input).frequencies.view.mapValues(_.toLong).toMap
