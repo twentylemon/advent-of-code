@@ -20,7 +20,7 @@ private object Day07:
       case "$ cd /" => pwd = root
       case s"$$ cd $dir" =>
         pwd = pwd.contents.collect { case d: Directory => d }.find(_.name == dir).get
-      case "$ ls" => "nothing to do"
+      case "$ ls" => ()
       case s"dir $dir" => pwd.contents.add(Directory(dir, pwd))
       case s"$size $name" => pwd.contents.add(Obj(name = name, size = size.toInt))
     }

@@ -2,6 +2,7 @@ package org.lemon.advent.year2025
 
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.ortools.*
+
 import scala.util.Using
 
 private object Day10:

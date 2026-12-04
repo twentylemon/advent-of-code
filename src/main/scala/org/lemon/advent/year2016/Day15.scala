@@ -5,7 +5,6 @@ import org.lemon.advent.lib.*
 private object Day15:
 
   case class Disc(id: Int, positions: Int, starting: Int):
-    def rotate(steps: Int) = copy(starting = (starting + steps) % positions)
     def posAt(time: Int) = (starting + time) % positions
 
   def parse(input: String) = input.linesIterator.map {

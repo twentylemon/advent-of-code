@@ -2,6 +2,7 @@ package org.lemon.advent.year2022
 
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.ortools.*
+
 import scala.collection.mutable
 import scala.util.Using
 
@@ -94,4 +95,5 @@ private object Day19:
   def part1(in: String) =
     in.linesIterator.map(parseBlueprint).map(blueprint => blueprint.id * optimize(blueprint, 24)).sum
 
-  def part2(in: String) = in.linesIterator.take(3).map(parseBlueprint).map(optimize(_, 32)).product
+  def part2(in: String) =
+    in.linesIterator.take(3).map(parseBlueprint).map(optimize(_, 32)).product

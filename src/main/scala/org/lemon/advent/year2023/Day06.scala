@@ -18,9 +18,10 @@ private object Day06:
     if t1.isNaN || t2.isNaN then 0
     else (math.floor(math.max(t1, t2)) - math.ceil(math.min(t1, t2)) + 1).toLong
 
-  def part1(input: String) = parse(input)
-    .map(quadratic)
-    .product
+  def part1(input: String) =
+    parse(input)
+      .map(quadratic)
+      .product
 
   def part2(input: String) =
     val single = parse(input)
