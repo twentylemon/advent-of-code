@@ -8,7 +8,7 @@ class Day11Test extends UnitTest:
   for
     (input, expected) <- Seq(
       "abcdefgh" -> "abcdffaa",
-      "ghijklmn" -> "ghjaabcc"
+      "ghijklmn" -> "ghjaabcc",
     )
   do
     test(s"part 1 example $input") {
