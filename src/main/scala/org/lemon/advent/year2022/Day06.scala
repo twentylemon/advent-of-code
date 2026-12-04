@@ -2,7 +2,7 @@ package org.lemon.advent.year2022
 
 private object Day06:
 
-  private def firstDistinctGroup(in: String, window: Int) = in
+  private def firstDistinctGroup(input: String, window: Int) = input
     .sliding(window)
     .zipWithIndex
     .find((s, _) => s.distinct.length == window)

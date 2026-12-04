@@ -5,13 +5,12 @@ import org.lemon.advent.year2023.Day07.*
 
 class Day07Test extends UnitTest:
 
-  val in = """|32T3K 765
-              |T55J5 684
-              |KK677 28
-              |KTJJT 220
-              |QQQJA 483""".stripMargin
-
   test("part 1 example") {
+    val in = """|32T3K 765
+                |T55J5 684
+                |KK677 28
+                |KTJJT 220
+                |QQQJA 483""".stripMargin
     part1(in) shouldBe 6440
   }
 
@@ -20,6 +19,11 @@ class Day07Test extends UnitTest:
   }
 
   test("part 2 example") {
+    val in = """|32T3K 765
+                |T55J5 684
+                |KK677 28
+                |KTJJT 220
+                |QQQJA 483""".stripMargin
     part2(in) shouldBe 5905
   }
 
