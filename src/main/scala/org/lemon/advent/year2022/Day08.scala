@@ -14,7 +14,7 @@ private object Day08:
     transposed(coord.x).slice(0, coord.y).maxOrNegative < height ||
     transposed(coord.x).slice(coord.y + 1, transposed(coord.x).size).maxOrNegative < height
 
-  def parse(in: String) = in.linesIterator.map(_.toArray.map(_.asDigit).toSeq).toSeq
+  def parse(input: String) = input.linesIterator.map(_.toArray.map(_.asDigit).toSeq).toSeq
 
   def part1(input: String): Int =
     val heights = parse(input)

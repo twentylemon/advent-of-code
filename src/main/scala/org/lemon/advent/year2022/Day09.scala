@@ -25,10 +25,10 @@ private object Day09:
   def move(move: String, rope: Rope, tailPos: mutable.Map[Coord, Int]) = move match
     case s"$dir $n" => update(rope, _.move(Direction(dir)), n.toInt, tailPos)
 
-  def trackTail(in: String, numberOfKnots: Int) =
+  def trackTail(input: String, numberOfKnots: Int) =
     val tailPos = mutable.Map.empty[Coord, Int].withDefaultValue(0)
     val rope = Seq.fill(numberOfKnots)(Coord.origin)
-    in.linesIterator.foldLeft(rope)((r, m) => move(m, r, tailPos))
+    input.linesIterator.foldLeft(rope)((r, m) => move(m, r, tailPos))
     tailPos
 
   def part1(input: String) = trackTail(input, 2).size

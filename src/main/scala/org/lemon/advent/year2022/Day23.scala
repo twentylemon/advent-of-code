@@ -19,8 +19,8 @@ private object Day23:
   def dl(c: Coord) = c.down.left
   def dr(c: Coord) = c.down.right
 
-  def parse(in: String): Set[Coord] =
-    Coord.gridToMap(in).filter(_._2 == '#').keySet
+  def parse(input: String): Set[Coord] =
+    Coord.gridToMap(input).filter(_._2 == '#').keySet
 
   def candidate(elf: Coord, round: Int, elves: Set[Coord]) =
     def move(check: Check) =
@@ -43,10 +43,10 @@ private object Day23:
         Some(afterMove, (afterMove, round + 1))
     )
 
-  def part1(in: String) =
-    val start = parse(in)
+  def part1(input: String) =
+    val start = parse(input)
     val end = simulate(start).nth(9)
     Area(end).size - start.size
 
-  def part2(in: String) =
-    simulate(parse(in)).size + 1
+  def part2(input: String) =
+    simulate(parse(input)).size + 1

@@ -21,11 +21,10 @@ private object Day11:
 
   def increment(password: String) =
     @tailrec
-    def loop(str: List[Char], acc: List[Char]): List[Char] =
-      str match
-        case Nil => 'a' :: acc
-        case 'z' :: tail => loop(tail, 'a' :: acc)
-        case ch :: tail => tail.reverse ::: (ch + 1).toChar :: acc
+    def loop(str: List[Char], acc: List[Char]): List[Char] = str match
+      case Nil => 'a' :: acc
+      case 'z' :: tail => loop(tail, 'a' :: acc)
+      case ch :: tail => tail.reverse ::: (ch + 1).toChar :: acc
     val next = loop(password.reverse.toList, List.empty).mkString
     val iol = next.indexWhere("iol".contains)
     if iol < 0 then next

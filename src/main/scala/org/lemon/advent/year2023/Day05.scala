@@ -45,7 +45,8 @@ private object Day05:
             mapping.ranges
               .filter(_.src.start > almanacNum)
               .map(_.src.start - almanacNum)
-              .minOption.getOrElse(safeToSkip)
+              .minOption
+              .getOrElse(safeToSkip)
           ))
     }
 

@@ -51,18 +51,17 @@ private object Day09:
 
   def defragFiles(segments: Seq[Segment]) =
     @tailrec
-    def defrag(segments: Seq[Segment], result: Seq[Segment] = Seq()): Seq[Segment] =
-      segments match
-        case Free(0) +: tail => defrag(tail, result)
-        case Free(n) +: tail =>
-          tail.lastIndexWhere { case File(len, id) if len <= n => true; case _ => false } match
-            case -1 => defrag(tail, result :+ Free(n))
-            case x =>
-              val file = tail(x).asInstanceOf[File]
-              defrag(Free(n - file.length) +: tail.updated(x, Free(file.length)), result :+ file)
-        case File(0, _) +: tail => defrag(tail, result)
-        case (file: File) +: tail => defrag(tail, result :+ file)
-        case Nil => result
+    def defrag(segments: Seq[Segment], result: Seq[Segment] = Seq()): Seq[Segment] = segments match
+      case Free(0) +: tail => defrag(tail, result)
+      case Free(n) +: tail =>
+        tail.lastIndexWhere { case File(len, id) if len <= n => true; case _ => false } match
+          case -1 => defrag(tail, result :+ Free(n))
+          case x =>
+            val file = tail(x).asInstanceOf[File]
+            defrag(Free(n - file.length) +: tail.updated(x, Free(file.length)), result :+ file)
+      case File(0, _) +: tail => defrag(tail, result)
+      case (file: File) +: tail => defrag(tail, result :+ file)
+      case Nil => result
 
     defrag(segments)
 

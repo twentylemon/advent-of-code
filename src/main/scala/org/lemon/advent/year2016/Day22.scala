@@ -9,10 +9,9 @@ private object Day22:
   case class Disk(loc: Coord, size: Int, used: Int, avail: Int)
 
   def parse(input: String) =
-    def amt(str: String) =
-      str match
-        case s"${size}T" => size.toInt
-        case s"${size}%" => size.toInt
+    def amt(str: String) = str match
+      case s"${size}T" => size.toInt
+      case s"${size}%" => size.toInt
 
     input.linesIterator.drop(2).map(line =>
       val Seq(loc, size, used, avail, _) = line.wsv
