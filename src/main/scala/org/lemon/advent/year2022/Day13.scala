@@ -30,13 +30,14 @@ private object Day13:
             case (Seq(xs*), Seq(ys*)) => xs.lengthCompare(ys)
         case _ => throw AssertionError()
 
-  def part1(input: String) = input.chunks
-    .map(_.linesIterator.toSeq)
-    .map(lines => (parseJson(lines(0)), parseJson(lines(1))))
-    .zipWithIndex
-    .filter({ case ((lhs, rhs), _) => lhs <= rhs })
-    .map(_._2 + 1)
-    .sum
+  def part1(input: String) =
+    input.chunks
+      .map(_.linesIterator.toSeq)
+      .map(lines => (parseJson(lines(0)), parseJson(lines(1))))
+      .zipWithIndex
+      .filter({ case ((lhs, rhs), _) => lhs <= rhs })
+      .map(_._2 + 1)
+      .sum
 
   def part2(input: String) =
     val key1 = "[[2]]"
