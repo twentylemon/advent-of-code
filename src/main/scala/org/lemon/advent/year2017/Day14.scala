@@ -1,6 +1,5 @@
 package org.lemon.advent.year2017
 
-import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 import org.lemon.advent.lib.graph.*
 
