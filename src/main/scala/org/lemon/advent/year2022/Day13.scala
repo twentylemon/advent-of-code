@@ -35,7 +35,7 @@ private object Day13:
       .map(_.linesIterator.toSeq)
       .map(lines => (parseJson(lines(0)), parseJson(lines(1))))
       .zipWithIndex
-      .filter({ case ((lhs, rhs), _) => lhs <= rhs })
+      .filter { case ((lhs, rhs), _) => lhs <= rhs }
       .map(_._2 + 1)
       .sum
 
