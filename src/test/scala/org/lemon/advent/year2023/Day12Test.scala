@@ -4,14 +4,13 @@ import org.lemon.advent.*
 import org.lemon.advent.year2023.Day12.*
 
 class Day12Test extends UnitTest:
-  val in = """|???.### 1,1,3
-              |.??..??...?##. 1,1,3
-              |?#?#?#?#?#?#?#? 1,3,1,6
-              |????.#...#... 4,1,1
-              |????.######..#####. 1,6,5
-              |?###???????? 3,2,1""".stripMargin
-
   test("part 1 example") {
+    val in = """|???.### 1,1,3
+                |.??..??...?##. 1,1,3
+                |?#?#?#?#?#?#?#? 1,3,1,6
+                |????.#...#... 4,1,1
+                |????.######..#####. 1,6,5
+                |?###???????? 3,2,1""".stripMargin
     part1(in) shouldBe 21
   }
 
@@ -20,6 +19,12 @@ class Day12Test extends UnitTest:
   }
 
   test("part 2 example") {
+    val in = """|???.### 1,1,3
+                |.??..??...?##. 1,1,3
+                |?#?#?#?#?#?#?#? 1,3,1,6
+                |????.#...#... 4,1,1
+                |????.######..#####. 1,6,5
+                |?###???????? 3,2,1""".stripMargin
     part2(in) shouldBe 525152
   }
 
