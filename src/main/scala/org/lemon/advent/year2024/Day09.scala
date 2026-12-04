@@ -21,7 +21,7 @@ private object Day09:
           defrag(Free(n - len) +: segments.tail, reverse.tail, result :+ toMove)
         case Free(n) if len > n => // move part of file; no free space left
           defrag(segments.tail, File(len - n, moveId) +: reverse.tail, result :+ File(n, moveId))
-        case file: File =>
+        case file: File => // a file; just copy it forward
           defrag(segments.tail, reverse, result :+ file)
 
     defrag(segments, segments.reverse.collect { case f: File => f })
