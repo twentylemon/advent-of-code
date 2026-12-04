@@ -10,11 +10,10 @@ private object Day02:
 
   case class Game(me: Toss, them: Toss)
 
-  def parseToss(c: Char) =
-    c match
-      case 'A' | 'X' => Rock
-      case 'B' | 'Y' => Paper
-      case 'C' | 'Z' => Scissors
+  def parseToss(c: Char) = c match
+    case 'A' | 'X' => Rock
+    case 'B' | 'Y' => Paper
+    case 'C' | 'Z' => Scissors
 
   def parseGame(s: String) =
     val row = s.wsv.map(_.head).map(parseToss)
@@ -22,17 +21,15 @@ private object Day02:
 
   def score(game: Game) = scoreToss(game) + scoreWin(game)
 
-  def scoreToss(game: Game) =
-    game match
-      case Game(Rock, _) => 1
-      case Game(Paper, _) => 2
-      case Game(Scissors, _) => 3
+  def scoreToss(game: Game) = game match
+    case Game(Rock, _) => 1
+    case Game(Paper, _) => 2
+    case Game(Scissors, _) => 3
 
-  def scoreWin(game: Game) =
-    game match
-      case Game(x, y) if x == y => 3
-      case Game(Rock, Scissors) | Game(Paper, Rock) | Game(Scissors, Paper) => 6
-      case _ => 0
+  def scoreWin(game: Game) = game match
+    case Game(x, y) if x == y => 3
+    case Game(Rock, Scissors) | Game(Paper, Rock) | Game(Scissors, Paper) => 6
+    case _ => 0
 
   def part1(input: String) = input.linesIterator.map(parseGame).map(score).sum
 
@@ -40,11 +37,10 @@ private object Day02:
     case Win, Lose, Draw
   import Outcome.*
 
-  def parseOutcome(c: Char) =
-    c match
-      case 'X' => Lose
-      case 'Y' => Draw
-      case 'Z' => Win
+  def parseOutcome(c: Char) = c match
+    case 'X' => Lose
+    case 'Y' => Draw
+    case 'Z' => Win
 
   case class Strat(them: Toss, outcome: Outcome)
 
