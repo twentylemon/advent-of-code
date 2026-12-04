@@ -1,7 +1,6 @@
 package org.lemon.advent.year2023
 
 private object Day01:
-  def parse(input: String) = input.linesIterator
 
   def part1(input: String) =
     input.linesIterator.map(_.filter(_.isDigit)).map(n => s"${n.head}${n.takeRight(1)}").map(_.toInt).sum
