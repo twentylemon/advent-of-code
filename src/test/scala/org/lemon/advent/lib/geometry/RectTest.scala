@@ -200,7 +200,7 @@ class RectTest extends UnitTest:
         height <- Gen.choose(1, 20)
         grid <- Gen.listOfN(height, Gen.listOfN(width, arbitrary[Int]))
       yield grid
-    check(forAll(gen) { grid => Area(grid).forall(grid.hasCoord) && Area(grid).size == grid.map(_.size).sum })
+    check(forAll(gen) { grid => Area(grid).forall(grid.isDefinedAt) && Area(grid).size == grid.map(_.size).sum })
   }
 
   test("Area(width, height) starts at the origin") {

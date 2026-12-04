@@ -23,7 +23,7 @@ private object Day17:
         else Seq(state.copy(at = state.at + state.direction, forward = state.forward + 1))
 
       (turns ++ forward)
-        .filter(s => grid.hasCoord(s.at))
+        .filter(s => grid.isDefinedAt(s.at))
         .map(s => s -> grid(s.at))
 
     val starts = Seq(State(Coord.origin, Direction.Right, 0), State(Coord.origin, Direction.Down, 0))

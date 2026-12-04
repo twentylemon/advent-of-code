@@ -23,7 +23,7 @@ private object Day21:
     Area(buttons).filter(buttons(_) != ' ').map(coord => buttons(coord) -> coord).toMap
 
   def pathsBetween(buttons: Seq[Seq[Char]])(start: Char, end: Char) =
-    def adjacency(coord: Coord): Seq[Coord] = coord.adjacent.filter(buttons.hasCoord).filter(buttons(_) != ' ')
+    def adjacency(coord: Coord): Seq[Coord] = coord.adjacent.filter(buttons.isDefinedAt).filter(buttons(_) != ' ')
     val map = asMap(buttons)
     allShortestPaths(adjacency, map(start), map(end))
       .map(path => path.path.map(buttons(_)).mkString)
@@ -78,7 +78,7 @@ private object Day21:
     override def toString(): String = s"Node(d=$depressurized, r=$radiated, c=$cold, $pressed)"
   case class Robit(armLocation: Coord, buttons: Seq[Seq[Char]], pushed: String = ""):
     def pointingAt = buttons(armLocation)
-    def wouldBePointingAt(coord: Coord) = Option.when(buttons.hasCoord(coord))(buttons(coord))
+    def wouldBePointingAt(coord: Coord) = Option.when(buttons.isDefinedAt(coord))(buttons(coord))
     override def toString(): String = s"Robit($pointingAt, $pushed)"
 
   def adjacency(code: String)(node: Node): Seq[Node] =
