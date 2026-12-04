@@ -8,7 +8,8 @@ private object Day02:
     .map(_.wsv.map(_.toInt))
     .toSeq
 
-  def part1(input: String) = parse(input).count(isSafe)
+  def part1(input: String) =
+    parse(input).count(isSafe)
 
   def isSafe(report: Seq[Int]): Boolean =
     def diffs = report.sliding2.map((a, b) => (b - a).abs)

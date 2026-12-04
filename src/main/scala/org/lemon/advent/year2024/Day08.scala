@@ -17,11 +17,13 @@ private object Day08:
       .flatMap(coords => coords.pairs.flatMap((a, b) => antinodes(grid)(a, b).filter(cond(a, b, _))))
       .toSet.size
 
-  def part1(input: String) = count(
-    parse(input),
-    (lhs, rhs, c) =>
-      val (l, r) = (lhs.manhattan(c), rhs.manhattan(c))
-      l == 2 * r || r == 2 * l
-  )
+  def part1(input: String) =
+    count(
+      parse(input),
+      (lhs, rhs, c) =>
+        val (l, r) = (lhs.manhattan(c), rhs.manhattan(c))
+        l == 2 * r || r == 2 * l
+    )
 
-  def part2(input: String) = count(parse(input), (_, _, _) => true)
+  def part2(input: String) =
+    count(parse(input), (_, _, _) => true)
