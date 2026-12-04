@@ -16,7 +16,8 @@ private object Day18:
     .collect {
       case (coord, 3) => coord
       case (coord, 2) if living(coord) => coord
-    }.toSet
+    }
+    .toSet
 
   def part1(input: String, steps: Int = 100) =
     val (initial, area) = parse(input)

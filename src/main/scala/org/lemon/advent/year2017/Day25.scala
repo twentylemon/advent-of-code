@@ -25,10 +25,15 @@ private object Day25:
 
   def parse(input: String) =
     val Seq(header, blocks*) = input.chunks.runtimeChecked
-    val states = blocks.map(_.linesIterator.map(_.trim).toSeq).map {
-      case Seq(s"In state $name:", _, z1, z2, z3, _, o1, o2, o3) =>
-        name -> State(parseAction(z1, z2, z3), parseAction(o1, o2, o3))
-    }.sortBy(_._1).map(_._2).toIndexedSeq
+    val states = blocks
+      .map(_.linesIterator.map(_.trim).toSeq)
+      .map {
+        case Seq(s"In state $name:", _, z1, z2, z3, _, o1, o2, o3) =>
+          name -> State(parseAction(z1, z2, z3), parseAction(o1, o2, o3))
+      }
+      .sortBy(_._1)
+      .map(_._2)
+      .toIndexedSeq
     header.linesIterator.map(_.trim).toSeq match
       case Seq(s"Begin in state $start.", s"Perform a diagnostic checksum after $steps steps.") =>
         (Program(states, start.head - 'A'), steps.toInt)
