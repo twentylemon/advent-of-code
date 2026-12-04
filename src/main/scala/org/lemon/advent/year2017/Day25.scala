@@ -16,7 +16,7 @@ private object Day25:
   case class Program(states: Seq[State], state: Int, tape: Tape = Tape())
 
   def parseAction(write: String, move: String, continue: String): Program => Program =
-    (write, move, continue) match
+    (write, move, continue).runtimeChecked match
       case (s"- Write the value $v.", s"- Move one slot to the $d.", s"- Continue with state $n.") =>
         val value = v == "1"
         val dir: Tape => Tape = if d == "right" then _.moveRight else _.moveLeft
@@ -24,7 +24,7 @@ private object Day25:
         program => program.copy(tape = program.tape.write(value).pipe(dir), state = next)
 
   def parse(input: String) =
-    val Seq(header, blocks*) = input.chunks
+    val Seq(header, blocks*) = input.chunks.runtimeChecked
     val states = blocks.map(_.linesIterator.map(_.trim).toSeq).map {
       case Seq(s"In state $name:", _, z1, z2, z3, _, o1, o2, o3) =>
         name -> State(parseAction(z1, z2, z3), parseAction(o1, o2, o3))
