@@ -29,7 +29,7 @@ private object Day20:
 
     override def receive(signal: Boolean, from: Circuit) =
       state(from.name) = signal
-      Some(if state.values.forall(x => x) then false else true)
+      Some(!state.values.forall(identity))
 
   case class Output(name: String) extends Circuit:
     def downstream: Seq[String] = Seq.empty

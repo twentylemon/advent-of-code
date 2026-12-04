@@ -12,10 +12,9 @@ private object Day25:
     def sorted = if pair._1 < pair._2 then pair else pair.swap
 
   def parse(input: String) = input.linesIterator
-    .map {
+    .flatMap {
       case s"$node: $edges" => edges.wsv.flatMap(e => Seq((node, e), (e, node)))
     }
-    .flatten
     .toSeq
     .groupMap(_._1)(_._2)
 

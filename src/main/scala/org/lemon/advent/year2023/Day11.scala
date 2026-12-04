@@ -1,7 +1,7 @@
 package org.lemon.advent.year2023
 
+import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
-import org.lemon.advent.lib.pairs
 
 private object Day11:
 
@@ -27,12 +27,12 @@ private object Day11:
 
   def part1(input: String) =
     val (galaxies, energy) = parse(input)
-    pairs(galaxies)
+    galaxies.pairs
       .map(spaceDistance(_, _, energy, 2))
       .sum
 
   def part2(input: String, energyMult: Long) =
     val (galaxies, energy) = parse(input)
-    pairs(galaxies)
+    galaxies.pairs
       .map(spaceDistance(_, _, energy, energyMult))
       .sum

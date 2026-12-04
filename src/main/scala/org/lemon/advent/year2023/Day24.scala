@@ -36,8 +36,7 @@ private object Day24:
     val hail = parse(input)
     hail.pairs
       .flatMap(futureIntersection2d)
-      .filter((x, y) => x >= min && x <= max && y >= min && y <= max)
-      .size
+      .count((x, y) => x >= min && x <= max && y >= min && y <= max)
 
   def reframe(hail: Hail, velocity: Point3[BigInt]): Hail = hail.copy(velocity = hail.velocity - velocity)
   def reframe(hail: Seq[Hail], velocity: Point3[BigInt]): Seq[Hail] = hail.map(reframe(_, velocity))
