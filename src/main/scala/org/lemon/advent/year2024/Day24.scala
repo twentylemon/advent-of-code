@@ -83,26 +83,29 @@ private object Day24:
     val swaps = for x <- wrongAdds.keys; y <- wrongCarries.keys yield (x, y)
 
     // swap adds and carries; there are 3 pairs out of 4
-    swaps.triples.filter {
-      case ((a, b), (c, d), (e, f)) => a != c && a != e && c != e && b != d && b != f && d != f
-    }.flatMap {
-      case ((a, b), (c, d), (e, f)) =>
-        val swapped = expressions.swap(a, c).swap(b, d).swap(e, f)
-        // display(swapped)
-        val (x, y, z) = (calc(swapped)("x"), calc(swapped)("y"), calc(swapped)("z"))
-        val diff = z ^ (x + y)
-        val wrongBit = (diff.toBinaryString.size - 1).toString.padLeft(2, '0')
-        // found by :eyes: at input... not sure how else this would be done
-        val gongShow = swapped
-          .filter {
-            case (_, And(Reference(x), Reference(y))) if x.endsWith(wrongBit) && y.endsWith(wrongBit) => true
-            case (_, Or(Reference(x), Reference(y))) if x.endsWith(wrongBit) && y.endsWith(wrongBit) => true
-            case (_, Xor(Reference(x), Reference(y))) if x.endsWith(wrongBit) && y.endsWith(wrongBit) => true
-            case _ => false
-          }
-        val last = swapped.swap(gongShow.head._1, gongShow.last._1)
-        // display(last)
-        Option.when(calc(last)("z") == calc(last)("x") + calc(last)("y"))(
-          (Seq(a, b, c, d, e, f) ++ gongShow.keys).sorted.mkString(",")
-        )
-    }.next()
+    swaps.triples
+      .filter {
+        case ((a, b), (c, d), (e, f)) => a != c && a != e && c != e && b != d && b != f && d != f
+      }
+      .flatMap {
+        case ((a, b), (c, d), (e, f)) =>
+          val swapped = expressions.swap(a, c).swap(b, d).swap(e, f)
+          // display(swapped)
+          val (x, y, z) = (calc(swapped)("x"), calc(swapped)("y"), calc(swapped)("z"))
+          val diff = z ^ (x + y)
+          val wrongBit = (diff.toBinaryString.size - 1).toString.padLeft(2, '0')
+          // found by :eyes: at input... not sure how else this would be done
+          val gongShow = swapped
+            .filter {
+              case (_, And(Reference(x), Reference(y))) if x.endsWith(wrongBit) && y.endsWith(wrongBit) => true
+              case (_, Or(Reference(x), Reference(y))) if x.endsWith(wrongBit) && y.endsWith(wrongBit) => true
+              case (_, Xor(Reference(x), Reference(y))) if x.endsWith(wrongBit) && y.endsWith(wrongBit) => true
+              case _ => false
+            }
+          val last = swapped.swap(gongShow.head._1, gongShow.last._1)
+          // display(last)
+          Option.when(calc(last)("z") == calc(last)("x") + calc(last)("y"))(
+            (Seq(a, b, c, d, e, f) ++ gongShow.keys).sorted.mkString(",")
+          )
+      }
+      .next()

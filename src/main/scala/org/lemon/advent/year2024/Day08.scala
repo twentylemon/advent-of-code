@@ -15,7 +15,8 @@ private object Day08:
     val freqs = grid.filterNot(_._2 == '.').groupBy(_._2).values.map(_.keys)
     freqs
       .flatMap(coords => coords.pairs.flatMap((a, b) => antinodes(grid)(a, b).filter(cond(a, b, _))))
-      .toSet.size
+      .toSet
+      .size
 
   def part1(input: String) = count(
     parse(input),

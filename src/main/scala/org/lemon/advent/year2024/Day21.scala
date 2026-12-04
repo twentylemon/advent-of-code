@@ -50,7 +50,8 @@ private object Day21:
             nested.sliding2
               .map((start, end) => length(start, end, depth - 1))
               .sum
-          ).min
+          )
+          .min
     }
     code => ('A' +: code).sliding2.map((start, end) => length(start, end, totalBots)).sum
 
