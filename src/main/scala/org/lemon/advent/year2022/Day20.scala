@@ -19,10 +19,10 @@ private object Day20:
 
   def part1(input: String) =
     val m = mix(input.linesIterator.map(_.toLong).toSeq)
-    val i = m.indexWhere(_ == 0)
+    val i = m.indexOf(0L)
     m((i + 1000) % m.size) + m((i + 2000) % m.size) + m((i + 3000) % m.size)
 
   def part2(input: String) =
     val m = mix(input.linesIterator.map(_.toLong).map(811589153L * _).toSeq, 10)
-    val i = m.indexWhere(_ == 0)
+    val i = m.indexOf(0L)
     m((i + 1000) % m.size) + m((i + 2000) % m.size) + m((i + 3000) % m.size)

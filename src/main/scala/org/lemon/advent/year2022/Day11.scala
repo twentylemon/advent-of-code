@@ -42,7 +42,7 @@ private object Day11:
   def turn(relax: BigInt => BigInt)(id: Int)(monkeys: Map[Int, Monkey]): Map[Int, Monkey] =
     val monkey = monkeys(id)
     val toQueue = monkey.items
-      .map(worry => monkey.inspect(worry))
+      .map(monkey.inspect)
       .map(relax)
       .groupBy(monkey.target)
       .map((i, queue) => monkeys(i).copy(items = monkeys(i).items ++ queue))
