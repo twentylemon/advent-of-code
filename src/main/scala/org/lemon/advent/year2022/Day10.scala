@@ -22,8 +22,8 @@ private object Day10:
 
   def signalStrength(state: State, cycle: Int) = cycle * state.registers("x")
 
-  def part1(program: String) =
-    program.linesIterator
+  def part1(input: String) =
+    input.linesIterator
       .map(parse)
       .foldLeft(Seq.fill(2)(State(Map("x" -> 1))))((state, instruction) => state ++ instruction(state.last))
       .zipWithIndex
@@ -31,8 +31,8 @@ private object Day10:
       .map(signalStrength.tupled)
       .sum
 
-  def part2(program: String) =
-    program.linesIterator
+  def part2(input: String) =
+    input.linesIterator
       .map(parse)
       .foldLeft(Seq.fill(1)(State(Map("x" -> 1))))((state, instruction) => state ++ instruction(state.last))
       .zipWithIndex

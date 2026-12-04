@@ -15,8 +15,8 @@ private object Day21:
       )
     case s"$v: $lit" => (v, Literal(lit.toLong))
 
-  def part1(in: String) =
-    val monkeys = in.linesIterator.map(parseExpression).toMap
+  def part1(input: String) =
+    val monkeys = input.linesIterator.map(parseExpression).toMap
     ExpressionContext(monkeys)("root")
 
   def solve(target: String, simplifiedExpression: Expression[Long], knownValue: Long): Long =
@@ -38,8 +38,8 @@ private object Day21:
         case _ => ???
     loop(simplifiedExpression, knownValue)
 
-  def part2(in: String) =
-    val monkeys = in.linesIterator.map(parseExpression).toMap
+  def part2(input: String) =
+    val monkeys = input.linesIterator.map(parseExpression).toMap
     val human = "humn"
     val context = ExpressionContext(monkeys - human)
 
