@@ -29,8 +29,6 @@ private object Day17:
     val starts = Seq(State(Coord.origin, Direction.Right, 0), State(Coord.origin, Direction.Down, 0))
     pathFind(adjacency, _.at.manhattan(end), starts, _.at == end).get.distance
 
-  def part1(input: String) =
-    solve(parse(input), 1, 3)
+  def part1(input: String) = solve(parse(input), 1, 3)
 
-  def part2(input: String) =
-    solve(parse(input), 4, 10)
+  def part2(input: String) = solve(parse(input), 4, 10)

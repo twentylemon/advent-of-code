@@ -13,13 +13,11 @@ private object Day09:
       .map(_.last)
       .sum
 
-  def part1(input: String) =
-    parse(input)
-      .map(nextSequenceValue)
-      .sum
+  def part1(input: String) = parse(input)
+    .map(nextSequenceValue)
+    .sum
 
-  def part2(input: String) =
-    parse(input)
-      .map(_.reverse)
-      .map(nextSequenceValue)
-      .sum
+  def part2(input: String) = parse(input)
+    .map(_.reverse)
+    .map(nextSequenceValue)
+    .sum
