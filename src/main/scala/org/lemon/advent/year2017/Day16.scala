@@ -23,8 +23,8 @@ private object Day16:
   def dance(moves: Seq[Move])(dancers: String) =
     moves.foldLeft(dancers)((dancers, move) => move(dancers))
 
-  def part1(input: String, programs: Int = 16): String =
+  def part1(input: String, programs: Int = 16) =
     dance(parse(input))(lineup(programs))
 
-  def part2(input: String, programs: Int = 16, dances: Int = 1_000_000_000): String =
+  def part2(input: String, programs: Int = 16, dances: Int = 1_000_000_000) =
     findCycleBy(lineup(programs))(dance(parse(input))).stateAt(dances)

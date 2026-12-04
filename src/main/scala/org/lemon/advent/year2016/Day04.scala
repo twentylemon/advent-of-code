@@ -26,10 +26,9 @@ private object Day04:
         val mapped = room.name.map {
           case '-' => ' '
           case ch => ((ch - 'a' + room.sector) % 26 + 'a').toChar
-        }.mkString
+        }
         room.copy(name = mapped)
       )
-      .sortBy(_.name)
       .find(_.name == "northpole object storage")
       .map(_.sector)
       .get
