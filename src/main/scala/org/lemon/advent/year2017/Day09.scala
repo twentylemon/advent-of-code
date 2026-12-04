@@ -6,16 +6,15 @@ private object Day09:
 
   def score(stream: List[Char]): (Int, Int) =
     @tailrec
-    def loop(stream: List[Char], depth: Int, garbage: Boolean, total: Int, removed: Int): (Int, Int) =
-      stream match
-        case '!' :: _ :: rest if garbage => loop(rest, depth, garbage, total, removed)
-        case '>' :: rest if garbage => loop(rest, depth, garbage = false, total, removed)
-        case _ :: rest if garbage => loop(rest, depth, garbage, total, removed + 1)
-        case '{' :: rest => loop(rest, depth + 1, garbage, total, removed)
-        case '}' :: rest => loop(rest, depth - 1, garbage, total + depth, removed)
-        case '<' :: rest => loop(rest, depth, garbage = true, total, removed)
-        case _ :: rest => loop(rest, depth, garbage, total, removed)
-        case Nil => (total, removed)
+    def loop(stream: List[Char], depth: Int, garbage: Boolean, total: Int, removed: Int): (Int, Int) = stream match
+      case '!' :: _ :: rest if garbage => loop(rest, depth, garbage, total, removed)
+      case '>' :: rest if garbage => loop(rest, depth, garbage = false, total, removed)
+      case _ :: rest if garbage => loop(rest, depth, garbage, total, removed + 1)
+      case '{' :: rest => loop(rest, depth + 1, garbage, total, removed)
+      case '}' :: rest => loop(rest, depth - 1, garbage, total + depth, removed)
+      case '<' :: rest => loop(rest, depth, garbage = true, total, removed)
+      case _ :: rest => loop(rest, depth, garbage, total, removed)
+      case Nil => (total, removed)
 
     loop(stream, depth = 0, garbage = false, total = 0, removed = 0)
 
