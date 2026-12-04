@@ -4,6 +4,8 @@ import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 import org.lemon.advent.lib.graph.*
 
+import scala.annotation.tailrec
+
 private object Day18:
 
   def parse(input: String) = input.linesIterator.map {
@@ -27,7 +29,7 @@ private object Day18:
     val open = area.toSet -- bytes
     val cells = open.foldLeft(DisjointSet(area.toSeq))(join(open))
 
-    @annotation.tailrec
+    @tailrec
     def loop(cells: DisjointSet[Coord], open: Set[Coord], fallen: List[Coord]): Coord =
       val freed = open + fallen.head
       val joined = join(freed)(cells, fallen.head)

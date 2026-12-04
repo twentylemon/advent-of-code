@@ -1,5 +1,6 @@
 package org.lemon.advent.lib
 
+import scala.annotation.tailrec
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
@@ -22,7 +23,7 @@ extension [N: Integral](a: N)
 
   /** @return the greatest common divisor of this and `b` */
   def gcd(b: N): N =
-    @annotation.tailrec
+    @tailrec
     def loop(a: N, b: N): N = if b == `0` then a.abs else loop(b, a % b)
     loop(a, b)
 

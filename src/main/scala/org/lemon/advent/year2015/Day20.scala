@@ -1,9 +1,11 @@
 package org.lemon.advent.year2015
 
+import scala.annotation.tailrec
+
 private object Day20:
 
   def sumOfDivisors(n: Int, limit: Int) =
-    @annotation.tailrec
+    @tailrec
     def loop(d: Int, sum: Int): Int =
       if d * d > n then sum
       else if n % d != 0 then loop(d + 1, sum)

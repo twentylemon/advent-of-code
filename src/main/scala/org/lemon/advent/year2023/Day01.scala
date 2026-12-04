@@ -23,7 +23,8 @@ private object Day01:
     val max = nums.map((k, v) => (line.lastIndexOf(k), k)).view.filterKeys(_ != -1)
     (nums(min(min.keySet.min)), nums(max(max.keySet.max)))
 
-  def part2(input: String) = input.linesIterator
-    .map(find)
-    .map((x, y) => 10 * x + y)
-    .sum
+  def part2(input: String) =
+    input.linesIterator
+      .map(find)
+      .map((x, y) => 10 * x + y)
+      .sum
