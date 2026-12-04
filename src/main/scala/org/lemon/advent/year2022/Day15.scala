@@ -10,7 +10,7 @@ private object Day15:
 
   def parseSensor(line: String) = line match
     case s"Sensor at x=$xs, y=$ys: closest beacon is at x=$xb, y=$yb" =>
-      Sensor(sensor = Coord(xs.toInt, ys.toInt), beacon = Coord(xb.toInt, yb.toInt))
+      Sensor(sensor = (xs.toInt, ys.toInt), beacon = (xb.toInt, yb.toInt))
 
   def coverage(sensor: Sensor, row: Int) =
     val diff = (sensor.sensor.y - row).abs

@@ -17,7 +17,7 @@ private object Day22:
     input.linesIterator.drop(2).map(line =>
       val Seq(loc, size, used, avail, _) = line.wsv
       loc match
-        case s"/dev/grid/node-x$x-y$y" => Disk(Coord(x.toInt, y.toInt), amt(size), amt(used), amt(avail))
+        case s"/dev/grid/node-x$x-y$y" => Disk((x.toInt, y.toInt), amt(size), amt(used), amt(avail))
     ).toIndexedSeq
 
   def part1(input: String) =

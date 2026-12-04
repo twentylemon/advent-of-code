@@ -71,7 +71,7 @@ private object Day10:
           case BorderState.Left => grid(loc).char == 'J'
           case BorderState.Right => grid(loc).char == 'L'
 
-    val origin = Coord(destination.x, 0)
+    val origin: Coord = (destination.x, 0)
     Iterator.unfold((origin, BorderState.Nil))((loc, border) =>
       if loc == destination then None
       else Some((if intersectsPath(loc, border) then 1 else 0, (loc.down, nextBorder(loc, border))))

@@ -12,7 +12,7 @@ private object Day13:
       java.lang.Integer.bitCount(wall) % 2 == 0
     )
 
-  def part1(input: String, end: Coord = Coord(31, 39)) =
+  def part1(input: String, end: Coord = (31, 39)) =
     pathFind(adjacency = adjacency(input.toInt), start = Coord(1, 1), end = end).get.distance
 
   def part2(input: String) =
