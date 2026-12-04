@@ -16,12 +16,12 @@ private object Day24:
   def move(blizzard: Blizzard, area: Area) =
     blizzard.copy(at = area.wrap(blizzard.at + blizzard.direction))
 
-  def parseBoard(in: String) =
-    val lines = in.linesIterator.toSeq
+  def parseBoard(input: String) =
+    val lines = input.linesIterator.toSeq
     val start = (lines.head.indexOf('.'), 0)
     val end = (lines.last.indexOf('.'), lines.size - 1)
     val bounds = Area(xRange = 1 to lines.head.size - 2, yRange = 1 to lines.size - 2)
-    val initialBlizzards = Coord.gridToMap(in)
+    val initialBlizzards = Coord.gridToMap(input)
       .filter((_, char) => char != '.' && char != '#')
       .map((pos, char) => Blizzard(at = pos, direction = Direction(char)))
       .toSeq
@@ -48,12 +48,12 @@ private object Day24:
 
     pathFind(adjacency, _.at `manhattan` maze.end, start, _.at == maze.end).get.at
 
-  def part1(in: String) =
-    val maze = parseBoard(in)
+  def part1(input: String) =
+    val maze = parseBoard(input)
     solve(maze).time
 
-  def part2(in: String) =
-    val maze = parseBoard(in)
+  def part2(input: String) =
+    val maze = parseBoard(input)
     val moveThoseDamnElves = solve(maze)
     val goBackCauseTheyJerks = solve(maze.copy(start = maze.end, end = maze.start), moveThoseDamnElves.time)
     val meetBackUpFfs = solve(maze, goBackCauseTheyJerks.time)
