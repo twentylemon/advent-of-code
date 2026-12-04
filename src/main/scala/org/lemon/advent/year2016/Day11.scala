@@ -14,7 +14,8 @@ private object Day11:
           case (element, s"generator$_") => (element, true) -> (i + 1)
           case (micro, s"microchip$_") => (micro.dropRight("-compatible".size), false) -> (i + 1)
         }
-      ).toSeq
+      )
+      .toSeq
       .groupBy(_._1._1)
       .values
       .map(ele => (ele.find(_._1._2).get._2, ele.find(!_._1._2).get._2)) // pairs (gen, chip)
