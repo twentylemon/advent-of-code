@@ -1,7 +1,5 @@
 package org.lemon.advent.year2017
 
-import org.lemon.advent.lib.*
-
 import scala.annotation.tailrec
 
 private object Day05:

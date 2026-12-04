@@ -1,7 +1,5 @@
 package org.lemon.advent.year2017
 
-import org.lemon.advent.lib.*
-
 private object Day08:
 
   type Registers = Map[String, Int]
