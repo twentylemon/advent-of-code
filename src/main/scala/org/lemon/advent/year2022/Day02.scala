@@ -35,8 +35,7 @@ private object Day02:
       case Game(Rock, Scissors) | Game(Paper, Rock) | Game(Scissors, Paper) => 6
       case _ => 0
 
-  def part1(input: String) =
-    input.linesIterator.map(parseGame).map(score).sum
+  def part1(input: String) = input.linesIterator.map(parseGame).map(score).sum
 
   sealed trait Outcome
   case object Win extends Outcome
@@ -62,5 +61,4 @@ private object Day02:
     val row = s.wsv.map(_.head)
     Strat(them = parseToss(row(0)), outcome = parseOutcome(row(1)))
 
-  def part2(input: String) =
-    input.linesIterator.map(parseStrat).map(x => score(x)).sum
+  def part2(input: String) = input.linesIterator.map(parseStrat).map(x => score(x)).sum

@@ -8,8 +8,6 @@ private object Day06:
     .find((s, _) => s.distinct.length == window)
     .get._2 + window
 
-  def part1(input: String) =
-    firstDistinctGroup(input, 4)
+  def part1(input: String) = firstDistinctGroup(input, 4)
 
-  def part2(input: String) =
-    firstDistinctGroup(input, 14)
+  def part2(input: String) = firstDistinctGroup(input, 14)
