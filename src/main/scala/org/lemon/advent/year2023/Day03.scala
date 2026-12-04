@@ -49,5 +49,5 @@ private object Day03:
       .filter(_.sym == '*')
       .map(sym => findSurroundingParts(sym.coord, parts))
       .filter(_.size == 2)
-      .map(_.map(part => part.num).product)
+      .map(_.map(_.num).product)
       .sum

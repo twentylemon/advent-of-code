@@ -4,9 +4,7 @@ private object Day06:
 
   private def firstDistinctGroup(input: String, window: Int) = input
     .sliding(window)
-    .zipWithIndex
-    .find((s, _) => s.distinct.length == window)
-    .get._2 + window
+    .indexWhere(_.distinct.length == window) + window
 
   def part1(input: String) = firstDistinctGroup(input, 4)
 

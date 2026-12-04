@@ -6,7 +6,7 @@ import org.lemon.advent.lib.graph.*
 private object Day17:
 
   def parse(input: String) = input.linesIterator
-    .map(_.toSeq.map(ch => ch.asDigit))
+    .map(_.toSeq.map(_.asDigit))
     .toSeq
 
   def solve(grid: Seq[Seq[Int]], minForward: Int, maxForward: Int) =

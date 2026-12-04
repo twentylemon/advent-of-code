@@ -5,14 +5,14 @@ import org.lemon.advent.lib.*
 private object Day13:
 
   def parse(input: String) = input.chunks
-    .map(g => g.linesIterator.map(_.toSeq).toSeq)
+    .map(_.linesIterator.map(_.toSeq).toSeq)
 
   def reflecting(grid: Seq[Seq[Char]], diff: Int) =
     val idx = grid.indices
       .drop(1)
       .map(y => (grid.take(y).reverse, grid.drop(y)))
       .map((top, bottom) => top.zip(bottom).map((t, b) => t.zip(b).count(_ != _)).sum)
-      .indexWhere(_ == diff)
+      .indexOf(diff)
     if idx >= 0 then idx + 1 else -1
 
   def run(input: String, diff: Int) = parse(input)

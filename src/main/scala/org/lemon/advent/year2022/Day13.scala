@@ -18,18 +18,17 @@ private object Day13:
     def asSeq: Seq[Json] = json.asArray.get
 
   given Ordering[Json] with
-    def compare(lhs: Json, rhs: Json): Int =
-      (lhs, rhs) match
-        case (l, r) if l.isNumber && r.isNumber => l.asInt - r.asInt
-        case (l, r) if l.isNumber && r.isArray => compare(Seq(l.asInt).asJson, r)
-        case (l, r) if l.isArray && r.isNumber => compare(l, Seq(r.asInt).asJson)
-        case (l, r) if l.isArray && r.isArray =>
-          (l.asSeq, r.asSeq) match
-            case (Seq(x, xs*), Seq(y, ys*)) =>
-              val comp = compare(x, y)
-              if comp != 0 then comp else compare(xs.asJson, ys.asJson)
-            case (Seq(xs*), Seq(ys*)) => xs.lengthCompare(ys)
-        case _ => throw AssertionError()
+    def compare(lhs: Json, rhs: Json): Int = (lhs, rhs) match
+      case (l, r) if l.isNumber && r.isNumber => l.asInt - r.asInt
+      case (l, r) if l.isNumber && r.isArray => compare(Seq(l.asInt).asJson, r)
+      case (l, r) if l.isArray && r.isNumber => compare(l, Seq(r.asInt).asJson)
+      case (l, r) if l.isArray && r.isArray =>
+        (l.asSeq, r.asSeq) match
+          case (Seq(x, xs*), Seq(y, ys*)) =>
+            val comp = compare(x, y)
+            if comp != 0 then comp else compare(xs.asJson, ys.asJson)
+          case (Seq(xs*), Seq(ys*)) => xs.lengthCompare(ys)
+      case _ => throw AssertionError()
 
   def part1(input: String) =
     input.chunks

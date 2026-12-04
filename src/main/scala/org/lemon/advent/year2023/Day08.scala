@@ -36,7 +36,7 @@ private object Day08:
     .toMap
 
   def cyclesUntilEnd(cycle: Map[String, String], start: String) =
-    Iterator.iterate(start)(loc => cycle(loc))
+    Iterator.iterate(start)(cycle)
       .zipWithIndex
       .collectFirst { case (loc, steps) if loc.endsWith("Z") => steps.toLong }
       .get

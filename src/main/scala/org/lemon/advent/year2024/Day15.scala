@@ -36,8 +36,8 @@ private object Day15:
 
     if moves.exists(c => grid(c + dir) == '#') then grid
     else
-      val gapsFilled = moves.foldLeft(grid) { (g, coord) => g.updated(coord, '.') }
-      moves.foldLeft(gapsFilled) { (g, coord) => g.updated(coord + dir, grid(coord)) }
+      val gapsFilled = moves.foldLeft(grid)((g, coord) => g.updated(coord, '.'))
+      moves.foldLeft(gapsFilled)((g, coord) => g.updated(coord + dir, grid(coord)))
 
   def gps(grid: Map[Coord, Char], box: Char) =
     grid.filter(_._2 == box).keysIterator.map(c => 100 * c.y + c.x).sum

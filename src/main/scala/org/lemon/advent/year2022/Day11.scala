@@ -13,12 +13,11 @@ private object Day11:
       totalInspected: Int = 0
   )
 
-  def parseInspect(op: String): BigInt => BigInt =
-    op.strip match
-      case "Operation: new = old + old" => (old: BigInt) => old + old
-      case "Operation: new = old * old" => (old: BigInt) => old * old
-      case s"Operation: new = old + $rhs" => (old: BigInt) => old + rhs.toInt
-      case s"Operation: new = old * $rhs" => (old: BigInt) => old * rhs.toInt
+  def parseInspect(op: String): BigInt => BigInt = op.strip match
+    case "Operation: new = old + old" => (old: BigInt) => old + old
+    case "Operation: new = old * old" => (old: BigInt) => old * old
+    case s"Operation: new = old + $rhs" => (old: BigInt) => old + rhs.toInt
+    case s"Operation: new = old * $rhs" => (old: BigInt) => old * rhs.toInt
 
   def parseTarget(test: String, ifTrue: String, ifFalse: String): BigInt => Int =
     val trueTarget = ifTrue.wsv.last.toInt
@@ -26,9 +25,8 @@ private object Day11:
     test.strip match
       case s"Test: divisible by $n" => (x: BigInt) => if x % n.toInt == 0 then trueTarget else falseTarget
 
-  def parseDivisor(test: String): Int =
-    test.strip match
-      case s"Test: divisible by $n" => n.toInt
+  def parseDivisor(test: String): Int = test.strip match
+    case s"Test: divisible by $n" => n.toInt
 
   def parseMonkey(in: String) =
     val lines = in.linesIterator.map(_.strip).toSeq
@@ -42,7 +40,7 @@ private object Day11:
   def turn(relax: BigInt => BigInt)(id: Int)(monkeys: Map[Int, Monkey]): Map[Int, Monkey] =
     val monkey = monkeys(id)
     val toQueue = monkey.items
-      .map(worry => monkey.inspect(worry))
+      .map(monkey.inspect)
       .map(relax)
       .groupBy(monkey.target)
       .map((i, queue) => monkeys(i).copy(items = monkeys(i).items ++ queue))
