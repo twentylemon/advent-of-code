@@ -32,7 +32,7 @@ private object Day16:
     fill(adjacency, photon).map(_.position).size
 
   def part1(input: String) =
-    countEnergized(parse(input), Photon(position = (0, 0), velocity = unitRight))
+    countEnergized(parse(input), Photon(position = Coord.origin, velocity = unitRight))
 
   def part2(input: String) =
     val grid = parse(input)
