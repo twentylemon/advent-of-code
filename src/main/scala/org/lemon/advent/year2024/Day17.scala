@@ -12,28 +12,26 @@ private object Day17:
       registerC: Long,
       output: Seq[Int],
   ):
-    def opCodes(op: Int): Op =
-      op match
-        case 0 => adv
-        case 1 => bxl
-        case 2 => bst
-        case 3 => jnz
-        case 4 => bxc
-        case 5 => out
-        case 6 => bdv
-        case 7 => cdv
+    def opCodes(op: Int): Op = op match
+      case 0 => adv
+      case 1 => bxl
+      case 2 => bst
+      case 3 => jnz
+      case 4 => bxc
+      case 5 => out
+      case 6 => bdv
+      case 7 => cdv
 
     def instruction = program(pointer)
     def operand = program(pointer + 1)
 
     def literal = operand
-    def combo: Long =
-      operand match
-        case 4 => registerA
-        case 5 => registerB
-        case 6 => registerC
-        case 7 => throw AssertionError("combo 7")
-        case x => x
+    def combo: Long = operand match
+      case 4 => registerA
+      case 5 => registerB
+      case 6 => registerC
+      case 7 => throw AssertionError("combo 7")
+      case x => x
 
   type Op = State => State
 
