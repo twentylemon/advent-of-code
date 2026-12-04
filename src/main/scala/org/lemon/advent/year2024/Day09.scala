@@ -1,5 +1,7 @@
 package org.lemon.advent.year2024
 
+import scala.annotation.tailrec
+
 private object Day09:
 
   trait Segment
@@ -11,7 +13,7 @@ private object Day09:
     .map((s, i) => if i % 2 == 0 then File(s.asDigit, i / 2) else Free(s.asDigit))
 
   def defragBlocks(segments: Seq[Segment]) =
-    @annotation.tailrec
+    @tailrec
     def defrag(segments: Seq[Segment], reverse: Seq[File], result: Seq[File] = Seq()): Seq[File] =
       val toMove @ File(len, moveId) = reverse.head
       segments.head match
@@ -48,7 +50,7 @@ private object Day09:
     checksum(files)
 
   def defragFiles(segments: Seq[Segment]) =
-    @annotation.tailrec
+    @tailrec
     def defrag(segments: Seq[Segment], result: Seq[Segment] = Seq()): Seq[Segment] =
       segments match
         case Free(0) +: tail => defrag(tail, result)

@@ -1,12 +1,14 @@
 package org.lemon.advent.year2015
 
 import org.lemon.advent.lib.*
+
+import scala.annotation.tailrec
 import scala.collection.mutable
 
 private object Day10:
 
   def lookSay(str: String) =
-    @annotation.tailrec
+    @tailrec
     def loop(idx: Int, acc: mutable.StringBuilder): String =
       if idx >= str.size then acc.result()
       else
