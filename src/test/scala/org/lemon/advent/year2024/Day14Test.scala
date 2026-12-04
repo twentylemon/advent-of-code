@@ -22,7 +22,7 @@ class Day14Test extends UnitTest:
   }
 
   test("part 1") {
-    part1(read(file(2024)(14)), example = false) shouldBe 226236192
+    part1(read(file(2024)(14))) shouldBe 226236192
   }
 
   test("part 2") {

@@ -22,9 +22,9 @@ class Day03Test extends UnitTest:
 
   for
     (input, expected) <- Seq(
-      ("^v", 3),
-      ("^>v<", 3),
-      ("^v^v^v^v^v", 11),
+      "^v" -> 3,
+      "^>v<" -> 3,
+      "^v^v^v^v^v" -> 11,
     )
   do
     test(s"part 2 example $input") {

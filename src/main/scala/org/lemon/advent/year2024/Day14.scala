@@ -17,7 +17,7 @@ private object Day14:
     val counted = robits.map(_._1).filter(pos => pos.x != midX && pos.y != midY)
     area.quadrants.map(quad => counted.count(quad.contains))
 
-  def part1(input: String, example: Boolean) =
+  def part1(input: String, example: Boolean = false) =
     val area = if example then Area(11, 7) else Area(101, 103)
     val robits = parse(input)
     val later = Iterator.iterate(robits)(move(_, area)).nth(100)
