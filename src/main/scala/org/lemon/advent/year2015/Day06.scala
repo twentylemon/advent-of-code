@@ -44,7 +44,8 @@ private object Day06:
         case TurnOn => acc ++ affects
         case TurnOff => acc -- affects
         case Toggle => (acc -- affects) ++ (affects -- acc)
-    }.view
+    }
+      .view
       .map(_.size)
       .sum
 

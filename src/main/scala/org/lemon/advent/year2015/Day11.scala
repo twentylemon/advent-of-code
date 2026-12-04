@@ -2,13 +2,15 @@ package org.lemon.advent.year2015
 
 import org.lemon.advent.lib.*
 
+import scala.annotation.tailrec
+
 private object Day11:
 
   def valid(password: String) =
     def iol = password.exists("iol".contains)
     def straight = password.sliding3.exists((a, b, c) => a + 1 == b && b + 1 == c)
     def pairPairs =
-      @annotation.tailrec
+      @tailrec
       def loop(str: String, pairs: Set[Char]): Boolean =
         if pairs.size >= 2 then true
         else if str.size < 2 then false
@@ -18,7 +20,7 @@ private object Day11:
     !iol && pairPairs && straight
 
   def increment(password: String) =
-    @annotation.tailrec
+    @tailrec
     def loop(str: List[Char], acc: List[Char]): List[Char] =
       str match
         case Nil => 'a' :: acc
