@@ -5,10 +5,9 @@ import org.lemon.advent.lib.geometry.*
 
 private object Day06:
 
-  sealed trait Op
-  case object TurnOff extends Op
-  case object TurnOn extends Op
-  case object Toggle extends Op
+  enum Op:
+    case TurnOff, TurnOn, Toggle
+  import Op.*
 
   given Ordering[Area] = Ordering.by(a => (a.left, a.top))
 
