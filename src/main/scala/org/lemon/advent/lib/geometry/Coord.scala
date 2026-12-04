@@ -32,7 +32,7 @@ extension (coord: Coord)
 extension [T](seq: Seq[Seq[T]])
   def apply(coord: Coord): T = seq(coord.row)(coord.col)
 
-  def hasCoord(coord: Coord): Boolean = seq.isDefinedAt(coord.row) && seq(coord.row).isDefinedAt(coord.col)
+  def isDefinedAt(coord: Coord): Boolean = seq.isDefinedAt(coord.row) && seq(coord.row).isDefinedAt(coord.col)
 
   def updated(coord: Coord, value: T): Seq[Seq[T]] = seq.updated(coord.row, seq(coord.row).updated(coord.col, value))
 

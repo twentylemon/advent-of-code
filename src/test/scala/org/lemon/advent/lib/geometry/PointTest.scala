@@ -432,9 +432,9 @@ class PointTest extends UnitTest:
     check((coord: Coord) => coord.to[Long] == Point[Long](coord.x.toLong, coord.y.toLong))
   }
 
-  test("hasCoord is true exactly when the grid has a value at coord") {
+  test("isDefinedAt is true exactly when the grid has a value at coord") {
     check(forAll(Gen.listOf(Gen.listOf(Gen.const(0))), Gen.choose(-1, 10), Gen.choose(-1, 10)) { (grid, x, y) =>
-      grid.hasCoord(Coord(x, y)) == Try(grid(Coord(x, y))).isSuccess
+      grid.isDefinedAt(Coord(x, y)) == Try(grid(Coord(x, y))).isSuccess
     })
   }
 
