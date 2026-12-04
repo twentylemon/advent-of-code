@@ -6,11 +6,10 @@ import org.lemon.advent.lib.graph.*
 
 private object Day12:
 
-  def height(c: Char) =
-    c match
-      case 'S' => 'a'
-      case 'E' => 'z'
-      case c => c
+  def height(c: Char) = c match
+    case 'S' => 'a'
+    case 'E' => 'z'
+    case c => c
 
   def part1(input: String) =
     val maze = Coord.gridToMap(input)
