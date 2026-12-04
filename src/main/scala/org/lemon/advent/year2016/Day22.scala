@@ -22,13 +22,8 @@ private object Day22:
 
   def part1(input: String) =
     val disks = parse(input)
-    val orderedPairs =
-      for
-        lhs <- disks.iterator
-        rhs <- disks.iterator
-        if lhs != rhs
-      yield (lhs, rhs)
-    orderedPairs.count((lhs, rhs) => lhs.used > 0 && lhs.used <= rhs.avail)
+    disks.cartesianProduct(disks)
+      .count((lhs, rhs) => lhs != rhs && lhs.used > 0 && lhs.used <= rhs.avail)
 
   case class Node(empty: Coord, goal: Coord)
 
