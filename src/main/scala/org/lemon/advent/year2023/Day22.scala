@@ -16,7 +16,8 @@ private object Day22:
     val supportHeight = bricks
       .filter(below => brick.xy.overlaps(below.xy))
       .map(_.back + 1)
-      .maxOption.getOrElse(1)
+      .maxOption
+      .getOrElse(1)
     brick.translate(Point3(0, 0, supportHeight - brick.front))
 
   def fall(bricks: Seq[Brick]): Seq[Brick] =
