@@ -48,4 +48,5 @@ private object Day23:
     val end = simulate(start).nth(9)
     Area(end).size - start.size
 
-  def part2(in: String) = simulate(parse(in)).size + 1
+  def part2(in: String) =
+    simulate(parse(in)).size + 1

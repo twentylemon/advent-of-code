@@ -10,7 +10,9 @@ private object Day07:
       val (hypernet, rest) = rest1.drop(1).span(_ != ']')
       (supernet, hypernet) -> rest.drop(1)
     }
-  ).toSeq.unzip
+  )
+    .toSeq
+    .unzip
 
   def abba(net: String) = net.sliding4.exists((a, b, c, d) => a == d && b == c && a != b)
 

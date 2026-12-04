@@ -1,7 +1,7 @@
 package org.lemon.advent.year2023
 
 import org.lemon.advent.lib.*
-import org.lemon.advent.lib.graph.DisjointSet
+import org.lemon.advent.lib.graph.*
 
 import scala.annotation.tailrec
 import scala.util.Random
