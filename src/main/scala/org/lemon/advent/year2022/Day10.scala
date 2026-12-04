@@ -28,7 +28,7 @@ private object Day10:
       .foldLeft(Seq.fill(2)(State(Map("x" -> 1))))((state, instruction) => state ++ instruction(state.last))
       .zipWithIndex
       .filter((_, cycle) => cycle % 40 == 20)
-      .map(Function.tupled(signalStrength))
+      .map(signalStrength.tupled)
       .sum
 
   def part2(program: String) =
