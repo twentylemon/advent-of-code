@@ -31,6 +31,8 @@ private object Day09:
     in.linesIterator.foldLeft(rope)((r, m) => move(m, r, tailPos))
     tailPos
 
-  def part1(input: String) = trackTail(input, 2).size
+  def part1(input: String) =
+    trackTail(input, 2).size
 
-  def part2(input: String) = trackTail(input, 10).size
+  def part2(input: String) =
+    trackTail(input, 10).size
