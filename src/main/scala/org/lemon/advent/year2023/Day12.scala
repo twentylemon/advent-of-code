@@ -27,11 +27,13 @@ private object Day12:
     }
     loop(springs, notes, 0)
 
-  def part1(input: String) = parse(input)
-    .map(countPossible)
-    .sum
+  def part1(input: String) =
+    parse(input)
+      .map(countPossible)
+      .sum
 
-  def part2(input: String) = parse(input)
-    .map((springs, notes) => (Seq.fill(5)(springs).mkString("?"), Seq.fill(5)(notes).flatten))
-    .map(countPossible)
-    .sum
+  def part2(input: String) =
+    parse(input)
+      .map((springs, notes) => (Seq.fill(5)(springs).mkString("?"), Seq.fill(5)(notes).flatten))
+      .map(countPossible)
+      .sum

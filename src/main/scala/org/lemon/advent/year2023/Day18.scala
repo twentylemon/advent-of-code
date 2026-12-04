@@ -24,6 +24,8 @@ private object Day18:
     val corners = trace(edges).map(_.to[Long])
     corners.shoelaceArea + (edges.map(_ `manhattan` origin).sum / 2 + 1)
 
-  def part1 = solve(parse)
+  def part1(input: String) =
+    solve(parse)(input)
 
-  def part2 = solve(parseHex)
+  def part2(input: String) =
+    solve(parseHex)(input)
