@@ -34,5 +34,7 @@ extension [T](seq: Seq[Seq[T]])
 
   def hasCoord(coord: Coord): Boolean = seq.isDefinedAt(coord.row) && seq(coord.row).isDefinedAt(coord.col)
 
+  def updated(coord: Coord, value: T): Seq[Seq[T]] = seq.updated(coord.row, seq(coord.row).updated(coord.col, value))
+
 extension (seq: Seq[String])(using String => WrappedString)
   def apply(coord: Coord): Char = seq(coord.row)(coord.col)

@@ -438,6 +438,27 @@ class PointTest extends UnitTest:
     })
   }
 
+  val gridAndCoord =
+    for
+      grid <- Gen.nonEmptyListOf(Gen.nonEmptyListOf(Arbitrary.arbitrary[Int]))
+      y <- Gen.choose(0, grid.size - 1)
+      x <- Gen.choose(0, grid(y).size - 1)
+    yield (grid, Coord(x, y))
+
+  test("updated grid has the value at coord") {
+    check(forAll(gridAndCoord, Arbitrary.arbitrary[Int]) { case ((grid, coord), value) =>
+      grid.updated(coord, value)(coord) == value
+    })
+  }
+
+  test("updated leaves the shape and every other cell unchanged") {
+    check(forAll(gridAndCoord, Arbitrary.arbitrary[Int]) { case ((grid, coord), value) =>
+      val updated = grid.updated(coord, value)
+      val others = grid.indices.flatMap(y => grid(y).indices.map(Coord(_, y))).filter(_ != coord)
+      updated.map(_.size) == grid.map(_.size) && others.forall(c => updated(c) == grid(c))
+    })
+  }
+
   test("gridToMap maps each coord to its char in the lines") {
     check(forAll(Gen.listOf(Gen.alphaStr)) { lines =>
       val grid = Coord.gridToMap(lines.mkString("\n"))
