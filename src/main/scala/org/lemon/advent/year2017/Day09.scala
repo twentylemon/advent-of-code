@@ -4,8 +4,6 @@ import scala.annotation.tailrec
 
 private object Day09:
 
-  def parse(input: String) = input.toList
-
   def score(stream: List[Char]): (Int, Int) =
     @tailrec
     def loop(stream: List[Char], depth: Int, garbage: Boolean, total: Int, removed: Int): (Int, Int) =
@@ -22,9 +20,9 @@ private object Day09:
     loop(stream, depth = 0, garbage = false, total = 0, removed = 0)
 
   def part1(input: String) =
-    val (total, _) = score(parse(input))
+    val (total, _) = score(input.toList)
     total
 
   def part2(input: String) =
-    val (_, removed) = score(parse(input))
+    val (_, removed) = score(input.toList)
     removed
