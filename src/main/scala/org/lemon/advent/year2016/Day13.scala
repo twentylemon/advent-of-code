@@ -9,7 +9,7 @@ private object Day13:
     .filter(c => c.x >= 0 && c.y >= 0)
     .filter(c =>
       val wall = c.x * c.x + 3 * c.x + 2 * c.x * c.y + c.y + c.y * c.y + n
-      java.lang.Integer.bitCount(wall) % 2 == 0
+      Integer.bitCount(wall) % 2 == 0
     )
 
   def part1(input: String, end: Coord = (31, 39)) =

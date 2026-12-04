@@ -21,7 +21,7 @@ private object Day09:
           defrag(Free(n - len) +: segments.tail, reverse.tail, result :+ toMove)
         case Free(n) if len > n => // move part of file; no free space left
           defrag(segments.tail, File(len - n, moveId) +: reverse.tail, result :+ File(n, moveId))
-        case file: File => // a file; just copy it forward
+        case file: File =>
           defrag(segments.tail, reverse, result :+ file)
 
     defrag(segments, segments.reverse.collect { case f: File => f })
@@ -38,12 +38,6 @@ private object Day09:
 
   def part1(input: String) =
     val segments = parse(input)
-    // this also works and shares part 2 code entirely, but it's like 100x slower
-    // val blocks = segments.flatMap(_ match
-    //   case File(len, id) => Seq.fill(len)(File(1, id))
-    //   case Free(len) => Seq.fill(len)(Free(1))
-    // )
-    // val files = defragFiles(blocks)
     val files = defragBlocks(segments)
     checksum(files)
 
