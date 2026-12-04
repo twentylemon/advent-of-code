@@ -18,10 +18,7 @@ private object Day20:
 
   case class FlipFlip(name: String, downstream: Seq[String], private var state: Boolean = false) extends Circuit:
     override def receive(signal: Boolean, from: Circuit) =
-      Option.when(!signal) {
-        state = !state
-        state
-      }
+      Option.when(!signal) { state = !state; state }
 
   case class Conjuction(
       name: String,
