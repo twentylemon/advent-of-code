@@ -17,7 +17,7 @@ private object Day22:
     input.linesIterator.drop(2).map(line =>
       val Seq(loc, size, used, avail, _) = line.wsv
       loc match
-        case s"/dev/grid/node-x$x-y$y" => Disk((x.toInt, y.toInt), amt(size), amt(used), amt(avail))
+        case s"/dev/grid/node-x$x-y$y" => Disk(Coord(x.toInt, y.toInt), amt(size), amt(used), amt(avail))
     ).toIndexedSeq
 
   def part1(input: String) =
@@ -41,4 +41,4 @@ private object Day22:
       .map(_.loc)
       .toSet
     val start = Node(empty = disks.find(_.used == 0).get.loc, goal = Area(disks.map(_.loc)).topRight)
-    pathFind(adjacency(movable), _.goal.manhattan((0, 0)), start, _.goal == Coord(0, 0)).get.distance
+    pathFind(adjacency(movable), _.goal.manhattan(Coord.origin), start, _.goal == Coord.origin).get.distance

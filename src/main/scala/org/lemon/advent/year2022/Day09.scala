@@ -11,7 +11,7 @@ private object Day09:
   def drag(head: Coord, tail: Coord): Coord =
     if head.chessboard(tail) > 1 then
       val diff = head - tail
-      tail + (diff.x.sign, diff.y.sign)
+      tail + Coord(diff.x.sign, diff.y.sign)
     else tail
 
   def update(rope: Rope, step: (Coord => Coord), n: Int, tailPos: mutable.Map[Coord, Int]): Rope =
