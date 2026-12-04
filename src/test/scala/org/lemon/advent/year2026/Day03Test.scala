@@ -6,7 +6,7 @@ import org.lemon.advent.year2026.Day03.*
 class Day03Test extends UnitTest:
 
   for
-    ((input, expected), i) <- Seq(
+    (input, expected) <- Seq(
       """|#...#
          |.....
          |.....
@@ -58,9 +58,9 @@ class Day03Test extends UnitTest:
          |#####
          |#####
          |#####""".stripMargin -> 30,
-    ).zipWithIndex
+    )
   do
-    test(s"part 1 example $i") {
+    test(s"part 1 example $input") {
       part1(input) shouldBe expected
     }
 
@@ -69,7 +69,7 @@ class Day03Test extends UnitTest:
   }
 
   for
-    ((input, expected), i) <- Seq(
+    (input, expected) <- Seq(
       """|#...#
          |.....
          |.....
@@ -118,9 +118,9 @@ class Day03Test extends UnitTest:
          |#######
          |#######
          |#######""".stripMargin -> 196,
-    ).zipWithIndex
+    )
   do
-    test(s"part 2 example $i") {
+    test(s"part 2 example $input") {
       part2(input) shouldBe expected
     }
 
