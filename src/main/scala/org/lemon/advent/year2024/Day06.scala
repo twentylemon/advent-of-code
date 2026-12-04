@@ -3,11 +3,13 @@ package org.lemon.advent.year2024
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 
+import scala.annotation.tailrec
+
 private object Day06:
 
   def parse = Coord.gridToMap
 
-  @annotation.tailrec
+  @tailrec
   def walk(grid: Map[Coord, Char], cameFrom: Coord, dir: Direction, visited: Set[Coord] = Set()): Set[Coord] =
     val goingTo = cameFrom + dir
     if !grid.contains(goingTo) then visited + cameFrom
@@ -33,7 +35,7 @@ private object Day06:
         start -> (dir -> (if !grid.contains(end) then end else end - dir))
     paths.toSeq.groupBy(_._1).view.mapValues(_.map(_._2).toMap).toMap
 
-  @annotation.tailrec
+  @tailrec
   def isLoop(paths: Paths, wall: Coord)(at: Coord, dir: Direction, seen: Set[(Coord, Direction)] = Set()): Boolean =
     if seen.contains((at, dir)) then true
     else if !paths.contains(at) then false
