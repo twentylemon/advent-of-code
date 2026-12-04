@@ -4,9 +4,6 @@ import scala.annotation.tailrec
 
 private object Day03:
 
-  def parse(input: String) =
-    input.linesIterator.toSeq
-
   def joltMe(bank: String, batteries: Int) =
     @tailrec
     def loop(bank: String, batteries: Int, accum: Long): Long =
@@ -18,9 +15,9 @@ private object Day03:
     loop(bank, batteries, 0)
 
   def part1(input: String) =
-    val banks = parse(input)
+    val banks = input.linesIterator.toSeq
     banks.map(joltMe(_, 2)).sum
 
   def part2(input: String) =
-    val banks = parse(input)
+    val banks = input.linesIterator.toSeq
     banks.map(joltMe(_, 12)).sum

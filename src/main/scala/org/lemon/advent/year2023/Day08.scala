@@ -38,7 +38,8 @@ private object Day08:
   def cyclesUntilEnd(cycle: Map[String, String], start: String) =
     Iterator.iterate(start)(loc => cycle(loc))
       .zipWithIndex
-      .collectFirst { case (loc, steps) if loc.endsWith("Z") => steps.toLong }.get
+      .collectFirst { case (loc, steps) if loc.endsWith("Z") => steps.toLong }
+      .get
 
   def part2_alternate(input: String) =
     val (directions, graph) = parse(input)

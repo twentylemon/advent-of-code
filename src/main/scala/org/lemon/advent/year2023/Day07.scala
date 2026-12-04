@@ -9,14 +9,13 @@ private object Day07:
   enum Rank:
     case Two, Three, Four, Five, Six, Seven, Eight, Nine, Ten, Jack, Queen, King, Ace
   object Rank:
-    def apply(char: Char): Rank =
-      char match
-        case 'A' => Ace
-        case 'K' => King
-        case 'Q' => Queen
-        case 'J' => Jack
-        case 'T' => Ten
-        case d => Rank.fromOrdinal(d.asDigit - 2)
+    def apply(char: Char): Rank = char match
+      case 'A' => Ace
+      case 'K' => King
+      case 'Q' => Queen
+      case 'J' => Jack
+      case 'T' => Ten
+      case d => Rank.fromOrdinal(d.asDigit - 2)
 
   enum Kind:
     case HighCard, Pair, TwoPair, ThreeOfKind, FullHouse, FourOfKind, FiveOfKind

@@ -52,11 +52,10 @@ private object Day06:
     val ops = parse(input)
     val cells = compress(ops.map(_._2))
     val init = cells.map(_ -> 0).toMap
-    def brightness(op: Op) =
-      op match
-        case TurnOn => 1
-        case TurnOff => -1
-        case Toggle => 2
+    def brightness(op: Op) = op match
+      case TurnOn => 1
+      case TurnOff => -1
+      case Toggle => 2
 
     ops.foldLeft(init) { case (acc, (op, area)) =>
       affected(cells, area).foldLeft(acc)((acc, cell) =>

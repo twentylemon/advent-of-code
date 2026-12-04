@@ -32,12 +32,11 @@ private object Day10:
     )
 
   def step(robits: Map[Int, Robit], outputs: Map[Int, Seq[Int]]) =
-    def give(ro: (Map[Int, Robit], Map[Int, Seq[Int]]), dest: Dest, value: Int) =
-      dest match
-        case Bot(id) =>
-          ro._1.updatedWith(id)(_.map(r => r.copy(has = r.has :+ value))) -> ro._2
-        case Output(id) =>
-          ro._1 -> ro._2.updatedWith(id)(v => Some(v.getOrElse(Seq.empty) :+ value))
+    def give(ro: (Map[Int, Robit], Map[Int, Seq[Int]]), dest: Dest, value: Int) = dest match
+      case Bot(id) =>
+        ro._1.updatedWith(id)(_.map(r => r.copy(has = r.has :+ value))) -> ro._2
+      case Output(id) =>
+        ro._1 -> ro._2.updatedWith(id)(v => Some(v.getOrElse(Seq.empty) :+ value))
 
     robits.find((_, r) => r.has.size == 2).map((id, giver) =>
       val low = giver.has.min

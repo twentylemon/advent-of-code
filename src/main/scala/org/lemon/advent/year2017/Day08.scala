@@ -6,14 +6,13 @@ private object Day08:
 
   case class Instruction(register: String, amount: Int, condition: Registers => Boolean)
 
-  def parseCondition(condition: String): Registers => Boolean =
-    condition match
-      case s"$register > $value" => _(register) > value.toInt
-      case s"$register < $value" => _(register) < value.toInt
-      case s"$register >= $value" => _(register) >= value.toInt
-      case s"$register <= $value" => _(register) <= value.toInt
-      case s"$register == $value" => _(register) == value.toInt
-      case s"$register != $value" => _(register) != value.toInt
+  def parseCondition(condition: String): Registers => Boolean = condition match
+    case s"$register > $value" => _(register) > value.toInt
+    case s"$register < $value" => _(register) < value.toInt
+    case s"$register >= $value" => _(register) >= value.toInt
+    case s"$register <= $value" => _(register) <= value.toInt
+    case s"$register == $value" => _(register) == value.toInt
+    case s"$register != $value" => _(register) != value.toInt
 
   def parse(input: String): Seq[Instruction] =
     input.linesIterator.map {
