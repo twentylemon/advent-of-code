@@ -30,13 +30,15 @@ private object Day02:
     val max = getMaxPerColour(game)
     max("red") <= 12 && max("green") <= 13 && max("blue") <= 14
 
-  def part1(input: String) = parse(input)
-    .filter(isPossible)
-    .map(_.id)
-    .sum
+  def part1(input: String) =
+    parse(input)
+      .filter(isPossible)
+      .map(_.id)
+      .sum
 
-  def part2(input: String) = parse(input)
-    .map(getMaxPerColour)
-    .map(_.values)
-    .map(_.product)
-    .sum
+  def part2(input: String) =
+    parse(input)
+      .map(getMaxPerColour)
+      .map(_.values)
+      .map(_.product)
+      .sum

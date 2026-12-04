@@ -1,9 +1,11 @@
 package org.lemon.advent.year2015
 
+import scala.annotation.tailrec
+
 private object Day08:
 
   def decode(str: String) =
-    @annotation.tailrec
+    @tailrec
     def loop(str: List[Char], acc: Int): Int = str match
       case Nil => acc
       case '\\' :: 'x' :: _ :: _ :: tail => loop(tail, acc + 1)
@@ -16,7 +18,7 @@ private object Day08:
     input.linesIterator.map(str => str.size - decode(str)).sum
 
   def encode(str: String) =
-    @annotation.tailrec
+    @tailrec
     def loop(str: List[Char], acc: Int): Int = str match
       case Nil => acc
       case '\\' :: tail => loop(tail, acc + 2)
