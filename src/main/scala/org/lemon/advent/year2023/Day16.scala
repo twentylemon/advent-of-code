@@ -31,7 +31,8 @@ private object Day16:
     def adjacency(p: Photon) = interact(grid(p.position), p).filter(x => grid.contains(x.position))
     fill(adjacency, photon).map(_.position).size
 
-  def part1(input: String) = countEnergized(parse(input), Photon(position = (0, 0), velocity = unitRight))
+  def part1(input: String) =
+    countEnergized(parse(input), Photon(position = (0, 0), velocity = unitRight))
 
   def part2(input: String) =
     val grid = parse(input)

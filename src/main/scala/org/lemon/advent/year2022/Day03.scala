@@ -16,10 +16,12 @@ private object Day03:
     .map(priority)
     .sum
 
-  def part1(input: String) = input.linesIterator.map(compartmentsOf).map(getPriorityOfCommon).sum
+  def part1(input: String) =
+    input.linesIterator.map(compartmentsOf).map(getPriorityOfCommon).sum
 
-  def part2(input: String) = input.linesIterator
-    .map(_.toSeq)
-    .grouped(3)
-    .map(getPriorityOfCommon)
-    .sum
+  def part2(input: String) =
+    input.linesIterator
+      .map(_.toSeq)
+      .grouped(3)
+      .map(getPriorityOfCommon)
+      .sum
