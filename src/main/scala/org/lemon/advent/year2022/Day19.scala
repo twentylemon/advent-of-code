@@ -2,6 +2,7 @@ package org.lemon.advent.year2022
 
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.ortools.*
+
 import scala.collection.mutable
 import scala.util.Using
 
