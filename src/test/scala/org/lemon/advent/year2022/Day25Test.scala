@@ -26,7 +26,7 @@ class Day25Test extends UnitTest:
       ("1==", "1==", "101"), // 13 + 13 = 26
     )
   do
-    test(s"snafu `$lhs + $rhs = $expected") {
+    test(s"snafu $lhs + $rhs = $expected") {
       (lhs + rhs) shouldBe expected
     }
 

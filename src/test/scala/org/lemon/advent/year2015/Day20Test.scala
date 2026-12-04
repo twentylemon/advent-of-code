@@ -8,7 +8,7 @@ class Day20Test extends UnitTest:
   for
     (input, expected) <- Seq(
       "120" -> 6,
-      "130" -> 8
+      "130" -> 8,
     )
   do
     test(s"part 1 example $input") {

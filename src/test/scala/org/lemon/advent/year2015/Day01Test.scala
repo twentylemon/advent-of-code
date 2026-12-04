@@ -26,8 +26,8 @@ class Day01Test extends UnitTest:
 
   for
     (input, expected) <- Seq(
-      (")", 1),
-      ("()())", 5),
+      ")" -> 1,
+      "()())" -> 5,
     )
   do
     test(s"part 2 example $input") {

@@ -13,7 +13,7 @@ class Day20Test extends UnitTest:
                 |-2
                 |0
                 |4""".stripMargin
-    mix(in.linesIterator.toSeq.map(_.toInt)) shouldBe Seq(1, 2, -3, 4, 0, 3, -2)
+    mix(in.linesIterator.toSeq.map(_.toLong)) shouldBe Seq(1, 2, -3, 4, 0, 3, -2)
   }
 
   test("part 1 example") {
