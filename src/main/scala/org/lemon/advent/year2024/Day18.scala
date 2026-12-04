@@ -30,10 +30,10 @@ private object Day18:
     val cells = open.foldLeft(DisjointSet(area.toSeq))(join(open))
 
     @tailrec
-    def loop(cells: DisjointSet[Coord], open: Set[Coord], fallen: List[Coord]): Coord =
+    def loop(cells: DisjointSet[Coord], open: Set[Coord], fallen: Seq[Coord]): Coord =
       val freed = open + fallen.head
       val joined = join(freed)(cells, fallen.head)
       if joined.connected(Coord(0, 0), area.bottomRight) then fallen.head else loop(joined, freed, fallen.tail)
 
-    val impossible = loop(cells, open, bytes.reverse.toList)
+    val impossible = loop(cells, open, bytes.reverse)
     s"${impossible.x},${impossible.y}"

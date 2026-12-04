@@ -10,11 +10,10 @@ private def reverse(knot: Seq[Int], pos: Int, length: Int): Seq[Int] =
 
 def knot(lengths: Seq[Int], size: Int, rounds: Int): Seq[Int] =
   @tailrec
-  def loop(knot: Seq[Int], lengths: List[Int], pos: Int, skip: Int): Seq[Int] =
-    lengths match
-      case length :: rest =>
-        loop(reverse(knot, pos, length), rest, (pos + length + skip) % size, skip + 1)
-      case Nil => knot
+  def loop(knot: Seq[Int], lengths: List[Int], pos: Int, skip: Int): Seq[Int] = lengths match
+    case length :: rest =>
+      loop(reverse(knot, pos, length), rest, (pos + length + skip) % size, skip + 1)
+    case Nil => knot
 
   loop((0 until size).toVector, List.fill(rounds)(lengths).flatten, pos = 0, skip = 0)
 
