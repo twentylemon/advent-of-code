@@ -4,10 +4,9 @@ import org.lemon.advent.lib.*
 
 private object Day02:
 
-  sealed trait Toss
-  case object Rock extends Toss
-  case object Paper extends Toss
-  case object Scissors extends Toss
+  enum Toss:
+    case Rock, Paper, Scissors
+  import Toss.*
 
   case class Game(me: Toss, them: Toss)
 
@@ -37,10 +36,9 @@ private object Day02:
 
   def part1(input: String) = input.linesIterator.map(parseGame).map(score).sum
 
-  sealed trait Outcome
-  case object Win extends Outcome
-  case object Lose extends Outcome
-  case object Draw extends Outcome
+  enum Outcome:
+    case Win, Lose, Draw
+  import Outcome.*
 
   def parseOutcome(c: Char) =
     c match
