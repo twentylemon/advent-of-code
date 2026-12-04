@@ -18,9 +18,10 @@ private object Day04:
   def score(card: Card) =
     if card.matches == 0 then 0 else math.pow(2, card.matches - 1).toInt
 
-  def part1(input: String) = parse(input)
-    .map(score)
-    .sum
+  def part1(input: String) =
+    parse(input)
+      .map(score)
+      .sum
 
   def winMe(pool: Iterable[Card], draws: Iterable[Card], depth: Int = 0): Int =
     def copyWinnings(from: Card) = pool.view

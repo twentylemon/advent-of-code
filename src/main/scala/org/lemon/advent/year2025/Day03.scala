@@ -1,12 +1,14 @@
 package org.lemon.advent.year2025
 
+import scala.annotation.tailrec
+
 private object Day03:
 
   def parse(input: String) =
     input.linesIterator.toSeq
 
   def joltMe(bank: String, batteries: Int) =
-    @annotation.tailrec
+    @tailrec
     def loop(bank: String, batteries: Int, accum: Long): Long =
       if batteries == 0 then accum
       else
