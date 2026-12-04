@@ -20,22 +20,21 @@ private object Day21:
     ExpressionContext(monkeys)("root")
 
   def solve(target: String, simplifiedExpression: Expression[Long], knownValue: Long): Long =
-    def loop(expression: Expression[Long], knownValue: Long): Long =
-      expression match
-        case Reference(`target`) => knownValue
+    def loop(expression: Expression[Long], knownValue: Long): Long = expression match
+      case Reference(`target`) => knownValue
 
-        case Add(Literal(n), rhs) => loop(rhs, knownValue - n)
-        case Add(lhs, Literal(n)) => loop(lhs, knownValue - n)
+      case Add(Literal(n), rhs) => loop(rhs, knownValue - n)
+      case Add(lhs, Literal(n)) => loop(lhs, knownValue - n)
 
-        case Subtract(Literal(n), rhs) => loop(rhs, n - knownValue)
-        case Subtract(lhs, Literal(n)) => loop(lhs, n - -knownValue)
+      case Subtract(Literal(n), rhs) => loop(rhs, n - knownValue)
+      case Subtract(lhs, Literal(n)) => loop(lhs, n - -knownValue)
 
-        case Multiply(Literal(n), rhs) => loop(rhs, knownValue / n)
-        case Multiply(lhs, Literal(n)) => loop(lhs, knownValue / n)
+      case Multiply(Literal(n), rhs) => loop(rhs, knownValue / n)
+      case Multiply(lhs, Literal(n)) => loop(lhs, knownValue / n)
 
-        case Divide(Literal(n), rhs) => loop(rhs, n / knownValue)
-        case Divide(lhs, Literal(n)) => loop(lhs, n * knownValue)
-        case _ => ???
+      case Divide(Literal(n), rhs) => loop(rhs, n / knownValue)
+      case Divide(lhs, Literal(n)) => loop(lhs, n * knownValue)
+      case _ => ???
     loop(simplifiedExpression, knownValue)
 
   def part2(input: String) =

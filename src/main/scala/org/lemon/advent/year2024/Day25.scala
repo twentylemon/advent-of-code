@@ -10,7 +10,7 @@ private object Day25:
 
   def part1(input: String) =
     val grids = parse(input)
-    val locks = grids.filter(_(Coord(0, 0)) == '#')
-    val keys = grids.filterNot(_(Coord(0, 0)) == '#')
+    val locks = grids.filter(_(Coord.origin) == '#')
+    val keys = grids.filterNot(_(Coord.origin) == '#')
     locks.cartesianProduct(keys)
       .count((lock, key) => lock.forall((coord, cell) => cell != '#' || key(coord) != '#'))

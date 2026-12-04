@@ -34,13 +34,13 @@ private object Day17:
     pathFind(
       adjacency = adjacency(input),
       heuristic = _._1.manhattan(end),
-      start = (Coord(0, 0), List.empty[Direction]),
+      start = (Coord.origin, List.empty[Direction]),
       ends = _._1 == end,
     ).map(p => pathToString(p.at._2)).get
 
   def part2(input: String) =
     val paths = mutable.Set.empty[Int]
-    val queue = mutable.Queue((Coord(0, 0), List.empty[Direction]))
+    val queue = mutable.Queue((Coord.origin, List.empty[Direction]))
     val end = Coord(3, 3)
 
     while queue.nonEmpty do
