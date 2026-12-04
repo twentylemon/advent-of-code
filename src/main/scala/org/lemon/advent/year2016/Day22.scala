@@ -40,4 +40,4 @@ private object Day22:
       .map(_.loc)
       .toSet
     val start = Node(empty = disks.find(_.used == 0).get.loc, goal = Area(disks.map(_.loc)).topRight)
-    pathFind(adjacency(movable), _.goal.manhattan((0, 0)), start, _.goal == Coord(0, 0)).get.distance
+    pathFind(adjacency(movable), _.goal.manhattan(Coord.origin), start, _.goal == Coord.origin).get.distance
