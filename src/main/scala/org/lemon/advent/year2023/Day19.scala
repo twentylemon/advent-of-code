@@ -25,10 +25,9 @@ private object Day19:
     val Seq(flows, gears) = input.chunks
     (parseFlows(flows), parseGears(gears))
 
-  def compare(gear: Gear, v: Char, op: Char, lit: Int) =
-    op match
-      case '>' => gear(v) > lit
-      case '<' => gear(v) < lit
+  def compare(gear: Gear, v: Char, op: Char, lit: Int) = op match
+    case '>' => gear(v) > lit
+    case '<' => gear(v) < lit
 
   def accepted(gear: Gear, workflows: Map[String, Seq[Flow]], at: String): Boolean =
     if at == "R" then false

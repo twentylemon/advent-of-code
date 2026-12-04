@@ -13,10 +13,9 @@ private object Day23:
   def startOf(grid: Map[Coord, Char]) = Area(grid).topRow.find(grid(_) == '.').get
   def endOf(grid: Map[Coord, Char]) = Area(grid).bottomRow.find(grid(_) == '.').get
 
-  def neighbours(from: Coord, grid: Map[Coord, Char]) =
-    grid(from) match
-      case Direction(d) => Seq(from.move(d))
-      case _ => from.adjacent
+  def neighbours(from: Coord, grid: Map[Coord, Char]) = grid(from) match
+    case Direction(d) => Seq(from.move(d))
+    case _ => from.adjacent
 
   def scenicRoute(start: Coord, end: Coord, edges: WeightedGraph[Coord, Int]) =
     val nodes = edges.keys.toIndexedSeq

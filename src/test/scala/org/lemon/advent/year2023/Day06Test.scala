@@ -5,10 +5,9 @@ import org.lemon.advent.year2023.Day06.*
 
 class Day06Test extends UnitTest:
 
-  val in = """|Time:      7  15   30
-              |Distance:  9  40  200""".stripMargin
-
   test("part 1 example") {
+    val in = """|Time:      7  15   30
+                |Distance:  9  40  200""".stripMargin
     part1(in) shouldBe 288
   }
 
@@ -17,6 +16,8 @@ class Day06Test extends UnitTest:
   }
 
   test("part 2 example") {
+    val in = """|Time:      7  15   30
+                |Distance:  9  40  200""".stripMargin
     part2(in) shouldBe 71503
   }
 

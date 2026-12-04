@@ -16,10 +16,9 @@ private object Day07:
 
   def findRoot(towers: Map[String, (Int, Seq[String])]): String =
     @tailrec
-    def root(name: String): String =
-      towers.find { case (_, (_, holding)) => holding.contains(name) } match
-        case Some((holder, _)) => root(holder)
-        case None => name
+    def root(name: String): String = towers.find { case (_, (_, holding)) => holding.contains(name) } match
+      case Some((holder, _)) => root(holder)
+      case None => name
 
     root(towers.keys.head)
 
