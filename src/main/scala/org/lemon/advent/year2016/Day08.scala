@@ -5,10 +5,17 @@ import org.lemon.advent.lib.geometry.*
 
 private object Day08:
 
-  sealed trait Instruction
-  case class Rect(width: Int, height: Int) extends Instruction
-  case class RotateRow(row: Int, shift: Int) extends Instruction
-  case class RotateCol(col: Int, shift: Int) extends Instruction
+  enum Instruction:
+    case Rect(width: Int, height: Int)
+    case RotateRow(row: Int, shift: Int)
+    case RotateCol(col: Int, shift: Int)
+
+    def apply(lit: Set[Coord], area: Area): Set[Coord] = this match
+      case Rect(width, height) => lit ++ Area(width, height)
+      case RotateRow(row, shift) => lit.map(c => if c.row == row then area.wrap(c.shiftRight(shift)) else c)
+      case RotateCol(col, shift) => lit.map(c => if c.col == col then area.wrap(c.shiftDown(shift)) else c)
+
+  import Instruction.*
 
   def parse(input: String) = input.linesIterator.map {
     case s"rect ${a}x$b" => Rect(a.toInt, b.toInt)
@@ -17,12 +24,7 @@ private object Day08:
   }.toSeq
 
   def run(input: String, area: Area) =
-    parse(input).foldLeft(Set.empty[Coord])((state, instr) =>
-      instr match
-        case Rect(width, height) => state ++ Area(width, height)
-        case RotateRow(row, shift) => state.map(c => if c.row == row then area.wrap(c.shiftRight(shift)) else c)
-        case RotateCol(col, shift) => state.map(c => if c.col == col then area.wrap(c.shiftDown(shift)) else c)
-    )
+    parse(input).foldLeft(Set.empty[Coord])((state, instr) => instr(state, area))
 
   def part1(input: String, width: Int = 50, height: Int = 6) =
     run(input, Area(width, height)).size
