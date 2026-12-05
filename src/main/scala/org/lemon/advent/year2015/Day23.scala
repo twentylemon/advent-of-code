@@ -4,16 +4,30 @@ import org.lemon.advent.lib.*
 
 private object Day23:
 
-  sealed trait Instruction:
-    def register: String = ""
-  case class Hlf(override val register: String) extends Instruction
-  case class Tpl(override val register: String) extends Instruction
-  case class Inc(override val register: String) extends Instruction
-  case class Jmp(offset: Int) extends Instruction
-  case class Jie(override val register: String, offset: Int) extends Instruction
-  case class Jio(override val register: String, offset: Int) extends Instruction
+  case class State(registers: Map[String, Int], pointer: Int):
+    def step(r: String)(map: Option[Int] => Option[Int]) = State(registers.updatedWith(r)(map), pointer + 1)
+    def jump(offset: Int) = copy(pointer = pointer + offset)
 
-  case class State(registers: Map[String, Int], pointer: Int)
+  enum Instruction:
+    case Hlf(override val register: String)
+    case Tpl(override val register: String)
+    case Inc(override val register: String)
+    case Jmp(offset: Int)
+    case Jie(override val register: String, offset: Int)
+    case Jio(override val register: String, offset: Int)
+
+    def register: String = ""
+
+    def apply(state: State): State = this match
+      case Hlf(r) => state.step(r)(_.map(_ / 2))
+      case Tpl(r) => state.step(r)(_.map(_ * 3))
+      case Inc(r) => state.step(r)(_.map(_ + 1))
+      case Jmp(offset) => state.jump(offset)
+      case Jie(r, offset) if state.registers(r) % 2 == 0 => state.jump(offset)
+      case Jio(r, offset) if state.registers(r) == 1 => state.jump(offset)
+      case _ => state.copy(pointer = state.pointer + 1)
+
+  import Instruction.*
 
   def parse(input: String) = input.linesIterator.map {
     case s"hlf $r" => Hlf(r)
@@ -25,18 +39,7 @@ private object Day23:
   }.toIndexedSeq
 
   def run(program: Seq[Instruction])(state: State) =
-    def step(r: String)(map: Option[Int] => Option[Int]) =
-      state.copy(state.registers.updatedWith(r)(map), state.pointer + 1)
-    def jump(offset: Int) = state.copy(pointer = state.pointer + offset)
-    program.lift(state.pointer).map {
-      case Hlf(r) => step(r)(_.map(_ / 2))
-      case Tpl(r) => step(r)(_.map(_ * 3))
-      case Inc(r) => step(r)(_.map(_ + 1))
-      case Jmp(offset) => jump(offset)
-      case Jie(r, offset) if state.registers(r) % 2 == 0 => jump(offset)
-      case Jio(r, offset) if state.registers(r) == 1 => jump(offset)
-      case _ => state.copy(pointer = state.pointer + 1)
-    }
+    program.lift(state.pointer).map(_(state))
 
   def part1(input: String, register: String = "b") =
     val program = parse(input)
