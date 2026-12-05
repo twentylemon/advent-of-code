@@ -5,16 +5,6 @@ import scala.collection.immutable.Queue
 
 private object Day18:
 
-  sealed trait Instruction
-  case class Snd(x: String) extends Instruction
-  case class Set(x: String, y: String) extends Instruction
-  case class Add(x: String, y: String) extends Instruction
-  case class Mul(x: String, y: String) extends Instruction
-  case class Mod(x: String, y: String) extends Instruction
-  case class Recover(x: String) extends Instruction
-  case class Receive(x: String) extends Instruction
-  case class Jgz(x: String, offset: String) extends Instruction
-
   case class State(
       id: Long,
       instructions: Seq[Instruction],
@@ -26,6 +16,37 @@ private object Day18:
       pointer: Int = 0,
   ):
     def terminated = instructions.lift(pointer).isEmpty
+    def valueOf(x: String) = x.toLongOption.getOrElse(registers(x))
+    def step(r: String)(value: Long) = copy(registers = registers.updated(r, value), pointer = pointer + 1)
+
+  enum Instruction:
+    case Snd(x: String)
+    case Set(x: String, y: String)
+    case Add(x: String, y: String)
+    case Mul(x: String, y: String)
+    case Mod(x: String, y: String)
+    case Recover(x: String)
+    case Receive(x: String)
+    case Jgz(x: String, offset: String)
+
+    def apply(state: State): State = this match
+      case Snd(x) => state.copy(
+          outbound = state.outbound.enqueue(state.valueOf(x)),
+          sent = state.sent + 1,
+          pointer = state.pointer + 1,
+        )
+      case Recover(x) if state.valueOf(x) != 0 => state.copy(waiting = true)
+      case Receive(x) => state.inbound.dequeueOption match
+          case Some((value, rest)) => state.step(x)(value).copy(inbound = rest, waiting = false)
+          case None => state.copy(waiting = true)
+      case Set(x, y) => state.step(x)(state.valueOf(y))
+      case Add(x, y) => state.step(x)(state.valueOf(x) + state.valueOf(y))
+      case Mul(x, y) => state.step(x)(state.valueOf(x) * state.valueOf(y))
+      case Mod(x, y) => state.step(x)(state.valueOf(x) % state.valueOf(y))
+      case Jgz(x, offset) if state.valueOf(x) > 0 => state.copy(pointer = state.pointer + state.valueOf(offset).toInt)
+      case _ => state.copy(pointer = state.pointer + 1)
+
+  import Instruction.*
 
   def parse(input: String, receive: Boolean) = input.linesIterator.map {
     case s"snd $x" => Snd(x)
@@ -38,27 +59,7 @@ private object Day18:
   }.toIndexedSeq
 
   def run(state: State) =
-    def valueOf(x: String) = x.toLongOption.getOrElse(state.registers(x))
-    def step(r: String)(value: Long) =
-      state.copy(registers = state.registers.updated(r, value), pointer = state.pointer + 1)
-
-    state.instructions.lift(state.pointer).map {
-      case Snd(x) => state.copy(
-          outbound = state.outbound.enqueue(valueOf(x)),
-          sent = state.sent + 1,
-          pointer = state.pointer + 1,
-        )
-      case Recover(x) if valueOf(x) != 0 => state.copy(waiting = true)
-      case Receive(x) => state.inbound.dequeueOption match
-          case Some((value, rest)) => step(x)(value).copy(inbound = rest, waiting = false)
-          case None => state.copy(waiting = true)
-      case Set(x, y) => step(x)(valueOf(y))
-      case Add(x, y) => step(x)(valueOf(x) + valueOf(y))
-      case Mul(x, y) => step(x)(valueOf(x) * valueOf(y))
-      case Mod(x, y) => step(x)(valueOf(x) % valueOf(y))
-      case Jgz(x, offset) if valueOf(x) > 0 => state.copy(pointer = state.pointer + valueOf(offset).toInt)
-      case _ => state.copy(pointer = state.pointer + 1)
-    }
+    state.instructions.lift(state.pointer).map(_(state))
 
   def runUntilBlocked(state: State) =
     @tailrec
