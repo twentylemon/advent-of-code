@@ -12,6 +12,22 @@ private object Day22:
     case TurnLeft, TurnRight
     case Walk(steps: Int)
 
+    def walkNet(board: Map[Coord, Char], state: NetState): NetState =
+      val (at, facing) = state
+      this match
+        case TurnLeft => (at, facing.turnLeft)
+        case TurnRight => (at, facing.turnRight)
+        case Walk(steps) =>
+          (Iterator.iterate(at)(wrap(board, facing)).take(steps + 1).takeWhile(board(_) != '#').last, facing)
+
+    def walkCube(cube: Cuboid[Int], surface: Map[Point3[Int], Char], state: CubeState): CubeState =
+      val (at, facing) = state
+      this match
+        case TurnLeft => (at, facing.turnLeft)
+        case TurnRight => (at, facing.turnRight)
+        case Walk(steps) =>
+          Iterator.iterate(state)(step(cube)).take(steps + 1).takeWhile((p, _) => surface(p) != '#').last
+
   import Direction.*, Action.*
 
   type NetState = (Coord, Direction)
@@ -44,17 +60,9 @@ private object Day22:
     val next = at + facing
     if board.contains(next) then next else at.walk(facing.turnAround).takeWhile(board.contains).last
 
-  def walk(board: Map[Coord, Char])(state: NetState, action: Action): NetState =
-    val (at, facing) = state
-    action match
-      case TurnLeft => (at, facing.turnLeft)
-      case TurnRight => (at, facing.turnRight)
-      case Walk(steps) =>
-        (Iterator.iterate(at)(wrap(board, facing)).take(steps + 1).takeWhile(board(_) != '#').last, facing)
-
   def part1(input: String) =
     val (board, actions) = parse(input)
-    val (at, facing) = actions.foldLeft(start(board))(walk(board))
+    val (at, facing) = actions.foldLeft(start(board))((state, action) => action.walkNet(board, state))
     1000 * (at.y + 1) + 4 * (at.x + 1) + facingValue(facing)
 
   type CubeState = (Point3[Int], Orientation)
@@ -73,14 +81,6 @@ private object Day22:
     val corner = net.keys.filter(_.y == 0).minBy(_.x)
     fill(adjacency, (corner, Right) -> (cube.topLeftFront.out, Orientation.RightOut)).toMap
 
-  def walkCube(cube: Cuboid[Int], surface: Map[Point3[Int], Char])(state: CubeState, action: Action): CubeState =
-    val (at, facing) = state
-    action match
-      case TurnLeft => (at, facing.turnLeft)
-      case TurnRight => (at, facing.turnRight)
-      case Walk(steps) =>
-        Iterator.iterate(state)(step(cube)).take(steps + 1).takeWhile((p, _) => surface(p) != '#').last
-
   def part2(input: String) =
     val (net, actions) = parse(input)
     val size = math.sqrt(net.size / 6).toInt
@@ -90,5 +90,6 @@ private object Day22:
     val onNet = onCube.map(_.swap)
     val surface = onCube.map { case ((coord, _), (at, _)) => (at, net(coord)) }
 
-    val (at, facing) = onNet(actions.foldLeft(onCube(start(net)))(walkCube(cube, surface)))
+    val (at, facing) =
+      onNet(actions.foldLeft(onCube(start(net)))((state, action) => action.walkCube(cube, surface, state)))
     1000 * (at.y + 1) + 4 * (at.x + 1) + facingValue(facing)
