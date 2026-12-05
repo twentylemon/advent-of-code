@@ -34,11 +34,7 @@ private object Day05:
 
   def part1(input: String) =
     val buttons = parse(input)
-    (1 to 3).iterator
-      .flatMap(k => Seq.fill(k)(buttons).flatten.combinations(k).flatMap(_.permutations))
-      .map(_.foldLeft(0)((n, button) => button(n)))
-      .toSet
-      .sum
+    distanceFrom((n: Int) => buttons.map(_(n)), 0, 3).keys.sum
 
   def part2(input: String) =
     val buttons = parse(input)
