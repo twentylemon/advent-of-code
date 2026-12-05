@@ -4,13 +4,10 @@ import org.lemon.advent.lib.*
 
 private object Day16:
 
-  sealed trait Move extends (String => String)
-  case class Spin(n: Int) extends Move:
-    def apply(in: String) = in.takeRight(n) + in.dropRight(n)
-  case class Exchange(a: Int, b: Int) extends Move:
-    def apply(in: String) = in.updated(a, in(b)).updated(b, in(a))
-  case class Partner(a: Char, b: Char) extends Move:
-    def apply(in: String) = Exchange(in.indexOf(a), in.indexOf(b))(in)
+  sealed trait Move
+  case class Spin(n: Int) extends Move
+  case class Exchange(a: Int, b: Int) extends Move
+  case class Partner(a: Char, b: Char) extends Move
 
   def parse(input: String) = input.csv.map {
     case s"s$n" => Spin(n.toInt)
@@ -20,8 +17,13 @@ private object Day16:
 
   def lineup(programs: Int) = ('a' to 'z').take(programs).mkString
 
+  def shimmy(dancers: String, move: Move): String = move match
+    case Spin(n) => dancers.takeRight(n) + dancers.dropRight(n)
+    case Exchange(a, b) => dancers.updated(a, dancers(b)).updated(b, dancers(a))
+    case Partner(a, b) => shimmy(dancers, Exchange(dancers.indexOf(a), dancers.indexOf(b)))
+
   def dance(moves: Seq[Move])(dancers: String) =
-    moves.foldLeft(dancers)((dancers, move) => move(dancers))
+    moves.foldLeft(dancers)(shimmy)
 
   def part1(input: String, programs: Int = 16) =
     dance(parse(input))(lineup(programs))
