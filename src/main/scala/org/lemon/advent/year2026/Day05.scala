@@ -1,6 +1,7 @@
 package org.lemon.advent.year2026
 
 import org.lemon.advent.lib.*
+import org.lemon.advent.lib.graph.*
 
 private object Day05:
 
@@ -40,4 +41,5 @@ private object Day05:
       .sum
 
   def part2(input: String) =
-    0
+    val buttons = parse(input)
+    fill((n: Int) => buttons.map(_(n)).filter(_ < 10000), 0).sum

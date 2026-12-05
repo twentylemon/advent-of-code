@@ -14,11 +14,11 @@ class Day05Test extends UnitTest:
     part1(read(file(2026)(5))) shouldBe 16122
   }
 
-  // test("part 2 example") {
-  //   val in = "[9] [*9] [/2] [1->9] [oct] [bksp]"
-  //   part2(in) shouldBe 35332647
-  // }
+  test("part 2 example") {
+    val in = "[9] [*9] [/2] [1->9] [oct] [bksp]"
+    part2(in) shouldBe 35332647
+  }
 
-  // test("part 2") {
-  //   part2(read(file(2026)(5))) shouldBe 0
-  // }
+  test("part 2") {
+    part2(read(file(2026)(5))) shouldBe 41730060
+  }
