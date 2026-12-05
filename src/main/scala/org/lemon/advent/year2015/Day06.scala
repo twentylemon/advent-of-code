@@ -7,6 +7,17 @@ private object Day06:
 
   enum Op:
     case TurnOff, TurnOn, Toggle
+
+    def switch(on: Set[Area], affects: Set[Area]): Set[Area] = this match
+      case TurnOn => on ++ affects
+      case TurnOff => on -- affects
+      case Toggle => (on -- affects) ++ (affects -- on)
+
+    def brightness: Int = this match
+      case TurnOn => 1
+      case TurnOff => -1
+      case Toggle => 2
+
   import Op.*
 
   given Ordering[Area] = Ordering.by(a => (a.left, a.top))
@@ -37,13 +48,7 @@ private object Day06:
   def part1(input: String) =
     val ops = parse(input)
     val cells = compress(ops.map(_._2))
-    ops.foldLeft(Set.empty[Area]) { case (acc, (op, area)) =>
-      val affects = affected(cells, area).toSet
-      op match
-        case TurnOn => acc ++ affects
-        case TurnOff => acc -- affects
-        case Toggle => (acc -- affects) ++ (affects -- acc)
-    }
+    ops.foldLeft(Set.empty[Area]) { case (acc, (op, area)) => op.switch(acc, affected(cells, area).toSet) }
       .view
       .map(_.size)
       .sum
@@ -52,14 +57,9 @@ private object Day06:
     val ops = parse(input)
     val cells = compress(ops.map(_._2))
     val init = cells.map(_ -> 0).toMap
-    def brightness(op: Op) = op match
-      case TurnOn => 1
-      case TurnOff => -1
-      case Toggle => 2
-
     ops.foldLeft(init) { case (acc, (op, area)) =>
       affected(cells, area).foldLeft(acc)((acc, cell) =>
-        acc.updatedWith(cell)(_.map(b => (b + brightness(op)) `max` 0))
+        acc.updatedWith(cell)(_.map(b => (b + op.brightness) `max` 0))
       )
     }
       .map((cell, bright) => bright * cell.size)
