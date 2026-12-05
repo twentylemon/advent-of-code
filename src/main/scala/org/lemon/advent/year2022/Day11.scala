@@ -7,23 +7,13 @@ private object Day11:
   case class Monkey(
       id: Int,
       items: Seq[BigInt],
-      inspect: BigInt => BigInt,
-      target: BigInt => Int,
+      op: String,
+      operand: Option[Int],
       divisor: Int,
+      ifTrue: Int,
+      ifFalse: Int,
       totalInspected: Int = 0
   )
-
-  def parseInspect(op: String): BigInt => BigInt = op.strip match
-    case "Operation: new = old + old" => (old: BigInt) => old + old
-    case "Operation: new = old * old" => (old: BigInt) => old * old
-    case s"Operation: new = old + $rhs" => (old: BigInt) => old + rhs.toInt
-    case s"Operation: new = old * $rhs" => (old: BigInt) => old * rhs.toInt
-
-  def parseTarget(test: String, ifTrue: String, ifFalse: String): BigInt => Int =
-    val trueTarget = ifTrue.wsv.last.toInt
-    val falseTarget = ifFalse.wsv.last.toInt
-    test.strip match
-      case s"Test: divisible by $n" => (x: BigInt) => if x % n.toInt == 0 then trueTarget else falseTarget
 
   def parseDivisor(test: String): Int = test.strip match
     case s"Test: divisible by $n" => n.toInt
@@ -32,17 +22,32 @@ private object Day11:
     val lines = in.linesIterator.map(_.strip).toSeq
     val id = lines(0) match { case s"Monkey $i:" => i.toInt }
     val items = lines(1).strip match { case s"Starting items: $list" => list.csv.map(_.toBigInt) }
-    val inspect = parseInspect(lines(2))
-    val target = parseTarget(lines(3), lines(4), lines(5))
+    val (op, operand) = lines(2) match { case s"Operation: new = old $op $rhs" => (op, rhs.toIntOption) }
     val divisor = parseDivisor(lines(3))
-    Monkey(id = id, items = items, inspect = inspect, target = target, divisor = divisor)
+    Monkey(
+      id = id,
+      items = items,
+      op = op,
+      operand = operand,
+      divisor = divisor,
+      ifTrue = lines(4).wsv.last.toInt,
+      ifFalse = lines(5).wsv.last.toInt,
+    )
+
+  def inspect(monkey: Monkey)(old: BigInt) =
+    val rhs = monkey.operand.map(BigInt(_)).getOrElse(old)
+    monkey.op match
+      case "+" => old + rhs
+      case "*" => old * rhs
+
+  def target(monkey: Monkey)(worry: BigInt) = if worry % monkey.divisor == 0 then monkey.ifTrue else monkey.ifFalse
 
   def turn(relax: BigInt => BigInt)(id: Int)(monkeys: Map[Int, Monkey]): Map[Int, Monkey] =
     val monkey = monkeys(id)
     val toQueue = monkey.items
-      .map(monkey.inspect)
+      .map(inspect(monkey))
       .map(relax)
-      .groupBy(monkey.target)
+      .groupBy(target(monkey))
       .map((i, queue) => monkeys(i).copy(items = monkeys(i).items ++ queue))
       .map(m => m.id -> m)
       .toMap
