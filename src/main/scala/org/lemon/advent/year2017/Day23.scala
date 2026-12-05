@@ -4,18 +4,29 @@ import scala.annotation.tailrec
 
 private object Day23:
 
-  sealed trait Instruction
-  case class Set(x: String, y: String) extends Instruction
-  case class Sub(x: String, y: String) extends Instruction
-  case class Mul(x: String, y: String) extends Instruction
-  case class Jnz(x: String, offset: String) extends Instruction
-
   case class State(
       instructions: Seq[Instruction],
       registers: Map[String, Long],
       pointer: Int = 0,
       executed: Map[Class[? <: Instruction], Int] = Map.empty.withDefaultValue(0),
-  )
+  ):
+    def valueOf(x: String) = x.toLongOption.getOrElse(registers(x))
+    def step(r: String)(value: Long) = copy(registers = registers.updated(r, value), pointer = pointer + 1)
+
+  enum Instruction:
+    case Set(x: String, y: String)
+    case Sub(x: String, y: String)
+    case Mul(x: String, y: String)
+    case Jnz(x: String, offset: String)
+
+    def apply(state: State): State = this match
+      case Set(x, y) => state.step(x)(state.valueOf(y))
+      case Sub(x, y) => state.step(x)(state.valueOf(x) - state.valueOf(y))
+      case Mul(x, y) => state.step(x)(state.valueOf(x) * state.valueOf(y))
+      case Jnz(x, offset) if state.valueOf(x) != 0 => state.copy(pointer = state.pointer + state.valueOf(offset).toInt)
+      case _ => state.copy(pointer = state.pointer + 1)
+
+  import Instruction.*
 
   def parse(input: String) = input.linesIterator.map {
     case s"set $x $y" => Set(x, y)
@@ -25,17 +36,8 @@ private object Day23:
   }.toIndexedSeq
 
   def run(state: State) =
-    def valueOf(x: String) = x.toLongOption.getOrElse(state.registers(x))
-    def step(r: String)(value: Long) =
-      state.copy(registers = state.registers.updated(r, value), pointer = state.pointer + 1)
-
     state.instructions.lift(state.pointer).map { instruction =>
-      val next = instruction match
-        case Set(x, y) => step(x)(valueOf(y))
-        case Sub(x, y) => step(x)(valueOf(x) - valueOf(y))
-        case Mul(x, y) => step(x)(valueOf(x) * valueOf(y))
-        case Jnz(x, offset) if valueOf(x) != 0 => state.copy(pointer = state.pointer + valueOf(offset).toInt)
-        case _ => state.copy(pointer = state.pointer + 1)
+      val next = instruction(state)
       next.copy(executed = next.executed.updated(instruction.getClass, next.executed(instruction.getClass) + 1))
     }
 
