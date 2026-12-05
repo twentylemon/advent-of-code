@@ -2,15 +2,46 @@ package org.lemon.advent.year2016
 
 private object Assembunny:
 
-  sealed trait Instruction
-  case class Cpy(x: String, y: String) extends Instruction
-  case class Inc(x: String) extends Instruction
-  case class Dec(x: String) extends Instruction
-  case class Jnz(x: String, offset: String) extends Instruction
-  case class Tgl(x: String) extends Instruction
-  case class Out(x: String) extends Instruction
+  case class State(
+      program: Seq[Instruction],
+      registers: Map[String, Int],
+      output: Option[Int] = None,
+      pointer: Int = 0
+  ):
+    def valueOf(x: String) = x.toIntOption.getOrElse(registers(x))
+    def step(r: String)(value: Int) =
+      copy(registers = registers.updated(r, value), pointer = pointer + 1, output = None)
+    def jump(offset: String) = copy(pointer = pointer + valueOf(offset), output = None)
 
-  case class State(program: Seq[Instruction], registers: Map[String, Int], output: Option[Int] = None, pointer: Int = 0)
+  enum Instruction:
+    case Cpy(x: String, y: String)
+    case Inc(x: String)
+    case Dec(x: String)
+    case Jnz(x: String, offset: String)
+    case Tgl(x: String)
+    case Out(x: String)
+
+    def toggled: Instruction = this match
+      case Inc(x) => Dec(x)
+      case Dec(x) => Inc(x)
+      case Tgl(x) => Inc(x)
+      case Out(x) => Inc(x)
+      case Jnz(x, y) => Cpy(x, y)
+      case Cpy(x, y) => Jnz(x, y)
+
+    def apply(state: State): State = this match
+      case Cpy(x, y) => state.step(y)(state.valueOf(x))
+      case Inc(x) => state.step(x)(state.valueOf(x) + 1)
+      case Dec(x) => state.step(x)(state.valueOf(x) - 1)
+      case Out(x) => state.copy(output = Some(state.valueOf(x)), pointer = state.pointer + 1)
+      case Jnz(x, offset) if state.valueOf(x) != 0 => state.jump(offset)
+      case Tgl(x) =>
+        val at = state.pointer + state.valueOf(x)
+        val toggled = state.program.lift(at).map(_.toggled)
+        state.copy(program = state.program.patch(at, toggled, 1), pointer = state.pointer + 1, output = None)
+      case _ => state.copy(pointer = state.pointer + 1, output = None)
+
+  import Instruction.*
 
   def parse(input: String) = input.linesIterator.map {
     case s"cpy $x $y" => Cpy(x, y)
@@ -21,43 +52,20 @@ private object Assembunny:
     case s"out $x" => Out(x)
   }.toIndexedSeq
 
-  def toggle(instruction: Instruction) = instruction match
-    case Inc(x) => Dec(x)
-    case Dec(x) => Inc(x)
-    case Tgl(x) => Inc(x)
-    case Out(x) => Inc(x)
-    case Jnz(x, y) => Cpy(x, y)
-    case Cpy(x, y) => Jnz(x, y)
-
   def run(state: State) =
-    def step(r: String)(value: Int) =
-      state.copy(registers = state.registers.updated(r, value), pointer = state.pointer + 1, output = None)
-    def jump(offset: String) = state.copy(pointer = state.pointer + valueOf(offset), output = None)
-    def valueOf(x: String) = x.toIntOption.getOrElse(state.registers(x))
-
     state.program.slice(state.pointer, state.pointer + 6) match
       case Seq(Cpy(b, c), Inc(a), Dec(c2), Jnz(c3, oc), Dec(d), Jnz(d2, od))
-          if c == c2 && c == c3 && valueOf(oc) == -2 && d == d2 && valueOf(od) == -5 =>
+          if c == c2 && c == c3 && state.valueOf(oc) == -2 && d == d2 && state.valueOf(od) == -5 =>
+        val total = state.valueOf(a) + state.valueOf(b) * state.valueOf(d)
         Some(state.copy(
-          registers = state.registers.updated(a, valueOf(a) + valueOf(b) * valueOf(d)).updated(c, 0).updated(d, 0),
+          registers = state.registers.updated(a, total).updated(c, 0).updated(d, 0),
           pointer = state.pointer + 6,
           output = None,
         ))
-      case Seq(Inc(a), Dec(b), Jnz(b2, o), _*) if b == b2 && valueOf(o) == -2 =>
+      case Seq(Inc(a), Dec(b), Jnz(b2, o), _*) if b == b2 && state.valueOf(o) == -2 =>
         Some(state.copy(
-          registers = state.registers.updated(a, valueOf(a) + valueOf(b)).updated(b, 0),
+          registers = state.registers.updated(a, state.valueOf(a) + state.valueOf(b)).updated(b, 0),
           pointer = state.pointer + 3,
           output = None,
         ))
-      case _ => state.program.lift(state.pointer).map {
-          case Cpy(x, y) => step(y)(valueOf(x))
-          case Inc(x) => step(x)(valueOf(x) + 1)
-          case Dec(x) => step(x)(valueOf(x) - 1)
-          case Out(x) => state.copy(output = Some(valueOf(x)), pointer = state.pointer + 1)
-          case Jnz(x, offset) if valueOf(x) != 0 => jump(offset)
-          case Tgl(x) =>
-            val at = state.pointer + valueOf(x)
-            val toggled = state.program.lift(at).map(toggle)
-            state.copy(program = state.program.patch(at, toggled, 1), pointer = state.pointer + 1, output = None)
-          case _ => state.copy(pointer = state.pointer + 1, output = None)
-        }
+      case _ => state.program.lift(state.pointer).map(_(state))
