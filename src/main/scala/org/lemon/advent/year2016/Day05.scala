@@ -1,12 +1,13 @@
 package org.lemon.advent.year2016
 
-import java.security.MessageDigest
+import org.lemon.advent.lib.*
+
 import scala.collection.parallel.CollectionConverters.*
 
 private object Day05:
 
   def goochieMd5(input: String)(idx: Int) =
-    val hash = MessageDigest.getInstance("MD5").digest(s"$input$idx".getBytes)
+    val hash = s"$input$idx".md5
     Option.when(hash(0) == 0 && hash(1) == 0 && (hash(2) & 0xf0) == 0)((idx, hash(2), ((hash(3) >> 4) & 0x0f).toByte))
 
   def part1(input: String) =

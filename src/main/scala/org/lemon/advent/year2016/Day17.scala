@@ -1,14 +1,12 @@
 package org.lemon.advent.year2016
 
+import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 import org.lemon.advent.lib.graph.*
 
 import scala.collection.mutable
-import java.security.MessageDigest
 
 private object Day17:
-
-  private val md5 = MessageDigest.getInstance("MD5")
 
   def pathToString(path: Seq[Direction]) = path.map {
     case Direction.Up => 'U'
@@ -19,7 +17,7 @@ private object Day17:
 
   def adjacency(passcode: String)(node: (Coord, List[Direction])) =
     val (coord, path) = node
-    val hash = md5.digest((passcode + pathToString(path)).getBytes)
+    val hash = (passcode + pathToString(path)).md5
     List(
       (Direction.Up, (hash(0) >> 4) & 0x0f),
       (Direction.Down, hash(0) & 0x0f),

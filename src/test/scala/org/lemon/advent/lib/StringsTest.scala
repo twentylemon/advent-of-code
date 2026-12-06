@@ -5,6 +5,9 @@ import org.scalacheck.Prop.*
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 
+import java.util.HexFormat
+import scala.collection.parallel.CollectionConverters.*
+
 class StringsTest extends UnitTest:
 
   val whitespace = Gen.stringOf(Gen.oneOf(' ', '\t', '\r', '\n'))
@@ -81,4 +84,31 @@ class StringsTest extends UnitTest:
 
   test("toBigInt round trips with surrounding whitespace") {
     check(forAll(arbitrary[BigInt], whitespace, whitespace) { (n, pre, post) => s"$pre$n$post".toBigInt == n })
+  }
+
+  test("md5 matches the RFC 1321 test suite") {
+    "".md5.hex shouldBe "d41d8cd98f00b204e9800998ecf8427e"
+    "a".md5.hex shouldBe "0cc175b9c0f1b6a831c399e269772661"
+    "abc".md5.hex shouldBe "900150983cd24fb0d6963f7d28e17f72"
+    "message digest".md5.hex shouldBe "f96b697d7cb7938d525a2f31aaf161d0"
+    "abcdefghijklmnopqrstuvwxyz".md5.hex shouldBe "c3fcd3d76192e4007dfb496cca67e13b"
+  }
+
+  test("md5 is 16 bytes") {
+    check((str: String) => str.md5.length == 16)
+  }
+
+  test("hex round trips through HexFormat") {
+    check((bytes: IArray[Byte]) => HexFormat.of.parseHex(bytes.hex).sameElements(bytes))
+  }
+
+  test("hex is two lowercase hex digits per byte") {
+    check((bytes: IArray[Byte]) =>
+      val hex = bytes.hex
+      hex.length == 2 * bytes.size && hex.forall(c => c.isDigit || ('a' to 'f').contains(c))
+    )
+  }
+
+  test("md5 agrees across threads") {
+    check((strs: Vector[String]) => strs.par.map(_.md5.hex).seq == strs.map(_.md5.hex))
   }

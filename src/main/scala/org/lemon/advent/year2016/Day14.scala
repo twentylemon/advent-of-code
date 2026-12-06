@@ -2,16 +2,11 @@ package org.lemon.advent.year2016
 
 import org.lemon.advent.lib.*
 
-import java.security.MessageDigest
-import java.util.HexFormat
 import scala.collection.parallel.CollectionConverters.*
 
 private object Day14:
 
-  private val instance = ThreadLocal.withInitial(() => MessageDigest.getInstance("MD5"))
-  private val hex = HexFormat.of()
-
-  def md5(input: String)(idx: Int) = hex.formatHex(instance.get().digest(s"$input$idx".getBytes))
+  def md5(input: String)(idx: Int) = s"$input$idx".md5.hex
 
   def triple(hash: String) = hash.sliding(3).find(w => w.forall(_ == w.head)).map(_.head)
 
@@ -33,8 +28,7 @@ private object Day14:
     run(md5(input))
 
   def stretch(input: String)(idx: Int) =
-    val md = instance.get()
-    Iterator.iterate(s"$input$idx")(str => hex.formatHex(md.digest(str.getBytes))).nth(2016 + 1)
+    Iterator.iterate(s"$input$idx")(_.md5.hex).nth(2016 + 1)
 
   def part2(input: String) =
     run(stretch(input))
