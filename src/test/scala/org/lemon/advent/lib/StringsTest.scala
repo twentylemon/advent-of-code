@@ -86,13 +86,20 @@ class StringsTest extends UnitTest:
     check(forAll(arbitrary[BigInt], whitespace, whitespace) { (n, pre, post) => s"$pre$n$post".toBigInt == n })
   }
 
-  test("md5 matches the RFC 1321 test suite") {
-    "".md5.hex shouldBe "d41d8cd98f00b204e9800998ecf8427e"
-    "a".md5.hex shouldBe "0cc175b9c0f1b6a831c399e269772661"
-    "abc".md5.hex shouldBe "900150983cd24fb0d6963f7d28e17f72"
-    "message digest".md5.hex shouldBe "f96b697d7cb7938d525a2f31aaf161d0"
-    "abcdefghijklmnopqrstuvwxyz".md5.hex shouldBe "c3fcd3d76192e4007dfb496cca67e13b"
-  }
+  for
+    (input, expected) <- Seq(
+      "" -> "d41d8cd98f00b204e9800998ecf8427e",
+      "a" -> "0cc175b9c0f1b6a831c399e269772661",
+      "abc" -> "900150983cd24fb0d6963f7d28e17f72",
+      "message digest" -> "f96b697d7cb7938d525a2f31aaf161d0",
+      "abcdefghijklmnopqrstuvwxyz" -> "c3fcd3d76192e4007dfb496cca67e13b",
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" -> "d174ab98d277d9f5a5611c2c9f419d9f",
+      "1234567890" * 8 -> "57edf4a22be3c955ac49da2e2107b67a",
+    )
+  do
+    test(s"md5 of \"$input\" matches RFC 1321") {
+      input.md5.hex shouldBe expected
+    }
 
   test("md5 is 16 bytes") {
     check((str: String) => str.md5.length == 16)
