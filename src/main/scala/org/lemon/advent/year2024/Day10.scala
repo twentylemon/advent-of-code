@@ -11,9 +11,7 @@ private object Day10:
   def part1(input: String) =
     val grid = parse(input)
     val adjacency = grid.map((c, h) => c -> c.adjacent.filter(grid.contains).filter(grid(_) == h + 1))
-    grid
-      .keysOf('0')
-      .iterator
+    grid.keysOf('0').iterator
       .map(c => fill(adjacency, c).count(grid(_) == '9'))
       .sum
 
@@ -21,8 +19,6 @@ private object Day10:
     val grid = parse(input)
     val adjacency = grid.map((c, h) => c -> c.adjacent.filter(grid.contains).filter(grid(_) == h + 1))
     val ends = grid.keysOf('9')
-    grid
-      .keysOf('0')
-      .iterator
+    grid.keysOf('0').iterator
       .map(countPaths(adjacency, _, ends))
       .sum
