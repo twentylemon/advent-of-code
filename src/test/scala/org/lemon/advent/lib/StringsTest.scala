@@ -106,7 +106,7 @@ class StringsTest extends UnitTest:
   }
 
   test("hex round trips through HexFormat") {
-    check((bytes: IArray[Byte]) => HexFormat.of.parseHex(bytes.hex).sameElements(bytes))
+    check((bytes: IArray[Byte]) => HexFormat.of().parseHex(bytes.hex).sameElements(bytes))
   }
 
   test("hex is two lowercase hex digits per byte") {
