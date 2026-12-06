@@ -20,7 +20,7 @@ private object Day23:
   def dr(c: Coord) = c.down.right
 
   def parse(input: String): Set[Coord] =
-    Coord.gridToMap(input).filter(_._2 == '#').keySet
+    Coord.gridToMap(input).keysOf('#')
 
   def candidate(elf: Coord, round: Int, elves: Set[Coord]) =
     def move(check: Check) =

@@ -7,7 +7,7 @@ private object Day11:
 
   case class DarkEnergy(xs: Seq[Int], ys: Seq[Int])
 
-  def parseGalaxies(input: String) = Coord.gridToMap(input).collect { case (coord, '#') => coord }.toSeq
+  def parseGalaxies(input: String) = Coord.gridToMap(input).keysOf('#').toSeq
 
   def parseDarkEnergy(input: String) =
     def find(grid: Iterable[Iterable[Char]]) = grid

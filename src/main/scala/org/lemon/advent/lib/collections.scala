@@ -153,6 +153,13 @@ extension [K, V](map: Map[K, V])
     */
   def keyOf(value: V): Option[K] = map.find(_._2 == value).map(_._1)
 
+  /** Finds every key associated with a given value.
+    *
+    * @param value the value to search for
+    * @return the keys associated with the value, empty if there are none
+    */
+  def keysOf(value: V): Set[K] = map.collect { case (k, v) if v == value => k }.toSet
+
 extension [A, CC[X] <: SeqOps[X, CC, CC[X]]](seq: CC[A])(using NotGiven[A =:= Char])
   /** Splits a collection by a given delimiting value. Behaves like `String#split`.
     *

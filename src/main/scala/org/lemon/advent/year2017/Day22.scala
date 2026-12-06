@@ -20,7 +20,7 @@ private object Day22:
   def part1(input: String) =
     val grid = parse(input)
     val area = Area(grid)
-    val infected = grid.keySet.filter(grid(_) == '#')
+    val infected = grid.keysOf('#')
     Iterator.iterate((infected, (Coord(area.width / 2, area.height / 2), Direction.Up)))(burst.tupled)
       .take(10_000 + 1)
       .sliding2
