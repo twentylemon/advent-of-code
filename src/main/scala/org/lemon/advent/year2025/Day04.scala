@@ -1,11 +1,12 @@
 package org.lemon.advent.year2025
 
+import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 
 private object Day04:
 
   def parse(input: String) =
-    Coord.gridToMap(input).filter(_._2 == '@').keySet
+    Coord.gridToMap(input).keysOf('@')
 
   def removable(grid: Set[Coord]) =
     grid.filter(coord => coord.surrounding.count(grid) < 4)

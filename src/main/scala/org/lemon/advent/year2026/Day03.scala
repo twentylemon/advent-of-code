@@ -17,7 +17,7 @@ private object Day03:
     )
 
   def part1(input: String) =
-    squares(parse(input).filter(_._2 == '#').keySet, rotated = false)
+    squares(parse(input).keysOf('#'), rotated = false)
 
   def part2(input: String) =
-    squares(parse(input).filter(_._2 == '#').keySet, rotated = true)
+    squares(parse(input).keysOf('#'), rotated = true)

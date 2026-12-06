@@ -7,7 +7,7 @@ private object Day18:
 
   def parse(input: String) =
     val grid = Coord.gridToMap(input)
-    (grid.filter(_._2 == '#').keySet, Area(grid))
+    (grid.keysOf('#'), Area(grid))
 
   def tick(area: Area)(living: Set[Coord]) = living.view
     .flatMap(_.surrounding)

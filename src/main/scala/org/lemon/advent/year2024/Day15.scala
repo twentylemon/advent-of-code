@@ -40,7 +40,7 @@ private object Day15:
       moves.foldLeft(gapsFilled)((g, coord) => g.updated(coord + dir, grid(coord)))
 
   def gps(grid: Map[Coord, Char], box: Char) =
-    grid.filter(_._2 == box).keysIterator.map(c => 100 * c.y + c.x).sum
+    grid.keysOf(box).toSeq.map(c => 100 * c.y + c.x).sum
 
   def part1(input: String) =
     val (grid, moves) = parse(input)

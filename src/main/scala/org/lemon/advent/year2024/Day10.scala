@@ -1,5 +1,6 @@
 package org.lemon.advent.year2024
 
+import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 import org.lemon.advent.lib.graph.*
 
@@ -11,15 +12,17 @@ private object Day10:
     val grid = parse(input)
     val adjacency = grid.map((c, h) => c -> c.adjacent.filter(grid.contains).filter(grid(_) == h + 1))
     grid
-      .filter(_._2 == '0')
-      .map((c, _) => fill(adjacency, c).count(grid(_) == '9'))
+      .keysOf('0')
+      .toSeq
+      .map(c => fill(adjacency, c).count(grid(_) == '9'))
       .sum
 
   def part2(input: String) =
     val grid = parse(input)
     val adjacency = grid.map((c, h) => c -> c.adjacent.filter(grid.contains).filter(grid(_) == h + 1))
-    val ends = grid.filter(_._2 == '9').keySet
+    val ends = grid.keysOf('9')
     grid
-      .filter(_._2 == '0')
-      .map((c, _) => countPaths(adjacency, c, ends))
+      .keysOf('0')
+      .toSeq
+      .map(countPaths(adjacency, _, ends))
       .sum

@@ -97,6 +97,20 @@ class CollectionsTest extends UnitTest:
     check((map: Map[Int, Boolean], value: Boolean) => map.keyOf(value).map(map) == map.values.find(_ == value))
   }
 
+  test("keysOf holds exactly the keys mapped to the value") {
+    check((map: Map[Int, Boolean], value: Boolean) =>
+      val keys = map.keysOf(value)
+      keys.forall(map.get(_).contains(value)) && map.forall((k, v) => v != value || keys.contains(k))
+    )
+  }
+
+  test("keysOf agrees with keyOf") {
+    check((map: Map[Int, Boolean], value: Boolean) =>
+      val keys = map.keysOf(value)
+      map.keyOf(value).fold(keys.isEmpty)(keys.contains)
+    )
+  }
+
   test("split matches String#split") {
     val gen =
       for
