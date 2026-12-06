@@ -15,12 +15,12 @@ private object Day06:
   def untangle(wires: Map[Int, Set[Int]]) =
     val size = math.sqrt(wires.size).toInt
     val corner = wires.keys.find(wires(_).size == 2).get
-    def edge(first: Int) = Iterator
-      .iterate((corner, first))((prev, light) =>
+    def edge(first: Int) =
+      Iterator.iterate((corner, first))((prev, light) =>
         (light, wires(light).find(next => next != prev && wires(next).size < 4).get)
       )
-      .map(_._1)
-      .take(size)
+        .map(_._1)
+        .take(size)
     val row = edge(wires(corner).head).zipWithIndex.map((light, x) => Coord(x, 0) -> light)
     val col = edge(wires(corner).last).zipWithIndex.map((light, y) => Coord(0, y) -> light)
     Area(size, size).dropLeft(1).dropTop(1)
