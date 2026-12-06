@@ -93,8 +93,8 @@ class CollectionsTest extends UnitTest:
     check((it: Iterable[Int]) => it.frequencies.keySet == it.toSet)
   }
 
-  test("findValue finds a key mapped to the value") {
-    check((map: Map[Int, Boolean], value: Boolean) => map.findValue(value).map(map) == map.values.find(_ == value))
+  test("keyOf finds a key mapped to the value") {
+    check((map: Map[Int, Boolean], value: Boolean) => map.keyOf(value).map(map) == map.values.find(_ == value))
   }
 
   test("split matches String#split") {
