@@ -13,14 +13,6 @@ private object Day05:
     case Oct
     case Backspace
 
-    def apply(n: Int): Int = this match
-      case Append(a) => n * 10 + a
-      case Multiply(a) => n * a
-      case Divide(a) => n / a
-      case Replace(a, b) => n.toString.replace(a, b).toInt
-      case Oct => n.toOctalString.toInt
-      case Backspace => n / 10
-
   import Button.*
 
   def parse(input: String) = input.wsv.map {
@@ -32,10 +24,18 @@ private object Day05:
     case s"[$a]" => Append(a.toInt)
   }
 
+  def press(n: Int, button: Button) = button match
+    case Append(a) => n * 10 + a
+    case Multiply(a) => n * a
+    case Divide(a) => n / a
+    case Replace(a, b) => n.toString.replace(a, b).toInt
+    case Oct => n.toOctalString.toInt
+    case Backspace => n / 10
+
   def part1(input: String) =
     val buttons = parse(input)
-    distanceFrom((n: Int) => buttons.map(_(n)), 0, 3).keys.sum
+    distanceFrom((n: Int) => buttons.map(press(n, _)), 0, 3).keys.sum
 
   def part2(input: String) =
     val buttons = parse(input)
-    fill((n: Int) => buttons.map(_(n)).filter(_ < 10000), 0).sum
+    fill((n: Int) => buttons.map(press(n, _)).filter(_ < 10000), 0).sum
