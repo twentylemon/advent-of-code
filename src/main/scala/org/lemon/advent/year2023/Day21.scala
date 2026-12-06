@@ -14,7 +14,7 @@ private object Day21:
 
   def part1(input: String, depth: Int = 64) =
     val grid = parse(input)
-    count(grid, grid.findValue('S').get)(depth)
+    count(grid, grid.keyOf('S').get)(depth)
 
   def square(n: Long): Long = n * n
 
@@ -22,7 +22,7 @@ private object Day21:
     val grid = parse(input)
     val area = Area(grid)
     val size = area.width
-    val start = grid.findValue('S').get
+    val start = grid.keyOf('S').get
 
     assert(area.width == area.height, "grid is a square")
     assert(depth % area.width == area.width / 2, "start is in the middle")
