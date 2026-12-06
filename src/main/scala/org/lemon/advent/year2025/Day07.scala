@@ -10,7 +10,7 @@ private object Day07:
     Coord.gridToMap(manifold.mkString("\n"))
 
   def simulate(grid: Map[Coord, Char]) =
-    val start = grid.findValue('S').get
+    val start = grid.keyOf('S').get
 
     def step(beams: Map[Coord, Long]) =
       beams.toSeq.flatMap((beam, count) =>

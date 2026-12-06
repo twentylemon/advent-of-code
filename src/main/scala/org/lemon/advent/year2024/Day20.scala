@@ -12,7 +12,7 @@ private object Day20:
     coord.adjacent.filter(c => grid.getOrElse(c, '#') != '#')
 
   def goodCheats(grid: Map[Coord, Char], maxCheatDistance: Int) =
-    val end = grid.findValue('E').get
+    val end = grid.keyOf('E').get
     val distances = distanceFrom(adjacency(grid), end)
     distances.keysIterator
       .flatMap(start =>

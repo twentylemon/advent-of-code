@@ -20,7 +20,7 @@ private object Day06:
 
   def part1(input: String) =
     val grid = parse(input)
-    val start = grid.findValue('^').get
+    val start = grid.keyOf('^').get
     walk(grid, start, Direction('^')).size
 
   type Paths = Map[Coord, Map[Direction, Coord]]
@@ -48,6 +48,6 @@ private object Day06:
   def part2(input: String) =
     val grid = parse(input)
     val paths = routes(grid)
-    val start = grid.findValue('^').get
+    val start = grid.keyOf('^').get
     val dir = Direction('^')
     walk(grid, start, dir).count(isLoop(paths, _)(start, dir))
