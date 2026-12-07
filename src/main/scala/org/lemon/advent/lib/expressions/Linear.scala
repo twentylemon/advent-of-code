@@ -57,7 +57,7 @@ object Linear:
   def solve[T: Fractional](constraints: Iterable[(String, Expression[T])]): Option[Map[String, T]] =
     solve(constraints, `0`)
 
-/** A linear combination of names plus a constant. `2x - y + 3` is `Linear(Map("x" -> 2, "y" -> -1), 3)`. */
+/** A sum of names, each scaled by a constant, plus a constant, such as `2x - y + 3`. */
 case class Linear[T: Fractional](terms: Map[String, T], constant: T):
   def +(rhs: Linear[T]): Linear[T] =
     val sum = rhs.terms.foldLeft(terms) { case (sum, (name, k)) =>
