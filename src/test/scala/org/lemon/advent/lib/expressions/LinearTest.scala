@@ -13,9 +13,9 @@ class LinearTest extends UnitTest:
 
   // small enough that the deepest expression or law here stays within an Int
   val small = Gen.chooseNum(-8, 8)
-  val zero = Frac(0)
-  val constant = small.map(Frac(_))
-  val nonZero = small.map(n => Frac(if n >= 0 then n + 1 else n))
+  val zero = 0.frac
+  val constant = small.map(_.frac)
+  val nonZero = small.map(n => (if n >= 0 then n + 1 else n).frac)
 
   def linearExpression(depth: Int): Gen[Expression[Frac[Int]]] =
     val leaf = Gen.oneOf[Expression[Frac[Int]]](constant.map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
@@ -50,7 +50,7 @@ class LinearTest extends UnitTest:
     yield Linear(terms, constant)
 
   val none = Linear.constant(zero)
-  val one = Frac(1)
+  val one = 1.frac
 
   test("adding no names and no constant leaves a linear form unchanged") {
     check(forAll(linear)(x => x + none == x))
@@ -119,11 +119,11 @@ class LinearTest extends UnitTest:
   def constraints(values: Seq[BigInt], weighted: Seq[(Int, Seq[(Int, BigInt)])], pinned: Seq[Int]) =
     val sums = weighted.map((name, terms) =>
       val constant = values(name) - terms.map((ref, k) => k * values(ref)).sum
-      s"x$name" -> terms.foldLeft[Expression[Frac[BigInt]]](Literal(Frac(constant))) {
-        case (sum, (ref, k)) => Add(sum, Multiply(Literal(Frac(k)), Reference(s"x$ref")))
+      s"x$name" -> terms.foldLeft[Expression[Frac[BigInt]]](Literal(constant.frac)) {
+        case (sum, (ref, k)) => Add(sum, Multiply(Literal(k.frac), Reference(s"x$ref")))
       }
     )
-    sums ++ pinned.map(i => s"x$i" -> Literal(Frac(values(i))))
+    sums ++ pinned.map(i => s"x$i" -> Literal(values(i).frac))
 
   test("solve determines every name pinned to a literal") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
@@ -134,14 +134,14 @@ class LinearTest extends UnitTest:
   test("every value solve finds is the value the constraints were built from") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
       Linear.solve(constraints(values, weighted, pinned)).exists(solved =>
-        solved.forall((name, value) => value == Frac(values(name.drop(1).toInt)))
+        solved.forall((name, value) => value == values(name.drop(1).toInt).frac)
       )
     })
   }
 
   test("solve finds no solution when the constraints contradict each other") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
-      val contradiction = s"x${pinned.head}" -> Literal(Frac(values(pinned.head) + 1))
+      val contradiction = s"x${pinned.head}" -> Literal((values(pinned.head) + 1).frac)
       Linear.solve(constraints(values, weighted, pinned) :+ contradiction).isEmpty
     })
   }

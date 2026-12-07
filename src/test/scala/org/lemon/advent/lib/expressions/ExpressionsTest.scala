@@ -129,7 +129,7 @@ class ExpressionsTest extends UnitTest:
   test("resolve and simplify of fractional expressions match a model of the definitions") {
     import scala.math.Fractional.Implicits.*
     given Arbitrary[Frac[BigInt]] = Arbitrary(
-      Gen.zip(arbitrary[BigInt], arbitrary[BigInt]).map((n, d) => Frac(n, if d >= 0 then d + 1 else d))
+      Gen.zip(arbitrary[BigInt], arbitrary[BigInt]).map((n, d) => n over (if d >= 0 then d + 1 else d))
     )
     val commands = AcyclicCommands[Frac[BigInt]](
       Seq(UnaryOp("Negate", Negate(_), -_)),
@@ -137,7 +137,7 @@ class ExpressionsTest extends UnitTest:
         BinaryOp("Add", Add(_, _), _ + _),
         BinaryOp("Subtract", Subtract(_, _), _ - _),
         BinaryOp("Multiply", Multiply(_, _), _ * _),
-        BinaryOp("Divide", Divide(_, _), _ / _, allowsRhs = _ != Frac(BigInt(0))),
+        BinaryOp("Divide", Divide(_, _), _ / _, allowsRhs = _ != BigInt(0).frac),
       ),
     )
     check(commands.property())

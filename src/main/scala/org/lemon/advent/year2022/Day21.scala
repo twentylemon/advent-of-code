@@ -16,7 +16,7 @@ private object Day21:
           case "*" => Multiply(Reference(lhs), Reference(rhs))
           case "/" => Divide(Reference(lhs), Reference(rhs))
       )
-    case s"$v: $lit" => (v, Literal(Frac(lit.toLong)))
+    case s"$v: $lit" => (v, Literal(lit.toLong.frac))
 
   def part1(input: String) =
     val monkeys = input.linesIterator.map(parseExpression).toMap

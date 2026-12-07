@@ -30,6 +30,14 @@ extension [N: Integral](a: N)
   /** @return the least common multiple of this and `b` */
   def lcm(b: N): N = if a == `0` || b == `0` then `0` else (a / a.gcd(b) * b).abs
 
+  /** @return this as a whole-number fraction */
+  def frac: Frac[N] = Frac(a)
+
+  /** @return `this / denominator` as a fraction in lowest terms
+    * @throws IllegalArgumentException if `denominator` is zero
+    */
+  infix def over(denominator: N): Frac[N] = Frac(a, denominator)
+
 extension [N: Integral](it: Iterable[N])
   /** @return the greatest common divisor of all elements in the iterable
     * @throws UnsupportedOperationException if the iterable is empty

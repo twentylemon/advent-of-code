@@ -32,11 +32,10 @@ private object Day07:
     val definitions = parse(input)
     def solve(axis: Coord => Int) =
       val equations = definitions.collect[(String, Expression[Frac[Int]])] {
-        case (name, Literal(coord)) => name -> Literal(Frac(axis(coord)))
-        case (name, Relative(Reference(from), offset)) =>
-          name -> Add(Reference(from), Literal(Frac(axis(offset))))
+        case (name, Literal(coord)) => name -> Literal(axis(coord).frac)
+        case (name, Relative(Reference(from), offset)) => name -> Add(Reference(from), Literal(axis(offset).frac))
         case (name, Between(Reference(lhs), Reference(rhs))) =>
-          name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(Frac(1, 2)))
+          name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(1 over 2))
       }
       Linear.solve(equations).flatMap(_.get("X")).get.numerator
     s"${solve(_.x)},${solve(_.y)}"

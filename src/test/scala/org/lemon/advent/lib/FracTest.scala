@@ -13,8 +13,8 @@ class FracTest extends UnitTest:
   // small enough that the products inside every law here, up to a fourth power, fit in an Int
   val small = Gen.chooseNum(-128, 128)
   val nonZero = small.map(n => if n >= 0 then n + 1 else n)
-  val zero = Frac(0)
-  val one = Frac(1)
+  val zero = 0.frac
+  val one = 1.frac
 
   val frac =
     for
