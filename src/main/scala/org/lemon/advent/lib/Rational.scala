@@ -3,6 +3,8 @@ package org.lemon.advent.lib
 import scala.math.Integral.Implicits.*
 
 object Rational:
+  private def fromReduced[N: Integral](numerator: N, denominator: N) = new Rational(numerator, denominator)
+
   /** Returns `numerator / denominator` in lowest terms.
     *
     * @throws IllegalArgumentException if `denominator` is zero
@@ -10,9 +12,9 @@ object Rational:
   def apply[N: Integral](numerator: N, denominator: N): Rational[N] =
     require(denominator != `0`, s"$numerator / $denominator has a zero denominator")
     val divisor = numerator.gcd(denominator) * denominator.sign
-    new Rational(numerator / divisor, denominator / divisor)
+    fromReduced(numerator / divisor, denominator / divisor)
 
-  def apply[N: Integral](whole: N): Rational[N] = new Rational(whole, `1`)
+  def apply[N: Integral](whole: N): Rational[N] = fromReduced(whole, `1`)
 
   given [N: Integral]: Fractional[Rational[N]] with
     def plus(x: Rational[N], y: Rational[N]) =
@@ -20,7 +22,7 @@ object Rational:
     def minus(x: Rational[N], y: Rational[N]) = plus(x, negate(y))
     def times(x: Rational[N], y: Rational[N]) = Rational(x.numerator * y.numerator, x.denominator * y.denominator)
     def div(x: Rational[N], y: Rational[N]) = Rational(x.numerator * y.denominator, x.denominator * y.numerator)
-    def negate(x: Rational[N]) = new Rational(-x.numerator, x.denominator)
+    def negate(x: Rational[N]) = fromReduced(-x.numerator, x.denominator)
     def fromInt(x: Int) = Rational(Integral[N].fromInt(x))
     def parseString(str: String) = str match
       case s"$numerator/$denominator" =>
