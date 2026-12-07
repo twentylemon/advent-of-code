@@ -48,8 +48,7 @@ object Linear:
       solved.collect { case (name, linear) if linear.terms.isEmpty => name -> linear.constant }
     )
 
-  /** Solves every constraint `name = expression` at once, as a system of linear equations. Weights and constants count
-    * as zero only when they are exactly zero.
+  /** Solves every constraint `name = expression` at once, as a system of linear equations, with a tolerance of 0.
     *
     * @param constraints the constraints, each of whose expressions must [[Expression.linearize linearize]]
     * @return the value of every name the constraints determine, or `None` if they contradict each other
