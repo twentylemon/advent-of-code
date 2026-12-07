@@ -3,13 +3,12 @@ package org.lemon.advent.lib.expressions
 import org.lemon.advent.lib.*
 
 import scala.math.Fractional.Implicits.*
-import scala.math.Numeric.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 object Linear:
-  def constant[T: Numeric](value: T): Linear[T] = Linear(Map.empty, value)
+  def constant[T: Fractional](value: T): Linear[T] = Linear(Map.empty, value)
 
-  def of[T: Numeric](name: String): Linear[T] = Linear(Map(name -> `1`), `0`)
+  def of[T: Fractional](name: String): Linear[T] = Linear(Map(name -> `1`), `0`)
 
   /** Solves every constraint `name = expression` at once, as a system of linear equations.
     *
@@ -19,7 +18,7 @@ object Linear:
     * @throws IllegalArgumentException if a constraint is not linear
     */
   def solve[T: Fractional](constraints: Iterable[(String, Expression[T])], tolerance: T): Option[Map[String, T]] =
-    def negligible(k: T) = Fractional[T].abs(k) <= tolerance
+    def negligible(k: T) = k.abs <= tolerance
     def substitute(linear: Linear[T], name: String, value: Linear[T]) = linear.terms.get(name) match
       case Some(k) =>
         val substituted = Linear(linear.terms - name, linear.constant) + value * k
@@ -37,7 +36,7 @@ object Linear:
           .foldLeft(equation)((reduced, name) => substitute(reduced, name, solved(name)))
         if reduced.terms.isEmpty then Option.when(negligible(reduced.constant))((solved, usedBy))
         else
-          val (pivot, k) = reduced.terms.maxBy((_, k) => Fractional[T].abs(k))
+          val (pivot, k) = reduced.terms.maxBy((_, k) => k.abs)
           val value = Linear(reduced.terms - pivot, reduced.constant) * (`-1` / k)
           val affected = usedBy.getOrElse(pivot, Set.empty).map(name => name -> substitute(solved(name), pivot, value))
           val users = affected.map(_._1) + pivot
@@ -58,7 +57,7 @@ object Linear:
     solve(constraints, `0`)
 
 /** The sum of each name times its weight in `terms`, plus `constant`. */
-case class Linear[T: Numeric](terms: Map[String, T], constant: T):
+case class Linear[T: Fractional](terms: Map[String, T], constant: T):
   def +(rhs: Linear[T]): Linear[T] =
     val (big, small) = if terms.size >= rhs.terms.size then (terms, rhs.terms) else (rhs.terms, terms)
     val summed = small.foldLeft(big) { case (sum, (name, k)) =>

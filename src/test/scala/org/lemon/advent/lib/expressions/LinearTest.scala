@@ -6,11 +6,17 @@ import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
 
+import scala.math.Fractional.Implicits.*
+
 class LinearTest extends UnitTest:
   val names = Seq("a", "b", "c")
 
-  def linearExpression(depth: Int): Gen[Expression[Long]] =
-    val leaf = Gen.oneOf[Expression[Long]](arbitrary[Long].map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
+  val zero = Rational(BigInt(0))
+  val constant = arbitrary[BigInt].map(Rational(_))
+  val nonZero = arbitrary[BigInt].map(n => Rational(if n >= 0 then n + 1 else n))
+
+  def linearExpression(depth: Int): Gen[Expression[Rational[BigInt]]] =
+    val leaf = Gen.oneOf[Expression[Rational[BigInt]]](constant.map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
     if depth == 0 then leaf
     else
       val sub = linearExpression(depth - 1)
@@ -19,23 +25,15 @@ class LinearTest extends UnitTest:
         sub.map(Negate(_)),
         Gen.zip(sub, sub).map(Add(_, _)),
         Gen.zip(sub, sub).map(Subtract(_, _)),
-        Gen.zip(sub, arbitrary[Long]).map((expression, k) => Multiply(expression, Literal(k))),
-        Gen.zip(arbitrary[Long], sub).map((k, expression) => Multiply(Literal(k), expression)),
+        Gen.zip(sub, constant).map((expression, k) => Multiply(expression, Literal(k))),
+        Gen.zip(constant, sub).map((k, expression) => Multiply(Literal(k), expression)),
+        Gen.zip(sub, nonZero).map((expression, k) => Divide(expression, Literal(k))),
       )
 
   val expression = Gen.choose(0, 4).flatMap(linearExpression)
-  val zero = Rational(BigInt(0))
-
-  def toRational(expression: Expression[Long]): Expression[Rational[BigInt]] = expression match
-    case Literal(n) => Literal(Rational(BigInt(n)))
-    case Reference(name) => Reference(name)
-    case Negate(operand) => Negate(toRational(operand))
-    case Add(lhs, rhs) => Add(toRational(lhs), toRational(rhs))
-    case Subtract(lhs, rhs) => Subtract(toRational(lhs), toRational(rhs))
-    case Multiply(lhs, rhs) => Multiply(toRational(lhs), toRational(rhs))
 
   test("linearize evaluates to what resolve does") {
-    check(forAll(expression, Gen.listOfN(names.size, arbitrary[Long])) { (expression, values) =>
+    check(forAll(expression, Gen.listOfN(names.size, constant)) { (expression, values) =>
       val assignment = names.zip(values).toMap
       val linear = expression.linearize.get
       val evaluated = linear.terms.map((name, k) => k * assignment(name)).sum + linear.constant
@@ -44,7 +42,7 @@ class LinearTest extends UnitTest:
   }
 
   test("a linear form drops weights that cancel or are multiplied by zero") {
-    check(forAll(expression.map(toRational)) { expression =>
+    check(forAll(expression) { expression =>
       val linear = expression.linearize.get
       (linear - linear).terms.isEmpty && (linear * zero).terms.isEmpty
     })
@@ -58,8 +56,7 @@ class LinearTest extends UnitTest:
   }
 
   test("a division linearizes only when its divisor references no names") {
-    val fractional = expression.map(toRational)
-    check(forAll(fractional, fractional) { (lhs, rhs) =>
+    check(forAll(expression, expression) { (lhs, rhs) =>
       val divisor = rhs.linearize.get
       (divisor.terms.nonEmpty || divisor.constant != zero) ==>
         (Divide(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
