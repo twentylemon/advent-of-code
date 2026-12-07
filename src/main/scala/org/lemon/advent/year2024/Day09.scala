@@ -14,7 +14,7 @@ private object Day09:
 
   def defragBlocks(segments: Seq[Segment]) =
     @tailrec
-    def defrag(segments: Seq[Segment], reverse: Seq[File], result: Seq[File] = Seq()): Seq[File] =
+    def defrag(segments: Seq[Segment], reverse: Seq[File], result: Seq[File] = Vector()): Seq[File] =
       val toMove @ File(len, moveId) = reverse.head
       segments.head match
         case File(_, id) if id >= moveId => result :+ toMove
@@ -51,7 +51,7 @@ private object Day09:
 
   def defragFiles(segments: Seq[Segment]) =
     @tailrec
-    def defrag(segments: Seq[Segment], result: Seq[Segment] = Seq()): Seq[Segment] = segments match
+    def defrag(segments: Seq[Segment], result: Seq[Segment] = Vector()): Seq[Segment] = segments match
       case Free(0) +: tail => defrag(tail, result)
       case Free(n) +: tail =>
         tail.lastIndexWhere { case File(len, id) if len <= n => true; case _ => false } match
