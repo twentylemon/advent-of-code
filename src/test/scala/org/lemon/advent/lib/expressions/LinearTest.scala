@@ -49,12 +49,12 @@ class LinearTest extends UnitTest:
     })
   }
 
-  test("a quotient linearizes only when its divisor references no names") {
+  test("a division linearizes only when its divisor references no names") {
     val fractional = expression.map(toRational)
     check(forAll(fractional, fractional) { (lhs, rhs) =>
       val divisor = rhs.linearize.get
       (divisor.terms.nonEmpty || divisor.constant != zero) ==>
-        (Quotient(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
+        (Divide(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
     })
   }
 

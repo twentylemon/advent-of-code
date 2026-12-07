@@ -1,6 +1,5 @@
 package org.lemon.advent.lib.expressions
 
-import scala.math.Integral.Implicits.*
 import scala.math.Numeric.Implicits.*
 
 case class Add[T: Numeric](lhs: Expression[T], rhs: Expression[T]) extends BinaryOperation[T]:
@@ -23,15 +22,11 @@ case class Multiply[T: Numeric](lhs: Expression[T], rhs: Expression[T]) extends 
       if l.terms.isEmpty || r.terms.isEmpty
     yield if l.terms.isEmpty then r * l.constant else l * r.constant
 
-case class Divide[T: Integral](lhs: Expression[T], rhs: Expression[T]) extends BinaryOperation[T]:
-  override def apply(left: T, right: T) = left / right
-  override def copy(lhs: Expression[T], rhs: Expression[T]) = Divide(lhs, rhs)
-
-case class Quotient[T: Fractional](lhs: Expression[T], rhs: Expression[T]) extends BinaryOperation[T]:
+case class Divide[T: Fractional](lhs: Expression[T], rhs: Expression[T]) extends BinaryOperation[T]:
   import scala.math.Fractional.Implicits.*
 
   override def apply(left: T, right: T) = left / right
-  override def copy(lhs: Expression[T], rhs: Expression[T]) = Quotient(lhs, rhs)
+  override def copy(lhs: Expression[T], rhs: Expression[T]) = Divide(lhs, rhs)
   override def linearize(using Numeric[T]) =
     for
       l <- lhs.linearize
