@@ -40,8 +40,7 @@ object Linear:
           val (pivot, k) = reduced.terms.maxBy((_, k) => k.abs)
           val value = Linear(reduced.terms - pivot, reduced.constant) * (`-1` / k)
           val affected = usedBy.getOrElse(pivot, Set.empty).map(name => name -> substitute(solved(name), pivot, value))
-          val uses =
-            value.terms.keys.map(name => name -> (usedBy.getOrElse(name, Set.empty) ++ affected.map(_._1) + pivot))
+          val uses = value.terms.keys.map(n => n -> (usedBy.getOrElse(n, Set.empty) ++ affected.map(_._1) + pivot))
           Some((solved ++ affected + (pivot -> value), usedBy - pivot ++ uses))
       )
     )
