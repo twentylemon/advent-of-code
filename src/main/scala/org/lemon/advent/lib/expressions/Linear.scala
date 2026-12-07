@@ -28,9 +28,7 @@ object Linear:
     val equations = constraints.flatMap((name, expression) => expression.linearize.map(Linear.of(name) - _))
     require(
       equations.size == constraints.size,
-      constraints.filter((_, expression) => expression.linearize.isEmpty)
-        .map((name, expression) => s"$name = $expression")
-        .mkString("constraints are not linear: ", ", ", ""),
+      constraints.collect { case (n, e) if e.linearize.isEmpty => s"$n = $e" }.mkString("not linear: ", ", ", ""),
     )
     val start = Option((Map.empty[String, Linear[T]], Map.empty[String, Set[String]]))
     val eliminated = equations.foldLeft(start)((state, equation) =>
