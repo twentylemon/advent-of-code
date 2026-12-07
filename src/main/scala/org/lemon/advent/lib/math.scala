@@ -44,7 +44,7 @@ extension (str: String)
     * @return the string as a fraction
     * @throws NoSuchElementException if the string is not a fraction
     */
-  def toFrac[N](using DefaultsTo[N, Int], Integral[N]): Frac[N] = summon[Fractional[Frac[N]]].parseString(str.trim).get
+  def toFrac[N](using DefaultsTo[N, Int], Integral[N]): Frac[N] = fromString(str.trim)
 
 extension [N: Integral](it: Iterable[N])
   /** @return the greatest common divisor of all elements in the iterable
