@@ -2,9 +2,6 @@ package org.lemon.advent.lib
 
 import scala.math.Integral.Implicits.*
 
-/** A fraction in lowest terms, with a positive denominator. Arithmetic overflows the way `N` does. */
-case class Rational[N: Integral] private (numerator: N, denominator: N)
-
 object Rational:
   /** Returns `numerator / denominator` in lowest terms.
     *
@@ -38,3 +35,6 @@ object Rational:
     def toDouble(x: Rational[N]) = x.numerator.toDouble / x.denominator.toDouble
     def compare(x: Rational[N], y: Rational[N]) =
       Integral[N].compare(x.numerator * y.denominator, y.numerator * x.denominator)
+
+/** A fraction in lowest terms, with a positive denominator. Arithmetic overflows the way `N` does. */
+case class Rational[N: Integral] private (numerator: N, denominator: N)

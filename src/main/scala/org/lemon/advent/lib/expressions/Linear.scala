@@ -2,26 +2,6 @@ package org.lemon.advent.lib.expressions
 
 import scala.math.Ordering.Implicits.*
 
-/** The sum of each name times its weight in `terms`, plus `constant`. */
-case class Linear[T: Numeric](terms: Map[String, T], constant: T):
-  import scala.math.Numeric.Implicits.*
-
-  def +(rhs: Linear[T]): Linear[T] =
-    val (big, small) = if terms.size >= rhs.terms.size then (terms, rhs.terms) else (rhs.terms, terms)
-    val summed = small.foldLeft(big) { case (sum, (name, k)) =>
-      val total = sum.getOrElse(name, Numeric[T].zero) + k
-      if total == Numeric[T].zero then sum - name else sum.updated(name, total)
-    }
-    Linear(summed, constant + rhs.constant)
-
-  def unary_- : Linear[T] = Linear(terms.view.mapValues(-_).toMap, -constant)
-
-  def -(rhs: Linear[T]): Linear[T] = this + -rhs
-
-  def *(k: T): Linear[T] =
-    if k == Numeric[T].zero then Linear.constant(k)
-    else Linear(terms.view.mapValues(_ * k).toMap, constant * k)
-
 object Linear:
   def constant[T: Numeric](value: T): Linear[T] = Linear(Map.empty, value)
 
@@ -64,3 +44,23 @@ object Linear:
       )
     )
     solved.map(_._1.collect { case (name, linear) if linear.terms.isEmpty => name -> linear.constant })
+
+/** The sum of each name times its weight in `terms`, plus `constant`. */
+case class Linear[T: Numeric](terms: Map[String, T], constant: T):
+  import scala.math.Numeric.Implicits.*
+
+  def +(rhs: Linear[T]): Linear[T] =
+    val (big, small) = if terms.size >= rhs.terms.size then (terms, rhs.terms) else (rhs.terms, terms)
+    val summed = small.foldLeft(big) { case (sum, (name, k)) =>
+      val total = sum.getOrElse(name, Numeric[T].zero) + k
+      if total == Numeric[T].zero then sum - name else sum.updated(name, total)
+    }
+    Linear(summed, constant + rhs.constant)
+
+  def unary_- : Linear[T] = Linear(terms.view.mapValues(-_).toMap, -constant)
+
+  def -(rhs: Linear[T]): Linear[T] = this + -rhs
+
+  def *(k: T): Linear[T] =
+    if k == Numeric[T].zero then Linear.constant(k)
+    else Linear(terms.view.mapValues(_ * k).toMap, constant * k)
