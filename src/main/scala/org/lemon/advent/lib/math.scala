@@ -6,9 +6,9 @@ import scala.math.Ordering.Implicits.*
 
 def `0`[N: Numeric]: N = Numeric[N].zero
 def `1`[N: Numeric]: N = Numeric[N].one
-def `-1`[N: Integral]: N = -Integral[N].one
-def fromInt[N: Integral](n: Int): N = Integral[N].fromInt(n)
-def fromString[N: Integral](s: String): N = Integral[N].parseString(s).get
+def `-1`[N: Numeric]: N = Numeric[N].negate(`1`)
+def fromInt[N: Numeric](n: Int): N = Numeric[N].fromInt(n)
+def fromString[N: Numeric](s: String): N = Numeric[N].parseString(s).get
 
 extension [N: Integral](a: N)
   /** @return this modulo `n`, in `[0, |n|)` */

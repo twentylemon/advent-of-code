@@ -1,7 +1,7 @@
 package org.lemon.advent.lib.expressions
 
 import org.lemon.advent.*
-import org.lemon.advent.lib.Rational
+import org.lemon.advent.lib.*
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*

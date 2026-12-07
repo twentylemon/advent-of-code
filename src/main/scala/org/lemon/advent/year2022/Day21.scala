@@ -1,6 +1,6 @@
 package org.lemon.advent.year2022
 
-import org.lemon.advent.lib.Rational
+import org.lemon.advent.lib.*
 import org.lemon.advent.lib.expressions.*
 
 import scala.math.Numeric.Implicits.*
