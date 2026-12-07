@@ -30,7 +30,7 @@ object Linear:
         .getOrElse(throw IllegalArgumentException(s"constraint on $name is not linear: $expression"))
     )
     val start = Option((Map.empty[String, Linear[T]], Map.empty[String, Set[String]]))
-    val solved = equations.foldLeft(start)((state, equation) =>
+    val eliminated = equations.foldLeft(start)((state, equation) =>
       state.flatMap((solved, usedBy) =>
         val reduced = equation.terms.keys.filter(solved.contains)
           .foldLeft(equation)((reduced, name) => substitute(reduced, name, solved(name)))
@@ -44,7 +44,9 @@ object Linear:
           Some((solved ++ affected + (pivot -> value), usedBy - pivot ++ uses))
       )
     )
-    solved.map(_._1.collect { case (name, linear) if linear.terms.isEmpty => name -> linear.constant })
+    eliminated.map((solved, usedBy) =>
+      solved.collect { case (name, linear) if linear.terms.isEmpty => name -> linear.constant }
+    )
 
   /** Solves every constraint `name = expression` at once, as a system of linear equations. Weights and constants count
     * as zero only when they are exactly zero.
