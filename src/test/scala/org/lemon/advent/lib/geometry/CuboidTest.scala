@@ -368,3 +368,12 @@ class CuboidTest extends UnitTest:
   test("yz size times width is size") {
     check((cuboid: Cuboid[Int]) => cuboid.yz.size * cuboid.width == cuboid.size)
   }
+
+  test("cuboids equal across numeric types hash equally") {
+    check((x: (Int, Int), y: (Int, Int), z: (Int, Int)) =>
+      def cuboid[N: Integral](f: Int => N) =
+        Cuboid(Interval(f(x._1), f(x._2)), Interval(f(y._1), f(y._2)), Interval(f(z._1), f(z._2)))
+      val (int, long) = (cuboid(identity), cuboid(_.toLong))
+      int == long && int.## == long.##
+    )
+  }

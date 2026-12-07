@@ -471,3 +471,10 @@ class RectTest extends UnitTest:
       ((area.wrap(coord).y - area.top) +% area.height) == ((coord.y - area.top) +% area.height)
     )
   }
+
+  test("rects equal across numeric types hash equally") {
+    check((left: Int, right: Int, top: Int, bottom: Int) =>
+      val (int, long) = (Rect(left, right, top, bottom), Rect(left.toLong, right.toLong, top.toLong, bottom.toLong))
+      int == long && int.## == long.##
+    )
+  }
