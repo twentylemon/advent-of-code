@@ -39,7 +39,7 @@ class RationalTest extends UnitTest:
   }
 
   test("a zero denominator is rejected") {
-    check((numerator: BigInt) => Prop(Prop.throws(classOf[IllegalArgumentException])(Rational(numerator, BigInt(0)))))
+    check((numerator: BigInt) => Prop.throws(classOf[IllegalArgumentException])(Rational(numerator, BigInt(0))))
   }
 
   test("a rational is its numerator divided by its denominator") {
