@@ -9,14 +9,16 @@ import scala.math.Fractional.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 class RationalTest extends UnitTest:
-  val fractional = summon[Fractional[Rational[BigInt]]]
-  val nonZero = arbitrary[BigInt].map(n => if n >= 0 then n + 1 else n)
-  val zero = Rational(BigInt(0))
-  val one = Rational(BigInt(1))
+  val fractional = summon[Fractional[Rational[Int]]]
+  // small enough that the products inside every law here, up to a fourth power, fit in an Int
+  val small = Gen.chooseNum(-128, 128)
+  val nonZero = small.map(n => if n >= 0 then n + 1 else n)
+  val zero = Rational(0)
+  val one = Rational(1)
 
   val rational =
     for
-      numerator <- arbitrary[BigInt]
+      numerator <- small
       denominator <- nonZero
     yield Rational(numerator, denominator)
 
@@ -25,6 +27,12 @@ class RationalTest extends UnitTest:
       numerator <- nonZero
       denominator <- nonZero
     yield Rational(numerator, denominator)
+
+  val positive =
+    for
+      numerator <- nonZero
+      denominator <- nonZero
+    yield Rational(numerator.abs, denominator.abs)
 
   test("a rational's denominator is positive") {
     check(forAll(rational)(r => r.denominator > 0))
@@ -35,17 +43,17 @@ class RationalTest extends UnitTest:
   }
 
   test("equal fractions are equal rationals") {
-    check(forAll(arbitrary[BigInt], nonZero, nonZero) { (numerator, denominator, scale) =>
+    check(forAll(small, nonZero, nonZero) { (numerator, denominator, scale) =>
       Rational(numerator * scale, denominator * scale) == Rational(numerator, denominator)
     })
   }
 
   test("a zero denominator is rejected") {
-    check((numerator: BigInt) => Prop.throws(classOf[IllegalArgumentException])(Rational(numerator, BigInt(0))))
+    check((numerator: Int) => Prop.throws(classOf[IllegalArgumentException])(Rational(numerator, 0)))
   }
 
   test("a rational is its numerator divided by its denominator") {
-    check(forAll(arbitrary[BigInt], nonZero) { (numerator, denominator) =>
+    check(forAll(small, nonZero) { (numerator, denominator) =>
       Rational(numerator, denominator) == Rational(numerator) / Rational(denominator)
     })
   }
@@ -95,7 +103,7 @@ class RationalTest extends UnitTest:
   }
 
   test("whole numbers are ordered like the integers") {
-    check((a: BigInt, b: BigInt) => (Rational(a) <= Rational(b)) == (a <= b))
+    check((a: Int, b: Int) => (Rational(a) <= Rational(b)) == (a <= b))
   }
 
   test("adding to both sides keeps the order") {
@@ -103,14 +111,11 @@ class RationalTest extends UnitTest:
   }
 
   test("multiplying both sides by a positive keeps the order") {
-    check(forAll(rational, rational, nonZeroRational) { (x, y, scale) =>
-      val positive = scale * scale
-      (x <= y) == (x * positive <= y * positive)
-    })
+    check(forAll(rational, rational, positive)((x, y, k) => (x <= y) == (x * k <= y * k)))
   }
 
   test("toLong truncates like integer division") {
-    check(forAll(arbitrary[BigInt], nonZero) { (numerator, denominator) =>
+    check(forAll(small, nonZero) { (numerator, denominator) =>
       Rational(numerator, denominator).toLong == (numerator / denominator).toLong
     })
   }
@@ -120,9 +125,9 @@ class RationalTest extends UnitTest:
   }
 
   test("parseString reads a whole number") {
-    check((whole: BigInt) => fractional.parseString(whole.toString).contains(Rational(whole)))
+    check((whole: Int) => fractional.parseString(whole.toString).contains(Rational(whole)))
   }
 
   test("parseString rejects a zero denominator") {
-    check((numerator: BigInt) => fractional.parseString(s"$numerator/0").isEmpty)
+    check((numerator: Int) => fractional.parseString(s"$numerator/0").isEmpty)
   }

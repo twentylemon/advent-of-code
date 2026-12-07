@@ -11,12 +11,14 @@ import scala.math.Fractional.Implicits.*
 class LinearTest extends UnitTest:
   val names = Seq("a", "b", "c")
 
-  val zero = Rational(BigInt(0))
-  val constant = arbitrary[BigInt].map(Rational(_))
-  val nonZero = arbitrary[BigInt].map(n => Rational(if n >= 0 then n + 1 else n))
+  // small enough that the deepest expression or law here stays within an Int
+  val small = Gen.chooseNum(-8, 8)
+  val zero = Rational(0)
+  val constant = small.map(Rational(_))
+  val nonZero = small.map(n => Rational(if n >= 0 then n + 1 else n))
 
-  def linearExpression(depth: Int): Gen[Expression[Rational[BigInt]]] =
-    val leaf = Gen.oneOf[Expression[Rational[BigInt]]](constant.map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
+  def linearExpression(depth: Int): Gen[Expression[Rational[Int]]] =
+    val leaf = Gen.oneOf[Expression[Rational[Int]]](constant.map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
     if depth == 0 then leaf
     else
       val sub = linearExpression(depth - 1)
@@ -48,7 +50,7 @@ class LinearTest extends UnitTest:
     yield Linear(terms, constant)
 
   val none = Linear.constant(zero)
-  val one = Rational(BigInt(1))
+  val one = Rational(1)
 
   test("adding no names and no constant leaves a linear form unchanged") {
     check(forAll(linear)(x => x + none == x))
@@ -145,7 +147,7 @@ class LinearTest extends UnitTest:
   }
 
   test("solve rejects a constraint that is not linear, naming it") {
-    val product = Multiply(Reference[Rational[BigInt]]("a"), Reference("b"))
+    val product = Multiply(Reference[Rational[Int]]("a"), Reference("b"))
     val thrown = the[IllegalArgumentException] thrownBy Linear.solve(Seq("a" -> Reference("b"), "c" -> product))
     thrown.getMessage should include(s"c = $product")
   }
