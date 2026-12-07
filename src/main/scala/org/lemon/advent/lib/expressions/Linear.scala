@@ -60,8 +60,7 @@ object Linear:
 /** The sum of each name times its weight in `terms`, plus `constant`. */
 case class Linear[T: Fractional](terms: Map[String, T], constant: T):
   def +(rhs: Linear[T]): Linear[T] =
-    val (big, small) = if terms.size >= rhs.terms.size then (terms, rhs.terms) else (rhs.terms, terms)
-    val summed = small.foldLeft(big) { case (sum, (name, k)) =>
+    val summed = rhs.terms.foldLeft(terms) { case (sum, (name, k)) =>
       val total = sum.getOrElse(name, `0`) + k
       if total == `0` then sum - name else sum.updated(name, total)
     }
