@@ -6,11 +6,13 @@ import scala.math.Ordering.Implicits.*
 case class Linear[T: Numeric](terms: Map[String, T], constant: T):
   import scala.math.Numeric.Implicits.*
 
-  private def weight(name: String): T = terms.getOrElse(name, Numeric[T].zero)
-
   def +(rhs: Linear[T]): Linear[T] =
-    val summed = (terms.keySet ++ rhs.terms.keySet).map(name => name -> (weight(name) + rhs.weight(name)))
-    Linear(summed.filter((_, k) => k != Numeric[T].zero).toMap, constant + rhs.constant)
+    val (big, small) = if terms.size >= rhs.terms.size then (terms, rhs.terms) else (rhs.terms, terms)
+    val summed = small.foldLeft(big) { case (sum, (name, k)) =>
+      val total = sum.getOrElse(name, Numeric[T].zero) + k
+      if total == Numeric[T].zero then sum - name else sum.updated(name, total)
+    }
+    Linear(summed, constant + rhs.constant)
 
   def unary_- : Linear[T] = Linear(terms.view.mapValues(-_).toMap, -constant)
 
@@ -46,15 +48,19 @@ object Linear:
       expression.linearize.map(Linear.of(name) - _)
         .getOrElse(throw IllegalArgumentException(s"definition of $name is not linear: $expression"))
     )
-    val solved = equations.foldLeft(Option(Map.empty[String, Linear[T]]))((solved, equation) =>
-      solved.flatMap(solved =>
+    val start = Option((Map.empty[String, Linear[T]], Map.empty[String, Set[String]]))
+    val solved = equations.foldLeft(start)((state, equation) =>
+      state.flatMap((solved, usedBy) =>
         val reduced = equation.terms.keys.filter(solved.contains)
           .foldLeft(equation)((reduced, name) => substitute(reduced, name, solved(name)))
-        if reduced.terms.isEmpty then Option.when(negligible(reduced.constant))(solved)
+        if reduced.terms.isEmpty then Option.when(negligible(reduced.constant))((solved, usedBy))
         else
           val (pivot, k) = reduced.terms.maxBy((_, k) => k.abs)
           val value = Linear(reduced.terms - pivot, reduced.constant) * (-Fractional[T].one / k)
-          Some(solved.view.mapValues(substitute(_, pivot, value)).toMap + (pivot -> value))
+          val affected = usedBy.getOrElse(pivot, Set.empty).map(name => name -> substitute(solved(name), pivot, value))
+          val users = affected.map(_._1) + pivot
+          val uses = value.terms.keys.map(name => name -> (usedBy.getOrElse(name, Set.empty) ++ users))
+          Some((solved ++ affected + (pivot -> value), usedBy - pivot ++ uses))
       )
     )
-    solved.map(_.collect { case (name, linear) if linear.terms.isEmpty => name -> linear.constant })
+    solved.map(_._1.collect { case (name, linear) if linear.terms.isEmpty => name -> linear.constant })
