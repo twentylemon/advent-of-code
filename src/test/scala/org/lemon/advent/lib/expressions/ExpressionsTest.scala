@@ -137,7 +137,7 @@ class ExpressionsTest extends UnitTest:
         BinaryOp("Add", Add(_, _), _ + _),
         BinaryOp("Subtract", Subtract(_, _), _ - _),
         BinaryOp("Multiply", Multiply(_, _), _ * _),
-        BinaryOp("Divide", Divide(_, _), _ / _, allowsRhs = _ != BigInt(0).frac),
+        BinaryOp("Divide", Divide(_, _), _ / _, allowsRhs = _ != BigInt(0).toFrac),
       ),
     )
     check(commands.property())

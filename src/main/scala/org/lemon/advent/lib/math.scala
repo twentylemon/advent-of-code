@@ -31,12 +31,20 @@ extension [N: Integral](a: N)
   def lcm(b: N): N = if a == `0` || b == `0` then `0` else (a / a.gcd(b) * b).abs
 
   /** @return this as a whole-number fraction */
-  def frac: Frac[N] = Frac(a)
+  def toFrac: Frac[N] = Frac(a)
 
   /** @return `this / denominator` as a fraction in lowest terms
     * @throws IllegalArgumentException if `denominator` is zero
     */
   infix def over(denominator: N): Frac[N] = Frac(a, denominator)
+
+extension (str: String)
+  /** Parses the string into a fraction, either `numerator/denominator` or a whole number.
+    *
+    * @return the string as a fraction
+    * @throws NoSuchElementException if the string is not a fraction
+    */
+  def toFrac[N](using DefaultsTo[N, Int], Integral[N]): Frac[N] = summon[Fractional[Frac[N]]].parseString(str.trim).get
 
 extension [N: Integral](it: Iterable[N])
   /** @return the greatest common divisor of all elements in the iterable
