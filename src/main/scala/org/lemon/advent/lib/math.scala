@@ -77,5 +77,5 @@ object Rational:
     def compare(x: Rational[N], y: Rational[N]) =
       Integral[N].compare(x.numerator * y.denominator, y.numerator * x.denominator)
 
-/** A fraction in lowest terms, with a positive denominator. Arithmetic overflows the way `N` does. */
+/** A fraction in lowest terms, with a positive denominator. */
 case class Rational[N: Integral] private (numerator: N, denominator: N)
