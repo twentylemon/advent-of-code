@@ -55,6 +55,8 @@ object Rational:
 
   def apply[N: Integral](whole: N): Rational[N] = fromReduced(whole, `1`)
 
+  given [N: Integral]: Ordering[Rational[N]] = summon[Fractional[Rational[N]]]
+
   given [N: Integral]: Fractional[Rational[N]] with
     def plus(x: Rational[N], y: Rational[N]) =
       Rational(x.numerator * y.denominator + y.numerator * x.denominator, x.denominator * y.denominator)
