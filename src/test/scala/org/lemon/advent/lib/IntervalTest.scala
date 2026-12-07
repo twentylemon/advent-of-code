@@ -800,3 +800,10 @@ class IntervalTest extends UnitTest:
       interval(a, b).wrap(value) +% length == value +% length
     })
   }
+
+  test("intervals equal across numeric types hash equally") {
+    check((start: Int, end: Int) =>
+      val (int, long) = (Interval(start, end), Interval(start.toLong, end.toLong))
+      int == long && int.## == long.##
+    )
+  }

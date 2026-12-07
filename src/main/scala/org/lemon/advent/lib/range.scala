@@ -190,6 +190,8 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
 
   override def toString: String = if isEmpty then "Interval.empty" else s"Interval($start..$end)"
 
+  override def hashCode: Int = start.## * 0x9e3779b9 + end.##
+
 object Diet:
   def empty[N: Integral]: Diet[N] = Diet(TreeMap.empty[N, N])
 
