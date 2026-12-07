@@ -27,4 +27,4 @@ private object Day21:
     val context = ExpressionContext(monkeys - "humn")
     val root = monkeys("root").asInstanceOf[BinaryOperation[Rational[BigInt]]]
     val sides = Seq(root.lhs, root.rhs).map(side => "root" -> side.simplify(context))
-    Linear.solve(sides, tolerance = Rational(BigInt(0))).flatMap(_.get("humn")).get.toLong
+    Linear.solve(sides).flatMap(_.get("humn")).get.toLong

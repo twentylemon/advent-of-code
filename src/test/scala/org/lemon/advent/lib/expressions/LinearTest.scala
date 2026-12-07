@@ -84,7 +84,7 @@ class LinearTest extends UnitTest:
 
   test("solve finds the value of every name the definitions determine") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
-      Linear.solve(definitions(values, weighted, pinned), zero).exists(solved =>
+      Linear.solve(definitions(values, weighted, pinned)).exists(solved =>
         pinned.forall(i => solved.contains(s"x$i")) &&
           solved.forall((name, value) => value == Rational(values(name.drop(1).toInt)))
       )
@@ -94,11 +94,11 @@ class LinearTest extends UnitTest:
   test("solve finds no solution when the definitions contradict each other") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
       val contradiction = s"x${pinned.head}" -> Literal(Rational(values(pinned.head) + 1))
-      Linear.solve(definitions(values, weighted, pinned) :+ contradiction, zero).isEmpty
+      Linear.solve(definitions(values, weighted, pinned) :+ contradiction).isEmpty
     })
   }
 
   test("solve rejects a definition that is not linear") {
     an[IllegalArgumentException] should be thrownBy
-      Linear.solve(Seq("a" -> Multiply(Reference[Rational[BigInt]]("a"), Reference("b"))), zero)
+      Linear.solve(Seq("a" -> Multiply(Reference[Rational[BigInt]]("a"), Reference("b"))))
   }

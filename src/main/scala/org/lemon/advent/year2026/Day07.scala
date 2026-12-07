@@ -38,5 +38,5 @@ private object Day07:
         case (name, Between(Reference(lhs), Reference(rhs))) =>
           name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(Rational(1, 2)))
       }
-      Linear.solve(equations, tolerance = Rational(0)).flatMap(_.get("X")).get.numerator
+      Linear.solve(equations).flatMap(_.get("X")).get.numerator
     s"${solve(_.x)},${solve(_.y)}"

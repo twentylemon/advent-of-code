@@ -11,6 +11,10 @@ object Linear:
 
   def of[T: Numeric](name: String): Linear[T] = Linear(Map(name -> `1`), `0`)
 
+  /** Solves `definitions` like the overload below, with no tolerance, for exact types such as `Rational`. */
+  def solve[T: Fractional](definitions: Iterable[(String, Expression[T])]): Option[Map[String, T]] =
+    solve(definitions, `0`)
+
   /** Solves every definition `name = expression` at once, as a system of linear equations. A name may have any number
     * of definitions.
     *
@@ -19,7 +23,7 @@ object Linear:
     * @return the value of every name the definitions determine, or `None` if they contradict each other
     * @throws IllegalArgumentException if a definition is not linear
     */
-  def solve[T: Fractional](definitions: Seq[(String, Expression[T])], tolerance: T): Option[Map[String, T]] =
+  def solve[T: Fractional](definitions: Iterable[(String, Expression[T])], tolerance: T): Option[Map[String, T]] =
     def negligible(k: T) = Fractional[T].abs(k) <= tolerance
     def substitute(linear: Linear[T], name: String, value: Linear[T]) = linear.terms.get(name) match
       case Some(k) =>
