@@ -26,10 +26,12 @@ class RationalTest extends UnitTest:
       denominator <- nonZero
     yield Rational(numerator, denominator)
 
-  test("a rational is in lowest terms, with a positive denominator") {
-    check(forAll(rational) { r =>
-      r.denominator > 0 && r.numerator.gcd(r.denominator) == 1
-    })
+  test("a rational's denominator is positive") {
+    check(forAll(rational)(r => r.denominator > 0))
+  }
+
+  test("a rational is in lowest terms") {
+    check(forAll(rational)(r => r.numerator.gcd(r.denominator) == 1))
   }
 
   test("equal fractions are equal rationals") {
@@ -113,10 +115,14 @@ class RationalTest extends UnitTest:
     })
   }
 
-  test("parseString reads a fraction or a whole number") {
-    check(forAll(rational, arbitrary[BigInt]) { (r, whole) =>
-      fractional.parseString(s"${r.numerator}/${r.denominator}").contains(r) &&
-      fractional.parseString(whole.toString).contains(Rational(whole)) &&
-      fractional.parseString(s"$whole/0").isEmpty
-    })
+  test("parseString reads back a fraction") {
+    check(forAll(rational)(r => fractional.parseString(s"${r.numerator}/${r.denominator}").contains(r)))
+  }
+
+  test("parseString reads a whole number") {
+    check((whole: BigInt) => fractional.parseString(whole.toString).contains(Rational(whole)))
+  }
+
+  test("parseString rejects a zero denominator") {
+    check((numerator: BigInt) => fractional.parseString(s"$numerator/0").isEmpty)
   }

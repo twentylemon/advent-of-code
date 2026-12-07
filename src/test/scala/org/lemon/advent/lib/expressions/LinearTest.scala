@@ -41,11 +41,49 @@ class LinearTest extends UnitTest:
     })
   }
 
-  test("a linear form drops weights that cancel or are multiplied by zero") {
-    check(forAll(expression) { expression =>
-      val linear = expression.linearize.get
-      (linear - linear).terms.isEmpty && (linear * zero).terms.isEmpty
-    })
+  val linear =
+    for
+      terms <- Gen.mapOf(Gen.zip(Gen.oneOf(names), nonZero))
+      constant <- constant
+    yield Linear(terms, constant)
+
+  val none = Linear.constant(zero)
+  val one = Rational(BigInt(1))
+
+  test("adding no names and no constant leaves a linear form unchanged") {
+    check(forAll(linear)(x => x + none == x))
+  }
+
+  test("adding a negated linear form leaves no names and no constant") {
+    check(forAll(linear)(x => x + -x == none))
+  }
+
+  test("adding linear forms is commutative") {
+    check(forAll(linear, linear)((x, y) => x + y == y + x))
+  }
+
+  test("adding linear forms is associative") {
+    check(forAll(linear, linear, linear)((x, y, z) => (x + y) + z == x + (y + z)))
+  }
+
+  test("subtracting undoes adding linear forms") {
+    check(forAll(linear, linear)((x, y) => (x - y) + y == x))
+  }
+
+  test("scaling a linear form by one leaves it unchanged") {
+    check(forAll(linear)(x => x * one == x))
+  }
+
+  test("scaling a linear form by zero leaves no names and no constant") {
+    check(forAll(linear)(x => x * zero == none))
+  }
+
+  test("scaling distributes over adding linear forms") {
+    check(forAll(linear, linear, constant)((x, y, k) => (x + y) * k == x * k + y * k))
+  }
+
+  test("scaling a linear form twice scales it by the product") {
+    check(forAll(linear, constant, constant)((x, a, b) => (x * a) * b == x * (a * b)))
   }
 
   test("a product linearizes only when one side references no names") {
@@ -85,11 +123,16 @@ class LinearTest extends UnitTest:
     )
     sums ++ pinned.map(i => s"x$i" -> Literal(Rational(values(i))))
 
-  test("solve finds the value of every name the constraints determine") {
+  test("solve determines every name pinned to a literal") {
+    check(forAllNoShrink(system) { (values, weighted, pinned) =>
+      Linear.solve(constraints(values, weighted, pinned)).exists(solved => pinned.forall(i => solved.contains(s"x$i")))
+    })
+  }
+
+  test("every value solve finds is the value the constraints were built from") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
       Linear.solve(constraints(values, weighted, pinned)).exists(solved =>
-        pinned.forall(i => solved.contains(s"x$i")) &&
-          solved.forall((name, value) => value == Rational(values(name.drop(1).toInt)))
+        solved.forall((name, value) => value == Rational(values(name.drop(1).toInt)))
       )
     })
   }
