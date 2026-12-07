@@ -66,13 +66,21 @@ trait Expression[T]:
     */
   def simplify(context: ExpressionContext[T]): Expression[T]
 
+  /** Returns this expression as a sum of weighted names plus a constant.
+    *
+    * @return the linear form, or `None` if this expression is not linear in the names it references
+    */
+  def linearize(using Numeric[T]): Option[Linear[T]] = None
+
 case class Literal[T](lit: T) extends Expression[T]:
   override def resolve(context: ExpressionContext[T]) = Some(lit)
   override def simplify(context: ExpressionContext[T]) = this
+  override def linearize(using Numeric[T]) = Some(Linear.constant(lit))
 
 case class Reference[T](name: String) extends Expression[T]:
   override def resolve(context: ExpressionContext[T]) = context.resolve(name)
   override def simplify(context: ExpressionContext[T]) = context.simplify(name)
+  override def linearize(using Numeric[T]) = Some(Linear.of(name))
 
 trait UnaryOperation[T] extends Expression[T]:
   def operand: Expression[T]

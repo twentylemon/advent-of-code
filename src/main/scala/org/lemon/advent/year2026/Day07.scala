@@ -3,9 +3,6 @@ package org.lemon.advent.year2026
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.expressions.*
 import org.lemon.advent.lib.geometry.*
-import org.lemon.advent.lib.ortools.*
-
-import scala.util.Using
 
 private object Day07:
 
@@ -33,25 +30,12 @@ private object Day07:
 
   def part2(input: String) =
     val definitions = parse(input)
-    val names = definitions.flatMap {
-      case (name, Relative(Reference(from), _)) => Seq(name, from)
-      case (name, Between(Reference(lhs), Reference(rhs))) => Seq(name, lhs, rhs)
-      case (name, _) => Seq(name)
-    }.distinct
-    Using.resource(MipModel()) { model =>
-      def constrain(axis: Coord => Int, label: String) =
-        val at = names.map(name => name -> model.numVar(s"$name.$label")).toMap
-        definitions.foreach {
-          case (name, Literal(coord)) => model.subjectTo(LinearExpr(at(name)) === axis(coord))
-          case (name, Relative(Reference(from), offset)) =>
-            model.subjectTo(LinearExpr(at(name)) === LinearExpr(at(from)) + axis(offset))
-          case (name, Between(Reference(lhs), Reference(rhs))) =>
-            model.subjectTo(2 * at(name) === LinearExpr(at(lhs)) + LinearExpr(at(rhs)))
-          case _ => ()
-        }
-        at("X")
-      val x = constrain(_.x, "x")
-      val y = constrain(_.y, "y")
-      model.solve()
-      s"${x.solutionValue.round},${y.solutionValue.round}"
-    }
+    def solve(axis: Coord => Int) =
+      val equations = definitions.collect[(String, Expression[Double])] {
+        case (name, Literal(coord)) => name -> Literal(axis(coord).toDouble)
+        case (name, Relative(Reference(from), offset)) => name -> Add(Reference(from), Literal(axis(offset).toDouble))
+        case (name, Between(Reference(lhs), Reference(rhs))) =>
+          name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(0.5))
+      }
+      Linear.solve(equations, tolerance = 1e-6).flatMap(_.get("X")).get.round
+    s"${solve(_.x)},${solve(_.y)}"
