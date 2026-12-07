@@ -7,7 +7,7 @@ import scala.math.Numeric.Implicits.*
 
 private object Day21:
 
-  def parseExpression(line: String): (String, Expression[Rational[Long]]) = line match
+  def parseExpression(line: String): (String, Expression[Frac[Long]]) = line match
     case s"$v: $lhs $op $rhs" => (
         v,
         op match
@@ -16,7 +16,7 @@ private object Day21:
           case "*" => Multiply(Reference(lhs), Reference(rhs))
           case "/" => Divide(Reference(lhs), Reference(rhs))
       )
-    case s"$v: $lit" => (v, Literal(Rational(lit.toLong)))
+    case s"$v: $lit" => (v, Literal(Frac(lit.toLong)))
 
   def part1(input: String) =
     val monkeys = input.linesIterator.map(parseExpression).toMap
@@ -25,6 +25,6 @@ private object Day21:
   def part2(input: String) =
     val monkeys = input.linesIterator.map(parseExpression).toMap
     val context = ExpressionContext(monkeys - "humn")
-    val root = monkeys("root").asInstanceOf[BinaryOperation[Rational[Long]]]
+    val root = monkeys("root").asInstanceOf[BinaryOperation[Frac[Long]]]
     val sides = Seq(root.lhs, root.rhs).map(side => "root" -> side.simplify(context))
     Linear.solve(sides).flatMap(_.get("humn")).get.toLong

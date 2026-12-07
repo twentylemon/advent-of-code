@@ -41,49 +41,49 @@ extension [N: Integral](it: Iterable[N])
     */
   def lcm: N = it.reduce(_ `lcm` _)
 
-object Rational:
-  private def fromReduced[N: Integral](numerator: N, denominator: N) = new Rational(numerator, denominator)
+object Frac:
+  private def fromReduced[N: Integral](numerator: N, denominator: N) = new Frac(numerator, denominator)
 
   /** Returns `numerator / denominator` in lowest terms.
     *
     * @throws IllegalArgumentException if `denominator` is zero
     */
-  def apply[N: Integral](numerator: N, denominator: N): Rational[N] =
+  def apply[N: Integral](numerator: N, denominator: N): Frac[N] =
     require(denominator != `0`, s"$numerator / $denominator has a zero denominator")
     val divisor = numerator.gcd(denominator) * denominator.sign
     fromReduced(numerator / divisor, denominator / divisor)
 
-  def apply[N: Integral](whole: N): Rational[N] = fromReduced(whole, `1`)
+  def apply[N: Integral](whole: N): Frac[N] = fromReduced(whole, `1`)
 
-  given [N: Integral]: Ordering[Rational[N]] = summon[Fractional[Rational[N]]]
+  given [N: Integral]: Ordering[Frac[N]] = summon[Fractional[Frac[N]]]
 
-  given [N: Integral]: Fractional[Rational[N]] with
-    def plus(x: Rational[N], y: Rational[N]) =
+  given [N: Integral]: Fractional[Frac[N]] with
+    def plus(x: Frac[N], y: Frac[N]) =
       val shared = x.denominator.gcd(y.denominator)
       val numerator = x.numerator * (y.denominator / shared) + y.numerator * (x.denominator / shared)
       val common = numerator.gcd(shared)
-      Rational(numerator / common, x.denominator / shared * (y.denominator / common))
-    def minus(x: Rational[N], y: Rational[N]) = plus(x, negate(y))
-    def times(x: Rational[N], y: Rational[N]) =
+      Frac(numerator / common, x.denominator / shared * (y.denominator / common))
+    def minus(x: Frac[N], y: Frac[N]) = plus(x, negate(y))
+    def times(x: Frac[N], y: Frac[N]) =
       val (left, right) = (x.numerator.gcd(y.denominator), y.numerator.gcd(x.denominator))
       fromReduced(x.numerator / left * (y.numerator / right), x.denominator / right * (y.denominator / left))
-    def div(x: Rational[N], y: Rational[N]) = times(x, Rational(y.denominator, y.numerator))
-    def negate(x: Rational[N]) = fromReduced(-x.numerator, x.denominator)
-    def fromInt(x: Int) = Rational(Integral[N].fromInt(x))
+    def div(x: Frac[N], y: Frac[N]) = times(x, Frac(y.denominator, y.numerator))
+    def negate(x: Frac[N]) = fromReduced(-x.numerator, x.denominator)
+    def fromInt(x: Int) = Frac(Integral[N].fromInt(x))
     def parseString(str: String) = str match
       case s"$numerator/$denominator" =>
         for
           n <- Integral[N].parseString(numerator.trim)
           d <- Integral[N].parseString(denominator.trim) if d != `0`
-        yield Rational(n, d)
-      case whole => Integral[N].parseString(whole.trim).map(Rational(_))
-    def toInt(x: Rational[N]) = (x.numerator / x.denominator).toInt
-    def toLong(x: Rational[N]) = (x.numerator / x.denominator).toLong
-    def toFloat(x: Rational[N]) = toDouble(x).toFloat
-    def toDouble(x: Rational[N]) = x.numerator.toDouble / x.denominator.toDouble
-    def compare(x: Rational[N], y: Rational[N]) =
+        yield Frac(n, d)
+      case whole => Integral[N].parseString(whole.trim).map(Frac(_))
+    def toInt(x: Frac[N]) = (x.numerator / x.denominator).toInt
+    def toLong(x: Frac[N]) = (x.numerator / x.denominator).toLong
+    def toFloat(x: Frac[N]) = toDouble(x).toFloat
+    def toDouble(x: Frac[N]) = x.numerator.toDouble / x.denominator.toDouble
+    def compare(x: Frac[N], y: Frac[N]) =
       val shared = x.denominator.gcd(y.denominator)
       Integral[N].compare(x.numerator * (y.denominator / shared), y.numerator * (x.denominator / shared))
 
 /** A fraction in lowest terms, with a positive denominator. */
-case class Rational[N: Integral] private (numerator: N, denominator: N)
+case class Frac[N: Integral] private (numerator: N, denominator: N)

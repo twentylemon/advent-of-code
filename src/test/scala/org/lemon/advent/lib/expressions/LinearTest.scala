@@ -13,12 +13,12 @@ class LinearTest extends UnitTest:
 
   // small enough that the deepest expression or law here stays within an Int
   val small = Gen.chooseNum(-8, 8)
-  val zero = Rational(0)
-  val constant = small.map(Rational(_))
-  val nonZero = small.map(n => Rational(if n >= 0 then n + 1 else n))
+  val zero = Frac(0)
+  val constant = small.map(Frac(_))
+  val nonZero = small.map(n => Frac(if n >= 0 then n + 1 else n))
 
-  def linearExpression(depth: Int): Gen[Expression[Rational[Int]]] =
-    val leaf = Gen.oneOf[Expression[Rational[Int]]](constant.map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
+  def linearExpression(depth: Int): Gen[Expression[Frac[Int]]] =
+    val leaf = Gen.oneOf[Expression[Frac[Int]]](constant.map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
     if depth == 0 then leaf
     else
       val sub = linearExpression(depth - 1)
@@ -50,7 +50,7 @@ class LinearTest extends UnitTest:
     yield Linear(terms, constant)
 
   val none = Linear.constant(zero)
-  val one = Rational(1)
+  val one = Frac(1)
 
   test("adding no names and no constant leaves a linear form unchanged") {
     check(forAll(linear)(x => x + none == x))
@@ -119,11 +119,11 @@ class LinearTest extends UnitTest:
   def constraints(values: Seq[BigInt], weighted: Seq[(Int, Seq[(Int, BigInt)])], pinned: Seq[Int]) =
     val sums = weighted.map((name, terms) =>
       val constant = values(name) - terms.map((ref, k) => k * values(ref)).sum
-      s"x$name" -> terms.foldLeft[Expression[Rational[BigInt]]](Literal(Rational(constant))) {
-        case (sum, (ref, k)) => Add(sum, Multiply(Literal(Rational(k)), Reference(s"x$ref")))
+      s"x$name" -> terms.foldLeft[Expression[Frac[BigInt]]](Literal(Frac(constant))) {
+        case (sum, (ref, k)) => Add(sum, Multiply(Literal(Frac(k)), Reference(s"x$ref")))
       }
     )
-    sums ++ pinned.map(i => s"x$i" -> Literal(Rational(values(i))))
+    sums ++ pinned.map(i => s"x$i" -> Literal(Frac(values(i))))
 
   test("solve determines every name pinned to a literal") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
@@ -134,20 +134,20 @@ class LinearTest extends UnitTest:
   test("every value solve finds is the value the constraints were built from") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
       Linear.solve(constraints(values, weighted, pinned)).exists(solved =>
-        solved.forall((name, value) => value == Rational(values(name.drop(1).toInt)))
+        solved.forall((name, value) => value == Frac(values(name.drop(1).toInt)))
       )
     })
   }
 
   test("solve finds no solution when the constraints contradict each other") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
-      val contradiction = s"x${pinned.head}" -> Literal(Rational(values(pinned.head) + 1))
+      val contradiction = s"x${pinned.head}" -> Literal(Frac(values(pinned.head) + 1))
       Linear.solve(constraints(values, weighted, pinned) :+ contradiction).isEmpty
     })
   }
 
   test("solve rejects a constraint that is not linear, naming it") {
-    val product = Multiply(Reference[Rational[Int]]("a"), Reference("b"))
+    val product = Multiply(Reference[Frac[Int]]("a"), Reference("b"))
     val thrown = the[IllegalArgumentException] thrownBy Linear.solve(Seq("a" -> Reference("b"), "c" -> product))
     thrown.getMessage should include(s"c = $product")
   }

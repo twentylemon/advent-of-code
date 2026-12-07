@@ -128,16 +128,16 @@ class ExpressionsTest extends UnitTest:
 
   test("resolve and simplify of fractional expressions match a model of the definitions") {
     import scala.math.Fractional.Implicits.*
-    given Arbitrary[Rational[BigInt]] = Arbitrary(
-      Gen.zip(arbitrary[BigInt], arbitrary[BigInt]).map((n, d) => Rational(n, if d >= 0 then d + 1 else d))
+    given Arbitrary[Frac[BigInt]] = Arbitrary(
+      Gen.zip(arbitrary[BigInt], arbitrary[BigInt]).map((n, d) => Frac(n, if d >= 0 then d + 1 else d))
     )
-    val commands = AcyclicCommands[Rational[BigInt]](
+    val commands = AcyclicCommands[Frac[BigInt]](
       Seq(UnaryOp("Negate", Negate(_), -_)),
       Seq(
         BinaryOp("Add", Add(_, _), _ + _),
         BinaryOp("Subtract", Subtract(_, _), _ - _),
         BinaryOp("Multiply", Multiply(_, _), _ * _),
-        BinaryOp("Divide", Divide(_, _), _ / _, allowsRhs = _ != Rational(BigInt(0))),
+        BinaryOp("Divide", Divide(_, _), _ / _, allowsRhs = _ != Frac(BigInt(0))),
       ),
     )
     check(commands.property())
