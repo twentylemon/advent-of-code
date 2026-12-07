@@ -59,10 +59,15 @@ object Rational:
 
   given [N: Integral]: Fractional[Rational[N]] with
     def plus(x: Rational[N], y: Rational[N]) =
-      Rational(x.numerator * y.denominator + y.numerator * x.denominator, x.denominator * y.denominator)
+      val shared = x.denominator.gcd(y.denominator)
+      val numerator = x.numerator * (y.denominator / shared) + y.numerator * (x.denominator / shared)
+      val common = numerator.gcd(shared)
+      Rational(numerator / common, x.denominator / shared * (y.denominator / common))
     def minus(x: Rational[N], y: Rational[N]) = plus(x, negate(y))
-    def times(x: Rational[N], y: Rational[N]) = Rational(x.numerator * y.numerator, x.denominator * y.denominator)
-    def div(x: Rational[N], y: Rational[N]) = Rational(x.numerator * y.denominator, x.denominator * y.numerator)
+    def times(x: Rational[N], y: Rational[N]) =
+      val (left, right) = (x.numerator.gcd(y.denominator), y.numerator.gcd(x.denominator))
+      fromReduced(x.numerator / left * (y.numerator / right), x.denominator / right * (y.denominator / left))
+    def div(x: Rational[N], y: Rational[N]) = times(x, Rational(y.denominator, y.numerator))
     def negate(x: Rational[N]) = fromReduced(-x.numerator, x.denominator)
     def fromInt(x: Int) = Rational(Integral[N].fromInt(x))
     def parseString(str: String) = str match
@@ -77,7 +82,8 @@ object Rational:
     def toFloat(x: Rational[N]) = toDouble(x).toFloat
     def toDouble(x: Rational[N]) = x.numerator.toDouble / x.denominator.toDouble
     def compare(x: Rational[N], y: Rational[N]) =
-      Integral[N].compare(x.numerator * y.denominator, y.numerator * x.denominator)
+      val shared = x.denominator.gcd(y.denominator)
+      Integral[N].compare(x.numerator * (y.denominator / shared), y.numerator * (x.denominator / shared))
 
 /** A fraction in lowest terms, with a positive denominator. */
 case class Rational[N: Integral] private (numerator: N, denominator: N)
