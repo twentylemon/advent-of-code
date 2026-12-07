@@ -144,7 +144,8 @@ class LinearTest extends UnitTest:
     })
   }
 
-  test("solve rejects a constraint that is not linear") {
-    an[IllegalArgumentException] should be thrownBy
-      Linear.solve(Seq("a" -> Multiply(Reference[Rational[BigInt]]("a"), Reference("b"))))
+  test("solve rejects a constraint that is not linear, naming it") {
+    val product = Multiply(Reference[Rational[BigInt]]("a"), Reference("b"))
+    val thrown = the[IllegalArgumentException] thrownBy Linear.solve(Seq("a" -> Reference("b"), "c" -> product))
+    thrown.getMessage should include(s"c = $product")
   }
