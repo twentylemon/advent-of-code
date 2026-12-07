@@ -25,10 +25,8 @@ object Linear:
         substituted.copy(terms = substituted.terms.filterNot((_, k) => negligible(k)))
       case None => linear
 
-    val equations = constraints.map((name, expression) =>
-      expression.linearize.map(Linear.of(name) - _)
-        .getOrElse(throw IllegalArgumentException(s"constraint on $name is not linear: $expression"))
-    )
+    val equations = constraints.flatMap((name, expression) => expression.linearize.map(Linear.of(name) - _))
+    require(equations.size == constraints.size, "every constraint must be linear")
     val start = Option((Map.empty[String, Linear[T]], Map.empty[String, Set[String]]))
     val eliminated = equations.foldLeft(start)((state, equation) =>
       state.flatMap((solved, usedBy) =>
