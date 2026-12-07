@@ -79,7 +79,7 @@ class LinearTest extends UnitTest:
       pinned <- Gen.nonEmptyListOf(Gen.choose(0, size - 1))
     yield (values, weighted, pinned)
 
-  def definitions(values: Seq[BigInt], weighted: Seq[(Int, Seq[(Int, BigInt)])], pinned: Seq[Int]) =
+  def constraints(values: Seq[BigInt], weighted: Seq[(Int, Seq[(Int, BigInt)])], pinned: Seq[Int]) =
     val sums = weighted.map((name, terms) =>
       val constant = values(name) - terms.map((ref, k) => k * values(ref)).sum
       s"x$name" -> terms.foldLeft[Expression[Rational[BigInt]]](Literal(Rational(constant))) {
@@ -88,23 +88,23 @@ class LinearTest extends UnitTest:
     )
     sums ++ pinned.map(i => s"x$i" -> Literal(Rational(values(i))))
 
-  test("solve finds the value of every name the definitions determine") {
+  test("solve finds the value of every name the constraints determine") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
-      Linear.solve(definitions(values, weighted, pinned)).exists(solved =>
+      Linear.solve(constraints(values, weighted, pinned)).exists(solved =>
         pinned.forall(i => solved.contains(s"x$i")) &&
           solved.forall((name, value) => value == Rational(values(name.drop(1).toInt)))
       )
     })
   }
 
-  test("solve finds no solution when the definitions contradict each other") {
+  test("solve finds no solution when the constraints contradict each other") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
       val contradiction = s"x${pinned.head}" -> Literal(Rational(values(pinned.head) + 1))
-      Linear.solve(definitions(values, weighted, pinned) :+ contradiction).isEmpty
+      Linear.solve(constraints(values, weighted, pinned) :+ contradiction).isEmpty
     })
   }
 
-  test("solve rejects a definition that is not linear") {
+  test("solve rejects a constraint that is not linear") {
     an[IllegalArgumentException] should be thrownBy
       Linear.solve(Seq("a" -> Multiply(Reference[Rational[BigInt]]("a"), Reference("b"))))
   }

@@ -11,15 +11,14 @@ object Linear:
 
   def of[T: Numeric](name: String): Linear[T] = Linear(Map(name -> `1`), `0`)
 
-  /** Solves every definition `name = expression` at once, as a system of linear equations. A name may have any number
-    * of definitions.
+  /** Solves every constraint `name = expression` at once, as a system of linear equations.
     *
-    * @param definitions the definitions, each of which must [[Expression.linearize linearize]]
+    * @param constraints the constraints, each of whose expressions must [[Expression.linearize linearize]]
     * @param tolerance weights and constants within this of zero count as zero
-    * @return the value of every name the definitions determine, or `None` if they contradict each other
-    * @throws IllegalArgumentException if a definition is not linear
+    * @return the value of every name the constraints determine, or `None` if they contradict each other
+    * @throws IllegalArgumentException if a constraint is not linear
     */
-  def solve[T: Fractional](definitions: Iterable[(String, Expression[T])], tolerance: T): Option[Map[String, T]] =
+  def solve[T: Fractional](constraints: Iterable[(String, Expression[T])], tolerance: T): Option[Map[String, T]] =
     def negligible(k: T) = Fractional[T].abs(k) <= tolerance
     def substitute(linear: Linear[T], name: String, value: Linear[T]) = linear.terms.get(name) match
       case Some(k) =>
@@ -27,9 +26,9 @@ object Linear:
         substituted.copy(terms = substituted.terms.filterNot((_, k) => negligible(k)))
       case None => linear
 
-    val equations = definitions.map((name, expression) =>
+    val equations = constraints.map((name, expression) =>
       expression.linearize.map(Linear.of(name) - _)
-        .getOrElse(throw IllegalArgumentException(s"definition of $name is not linear: $expression"))
+        .getOrElse(throw IllegalArgumentException(s"constraint on $name is not linear: $expression"))
     )
     val start = Option((Map.empty[String, Linear[T]], Map.empty[String, Set[String]]))
     val solved = equations.foldLeft(start)((state, equation) =>
@@ -48,15 +47,15 @@ object Linear:
     )
     solved.map(_._1.collect { case (name, linear) if linear.terms.isEmpty => name -> linear.constant })
 
-  /** Solves every definition `name = expression` at once, as a system of linear equations. A name may have any number
-    * of definitions. Weights and constants count as zero only when they are exactly zero.
+  /** Solves every constraint `name = expression` at once, as a system of linear equations. Weights and constants count
+    * as zero only when they are exactly zero.
     *
-    * @param definitions the definitions, each of which must [[Expression.linearize linearize]]
-    * @return the value of every name the definitions determine, or `None` if they contradict each other
-    * @throws IllegalArgumentException if a definition is not linear
+    * @param constraints the constraints, each of whose expressions must [[Expression.linearize linearize]]
+    * @return the value of every name the constraints determine, or `None` if they contradict each other
+    * @throws IllegalArgumentException if a constraint is not linear
     */
-  def solve[T: Fractional](definitions: Iterable[(String, Expression[T])]): Option[Map[String, T]] =
-    solve(definitions, `0`)
+  def solve[T: Fractional](constraints: Iterable[(String, Expression[T])]): Option[Map[String, T]] =
+    solve(constraints, `0`)
 
 /** The sum of each name times its weight in `terms`, plus `constant`. */
 case class Linear[T: Numeric](terms: Map[String, T], constant: T):
