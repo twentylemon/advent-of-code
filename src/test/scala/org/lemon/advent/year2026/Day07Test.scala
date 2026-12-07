@@ -2,11 +2,8 @@ package org.lemon.advent.year2026
 
 import org.lemon.advent.*
 import org.lemon.advent.year2026.Day07.*
-import org.scalatest.concurrent.{Signaler, ThreadSignaler, TimeLimits}
-import org.scalatest.time.SpanSugar.*
 
-class Day07Test extends UnitTest with TimeLimits:
-  given Signaler = ThreadSignaler
+class Day07Test extends UnitTest:
 
   test("part 1 example") {
     val in = """|A is at 10606,13707
@@ -24,8 +21,6 @@ class Day07Test extends UnitTest with TimeLimits:
     part1(read(file(2026)(7))) shouldBe "14381,17240"
   }
 
-  // test("part 2") {
-  //   failAfter(30.seconds) {
-  //     part2(read(file(2026)(7))) shouldBe ""
-  //   }
-  // }
+  test("part 2") {
+    part2(read(file(2026)(7))) shouldBe "13215,14202"
+  }

@@ -3,6 +3,9 @@ package org.lemon.advent.year2026
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.expressions.*
 import org.lemon.advent.lib.geometry.*
+import org.lemon.advent.lib.ortools.*
+
+import scala.util.Using
 
 private object Day07:
 
@@ -30,12 +33,25 @@ private object Day07:
 
   def part2(input: String) =
     val definitions = parse(input)
-    val aliases = definitions
-      .groupMap {
-        case (_, Between(lhs, rhs)) => Set(lhs, rhs)
-        case (_, expression) => expression
-      }(_._1)
-      .values
-      .flatMap(names => for name <- names; alias <- names if name != alias yield name -> Reference[Coord](alias))
-    val at = context(definitions ++ aliases)("X")
-    s"${at.x},${at.y}"
+    val names = definitions.flatMap {
+      case (name, Relative(Reference(from), _)) => Seq(name, from)
+      case (name, Between(Reference(lhs), Reference(rhs))) => Seq(name, lhs, rhs)
+      case (name, _) => Seq(name)
+    }.distinct
+    Using.resource(MipModel()) { model =>
+      def constrain(axis: Coord => Int, label: String) =
+        val at = names.map(name => name -> model.numVar(s"$name.$label")).toMap
+        definitions.foreach {
+          case (name, Literal(coord)) => model.subjectTo(LinearExpr(at(name)) === axis(coord))
+          case (name, Relative(Reference(from), offset)) =>
+            model.subjectTo(LinearExpr(at(name)) === LinearExpr(at(from)) + axis(offset))
+          case (name, Between(Reference(lhs), Reference(rhs))) =>
+            model.subjectTo(2 * at(name) === LinearExpr(at(lhs)) + LinearExpr(at(rhs)))
+          case _ => ()
+        }
+        at("X")
+      val x = constrain(_.x, "x")
+      val y = constrain(_.y, "y")
+      model.solve()
+      s"${x.solutionValue.round},${y.solutionValue.round}"
+    }
