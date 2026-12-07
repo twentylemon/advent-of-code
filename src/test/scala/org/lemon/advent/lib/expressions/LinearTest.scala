@@ -24,6 +24,7 @@ class LinearTest extends UnitTest:
       )
 
   val expression = Gen.choose(0, 4).flatMap(linearExpression)
+  val zero = Rational(BigInt(0))
 
   def toRational(expression: Expression[Long]): Expression[Rational[BigInt]] = expression match
     case Literal(n) => Literal(Rational(BigInt(n)))
@@ -42,6 +43,13 @@ class LinearTest extends UnitTest:
     })
   }
 
+  test("a linear form drops weights that cancel or are multiplied by zero") {
+    check(forAll(expression.map(toRational)) { expression =>
+      val linear = expression.linearize.get
+      (linear - linear).terms.isEmpty && (linear * zero).terms.isEmpty
+    })
+  }
+
   test("a product linearizes only when one side references no names") {
     check(forAll(expression, expression) { (lhs, rhs) =>
       val constant = Seq(lhs, rhs).exists(_.linearize.get.terms.isEmpty)
@@ -57,8 +65,6 @@ class LinearTest extends UnitTest:
         (Divide(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
     })
   }
-
-  val zero = Rational(BigInt(0))
 
   val system =
     for

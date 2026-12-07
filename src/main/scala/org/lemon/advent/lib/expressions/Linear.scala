@@ -43,7 +43,7 @@ object Linear:
         if reduced.terms.isEmpty then Option.when(negligible(reduced.constant))((solved, usedBy))
         else
           val (pivot, k) = reduced.terms.maxBy((_, k) => Fractional[T].abs(k))
-          val value = Linear(reduced.terms - pivot, reduced.constant) * (`-1`[T] / k)
+          val value = Linear(reduced.terms - pivot, reduced.constant) * (`-1` / k)
           val affected = usedBy.getOrElse(pivot, Set.empty).map(name => name -> substitute(solved(name), pivot, value))
           val users = affected.map(_._1) + pivot
           val uses = value.terms.keys.map(name => name -> (usedBy.getOrElse(name, Set.empty) ++ users))
@@ -58,7 +58,7 @@ case class Linear[T: Numeric](terms: Map[String, T], constant: T):
     val (big, small) = if terms.size >= rhs.terms.size then (terms, rhs.terms) else (rhs.terms, terms)
     val summed = small.foldLeft(big) { case (sum, (name, k)) =>
       val total = sum.getOrElse(name, `0`) + k
-      if total == `0`[T] then sum - name else sum.updated(name, total)
+      if total == `0` then sum - name else sum.updated(name, total)
     }
     Linear(summed, constant + rhs.constant)
 
@@ -67,5 +67,5 @@ case class Linear[T: Numeric](terms: Map[String, T], constant: T):
   def -(rhs: Linear[T]): Linear[T] = this + -rhs
 
   def *(k: T): Linear[T] =
-    if k == `0`[T] then Linear.constant(`0`)
+    if k == `0` then Linear.constant(`0`)
     else Linear(terms.view.mapValues(_ * k).toMap, constant * k)

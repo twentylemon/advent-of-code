@@ -33,7 +33,7 @@ case class Divide[T: Fractional](lhs: Expression[T], rhs: Expression[T]) extends
       l <- lhs.linearize
       r <- rhs.linearize
       if r.terms.isEmpty
-    yield l * (`1`[T] / r.constant)
+    yield l * (`1` / r.constant)
 
 case class Negate[T: Numeric](operand: Expression[T]) extends UnaryOperation[T]:
   override def apply(operand: T) = -operand
