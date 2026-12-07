@@ -126,6 +126,20 @@ class ExpressionsTest extends UnitTest:
     check(commands.property())
   }
 
+  test("resolve and simplify of fractional expressions match a model of the definitions") {
+    given Arbitrary[BigDecimal] = Arbitrary(arbitrary[Long].map(BigDecimal(_)))
+    val commands = AcyclicCommands[BigDecimal](
+      Seq(UnaryOp("Negate", Negate(_), -_)),
+      Seq(
+        BinaryOp("Add", Add(_, _), _ + _),
+        BinaryOp("Subtract", Subtract(_, _), _ - _),
+        BinaryOp("Multiply", Multiply(_, _), _ * _),
+        BinaryOp("Quotient", Quotient(_, _), _ / _, allowsRhs = _ != 0),
+      ),
+    )
+    check(commands.property())
+  }
+
   test("resolve and simplify of logic expressions match a model of the definitions") {
     val commands = AcyclicCommands[Boolean](
       Seq(UnaryOp("Not", Not(_), !_)),

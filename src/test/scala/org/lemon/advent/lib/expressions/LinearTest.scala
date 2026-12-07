@@ -24,6 +24,14 @@ class LinearTest extends UnitTest:
 
   val expression = Gen.choose(0, 4).flatMap(linearExpression)
 
+  def toBigDecimal(expression: Expression[Long]): Expression[BigDecimal] = expression match
+    case Literal(n) => Literal(BigDecimal(n))
+    case Reference(name) => Reference(name)
+    case Negate(operand) => Negate(toBigDecimal(operand))
+    case Add(lhs, rhs) => Add(toBigDecimal(lhs), toBigDecimal(rhs))
+    case Subtract(lhs, rhs) => Subtract(toBigDecimal(lhs), toBigDecimal(rhs))
+    case Multiply(lhs, rhs) => Multiply(toBigDecimal(lhs), toBigDecimal(rhs))
+
   test("linearize evaluates to what resolve does") {
     check(forAll(expression, Gen.listOfN(names.size, arbitrary[Long])) { (expression, values) =>
       val assignment = names.zip(values).toMap
@@ -37,6 +45,15 @@ class LinearTest extends UnitTest:
     check(forAll(expression, expression) { (lhs, rhs) =>
       val constant = Seq(lhs, rhs).exists(_.linearize.get.terms.isEmpty)
       Multiply(lhs, rhs).linearize.isDefined == constant
+    })
+  }
+
+  test("a quotient linearizes only when its divisor references no names") {
+    val fractional = expression.map(toBigDecimal)
+    check(forAll(fractional, fractional) { (lhs, rhs) =>
+      val divisor = rhs.linearize.get
+      (divisor.terms.nonEmpty || divisor.constant != 0) ==>
+        (Quotient(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
     })
   }
 
