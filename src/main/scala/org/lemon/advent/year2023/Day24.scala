@@ -39,7 +39,7 @@ private object Day24:
       .count((x, y) => x >= min && x <= max && y >= min && y <= max)
 
   def reframe(hail: Hail, velocity: Point3[BigInt]): Hail = hail.copy(velocity = hail.velocity - velocity)
-  def reframe(hail: Seq[Hail], velocity: Point3[BigInt]): Seq[Hail] = hail.map(reframe(_, velocity))
+  def reframe(hail: Seq[Hail], velocity: Point3[BigInt]): Seq[Hail] = LazyList.from(hail).map(reframe(_, velocity))
 
   def round(intersection: (Double, Double)) =
     def round(x: Double) = BigDecimal(x).setScale(0, BigDecimal.RoundingMode.HALF_UP).toBigInt
