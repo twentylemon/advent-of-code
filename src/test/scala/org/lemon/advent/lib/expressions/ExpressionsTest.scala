@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.expressions
 
 import org.lemon.advent.*
+import org.lemon.advent.lib.Rational
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.commands.Commands
@@ -127,14 +128,17 @@ class ExpressionsTest extends UnitTest:
   }
 
   test("resolve and simplify of fractional expressions match a model of the definitions") {
-    given Arbitrary[BigDecimal] = Arbitrary(arbitrary[Long].map(BigDecimal(_)))
-    val commands = AcyclicCommands[BigDecimal](
+    import scala.math.Fractional.Implicits.*
+    given Arbitrary[Rational[BigInt]] = Arbitrary(
+      Gen.zip(arbitrary[BigInt], arbitrary[BigInt]).map((n, d) => Rational(n, if d >= 0 then d + 1 else d))
+    )
+    val commands = AcyclicCommands[Rational[BigInt]](
       Seq(UnaryOp("Negate", Negate(_), -_)),
       Seq(
         BinaryOp("Add", Add(_, _), _ + _),
         BinaryOp("Subtract", Subtract(_, _), _ - _),
         BinaryOp("Multiply", Multiply(_, _), _ * _),
-        BinaryOp("Quotient", Quotient(_, _), _ / _, allowsRhs = _ != 0),
+        BinaryOp("Quotient", Quotient(_, _), _ / _, allowsRhs = _ != Rational(BigInt(0))),
       ),
     )
     check(commands.property())

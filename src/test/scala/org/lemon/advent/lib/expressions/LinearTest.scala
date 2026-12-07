@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.expressions
 
 import org.lemon.advent.*
+import org.lemon.advent.lib.Rational
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
@@ -24,13 +25,13 @@ class LinearTest extends UnitTest:
 
   val expression = Gen.choose(0, 4).flatMap(linearExpression)
 
-  def toBigDecimal(expression: Expression[Long]): Expression[BigDecimal] = expression match
-    case Literal(n) => Literal(BigDecimal(n))
+  def toRational(expression: Expression[Long]): Expression[Rational[BigInt]] = expression match
+    case Literal(n) => Literal(Rational(BigInt(n)))
     case Reference(name) => Reference(name)
-    case Negate(operand) => Negate(toBigDecimal(operand))
-    case Add(lhs, rhs) => Add(toBigDecimal(lhs), toBigDecimal(rhs))
-    case Subtract(lhs, rhs) => Subtract(toBigDecimal(lhs), toBigDecimal(rhs))
-    case Multiply(lhs, rhs) => Multiply(toBigDecimal(lhs), toBigDecimal(rhs))
+    case Negate(operand) => Negate(toRational(operand))
+    case Add(lhs, rhs) => Add(toRational(lhs), toRational(rhs))
+    case Subtract(lhs, rhs) => Subtract(toRational(lhs), toRational(rhs))
+    case Multiply(lhs, rhs) => Multiply(toRational(lhs), toRational(rhs))
 
   test("linearize evaluates to what resolve does") {
     check(forAll(expression, Gen.listOfN(names.size, arbitrary[Long])) { (expression, values) =>
@@ -49,57 +50,55 @@ class LinearTest extends UnitTest:
   }
 
   test("a quotient linearizes only when its divisor references no names") {
-    val fractional = expression.map(toBigDecimal)
+    val fractional = expression.map(toRational)
     check(forAll(fractional, fractional) { (lhs, rhs) =>
       val divisor = rhs.linearize.get
-      (divisor.terms.nonEmpty || divisor.constant != 0) ==>
+      (divisor.terms.nonEmpty || divisor.constant != zero) ==>
         (Quotient(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
     })
   }
 
-  // weights stay small so that BigDecimal's 34 digits keep elimination well within the tolerance
-  val tolerance = BigDecimal("1e-15")
+  val zero = Rational(BigInt(0))
 
   val system =
     for
       size <- Gen.choose(1, 6)
-      values <- Gen.listOfN(size, arbitrary[Int])
+      values <- Gen.listOfN(size, arbitrary[BigInt])
       weighted <- Gen.listOf(
         Gen.zip(
           Gen.choose(0, size - 1),
-          Gen.choose(0, 3).flatMap(Gen.listOfN(_, Gen.zip(Gen.choose(0, size - 1), Gen.choose(-9, 9))))
+          Gen.choose(0, size).flatMap(Gen.listOfN(_, Gen.zip(Gen.choose(0, size - 1), arbitrary[BigInt]))),
         )
       )
       pinned <- Gen.nonEmptyListOf(Gen.choose(0, size - 1))
     yield (values, weighted, pinned)
 
-  def definitions(values: Seq[Int], weighted: Seq[(Int, Seq[(Int, Int)])], pinned: Seq[Int]) =
-    val value = values.map(BigDecimal(_))
+  def definitions(values: Seq[BigInt], weighted: Seq[(Int, Seq[(Int, BigInt)])], pinned: Seq[Int]) =
     val sums = weighted.map((name, terms) =>
-      val constant = value(name) - terms.map((ref, k) => k * value(ref)).sum
-      s"x$name" -> terms.foldLeft[Expression[BigDecimal]](Literal(constant)) { case (sum, (ref, k)) =>
-        Add(sum, Multiply(Literal(BigDecimal(k)), Reference(s"x$ref")))
+      val constant = values(name) - terms.map((ref, k) => k * values(ref)).sum
+      s"x$name" -> terms.foldLeft[Expression[Rational[BigInt]]](Literal(Rational(constant))) {
+        case (sum, (ref, k)) => Add(sum, Multiply(Literal(Rational(k)), Reference(s"x$ref")))
       }
     )
-    sums ++ pinned.map(i => s"x$i" -> Literal(value(i)))
+    sums ++ pinned.map(i => s"x$i" -> Literal(Rational(values(i))))
 
   test("solve finds the value of every name the definitions determine") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
-      Linear.solve(definitions(values, weighted, pinned), tolerance).exists(solved =>
+      Linear.solve(definitions(values, weighted, pinned), zero).exists(solved =>
         pinned.forall(i => solved.contains(s"x$i")) &&
-          solved.forall((name, value) => (value - values(name.drop(1).toInt)).abs <= tolerance)
+          solved.forall((name, value) => value == Rational(values(name.drop(1).toInt)))
       )
     })
   }
 
   test("solve finds no solution when the definitions contradict each other") {
     check(forAllNoShrink(system) { (values, weighted, pinned) =>
-      val contradiction = s"x${pinned.head}" -> Literal(BigDecimal(values(pinned.head)) + 1)
-      Linear.solve(definitions(values, weighted, pinned) :+ contradiction, tolerance).isEmpty
+      val contradiction = s"x${pinned.head}" -> Literal(Rational(values(pinned.head) + 1))
+      Linear.solve(definitions(values, weighted, pinned) :+ contradiction, zero).isEmpty
     })
   }
 
   test("solve rejects a definition that is not linear") {
     an[IllegalArgumentException] should be thrownBy
-      Linear.solve(Seq("a" -> Multiply(Reference[BigDecimal]("a"), Reference("b"))), tolerance)
+      Linear.solve(Seq("a" -> Multiply(Reference[Rational[BigInt]]("a"), Reference("b"))), zero)
   }

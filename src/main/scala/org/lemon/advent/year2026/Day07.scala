@@ -31,11 +31,12 @@ private object Day07:
   def part2(input: String) =
     val definitions = parse(input)
     def solve(axis: Coord => Int) =
-      val equations = definitions.collect[(String, Expression[Double])] {
-        case (name, Literal(coord)) => name -> Literal(axis(coord).toDouble)
-        case (name, Relative(Reference(from), offset)) => name -> Add(Reference(from), Literal(axis(offset).toDouble))
+      val equations = definitions.collect[(String, Expression[Rational[Int]])] {
+        case (name, Literal(coord)) => name -> Literal(Rational(axis(coord)))
+        case (name, Relative(Reference(from), offset)) =>
+          name -> Add(Reference(from), Literal(Rational(axis(offset))))
         case (name, Between(Reference(lhs), Reference(rhs))) =>
-          name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(0.5))
+          name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(Rational(1, 2)))
       }
-      Linear.solve(equations, tolerance = 1e-6).flatMap(_.get("X")).get.round
+      Linear.solve(equations, tolerance = Rational(0)).flatMap(_.get("X")).get.numerator
     s"${solve(_.x)},${solve(_.y)}"
