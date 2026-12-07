@@ -6,10 +6,13 @@ import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
 
 import scala.math.Fractional.Implicits.*
+import scala.math.Ordering.Implicits.*
 
 class RationalTest extends UnitTest:
   val fractional = summon[Fractional[Rational[BigInt]]]
   val nonZero = arbitrary[BigInt].map(n => if n >= 0 then n + 1 else n)
+  val zero = Rational(BigInt(0))
+  val one = Rational(BigInt(1))
 
   val rational =
     for
@@ -17,14 +20,19 @@ class RationalTest extends UnitTest:
       denominator <- nonZero
     yield Rational(numerator, denominator)
 
-  test("a rational is in lowest terms, with a positive denominator, and keeps its value") {
-    check(forAll(arbitrary[BigInt], nonZero) { (numerator, denominator) =>
-      val r = Rational(numerator, denominator)
-      r.denominator > 0 && r.numerator.gcd(r.denominator) == 1 && r.numerator * denominator == numerator * r.denominator
+  val nonZeroRational =
+    for
+      numerator <- nonZero
+      denominator <- nonZero
+    yield Rational(numerator, denominator)
+
+  test("a rational is in lowest terms, with a positive denominator") {
+    check(forAll(rational) { r =>
+      r.denominator > 0 && r.numerator.gcd(r.denominator) == 1
     })
   }
 
-  test("scaling the numerator and denominator gives the same rational") {
+  test("equal fractions are equal rationals") {
     check(forAll(arbitrary[BigInt], nonZero, nonZero) { (numerator, denominator, scale) =>
       Rational(numerator * scale, denominator * scale) == Rational(numerator, denominator)
     })
@@ -34,38 +42,41 @@ class RationalTest extends UnitTest:
     check((numerator: BigInt) => Prop(Prop.throws(classOf[IllegalArgumentException])(Rational(numerator, BigInt(0)))))
   }
 
-  test("whole numbers add, subtract, and multiply like the integers") {
-    check((a: BigInt, b: BigInt) =>
-      Rational(a) + Rational(b) == Rational(a + b) &&
-        Rational(a) - Rational(b) == Rational(a - b) &&
-        Rational(a) * Rational(b) == Rational(a * b)
-    )
-  }
-
-  test("multiplying by the denominator gives back the numerator") {
+  test("a rational is its numerator divided by its denominator") {
     check(forAll(arbitrary[BigInt], nonZero) { (numerator, denominator) =>
-      Rational(numerator, denominator) * Rational(denominator) == Rational(numerator)
+      Rational(numerator, denominator) == Rational(numerator) / Rational(denominator)
     })
   }
 
-  test("addition and multiplication are commutative, associative, and distributive") {
+  test("addition has an identity and inverses, and is commutative and associative") {
     check(forAll(rational, rational, rational) { (x, y, z) =>
-      x + y == y + x && x * y == y * x &&
-      (x + y) + z == x + (y + z) && (x * y) * z == x * (y * z) &&
+      x + zero == x && x + -x == zero &&
+      x + y == y + x && (x + y) + z == x + (y + z)
+    })
+  }
+
+  test("multiplication has an identity and inverses, is commutative and associative, and distributes over addition") {
+    check(forAll(rational, nonZeroRational, rational, rational) { (x, inverted, y, z) =>
+      x * one == x && inverted * (one / inverted) == one &&
+      x * y == y * x && (x * y) * z == x * (y * z) &&
       x * (y + z) == x * y + x * z
     })
   }
 
   test("subtraction and division undo addition and multiplication") {
-    check(forAll(rational, rational, nonZero) { (x, y, n) =>
-      val nonZeroRational = y + Rational(n) - y
-      (x + y) - y == x && x - x == Rational(BigInt(0)) && (x * nonZeroRational) / nonZeroRational == x
+    check(forAll(rational, rational, nonZeroRational) { (x, y, divisor) =>
+      (x - y) + y == x && (x / divisor) * divisor == x
     })
   }
 
-  test("compare has the sign of the difference") {
-    check(forAll(rational, rational) { (x, y) =>
-      fractional.compare(x, y).sign == (x - y).numerator.sign.toInt
+  test("whole numbers are ordered like the integers") {
+    check((a: BigInt, b: BigInt) => (Rational(a) <= Rational(b)) == (a <= b))
+  }
+
+  test("order is kept by adding anything and by multiplying by a positive") {
+    check(forAll(rational, rational, rational, nonZeroRational) { (x, y, z, scale) =>
+      val positive = scale * scale
+      (x <= y) == (x + z <= y + z) && (x <= y) == (x * positive <= y * positive)
     })
   }
 
