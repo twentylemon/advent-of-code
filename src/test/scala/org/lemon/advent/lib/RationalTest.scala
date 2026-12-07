@@ -48,35 +48,62 @@ class RationalTest extends UnitTest:
     })
   }
 
-  test("addition has an identity and inverses, and is commutative and associative") {
-    check(forAll(rational, rational, rational) { (x, y, z) =>
-      x + zero == x && x + -x == zero &&
-      x + y == y + x && (x + y) + z == x + (y + z)
-    })
+  test("zero is the additive identity") {
+    check(forAll(rational)(x => x + zero == x))
   }
 
-  test("multiplication has an identity and inverses, is commutative and associative, and distributes over addition") {
-    check(forAll(rational, nonZeroRational, rational, rational) { (x, inverted, y, z) =>
-      x * one == x && inverted * (one / inverted) == one &&
-      x * y == y * x && (x * y) * z == x * (y * z) &&
-      x * (y + z) == x * y + x * z
-    })
+  test("adding a negation gives zero") {
+    check(forAll(rational)(x => x + -x == zero))
   }
 
-  test("subtraction and division undo addition and multiplication") {
-    check(forAll(rational, rational, nonZeroRational) { (x, y, divisor) =>
-      (x - y) + y == x && (x / divisor) * divisor == x
-    })
+  test("addition is commutative") {
+    check(forAll(rational, rational)((x, y) => x + y == y + x))
+  }
+
+  test("addition is associative") {
+    check(forAll(rational, rational, rational)((x, y, z) => (x + y) + z == x + (y + z)))
+  }
+
+  test("one is the multiplicative identity") {
+    check(forAll(rational)(x => x * one == x))
+  }
+
+  test("multiplying by a reciprocal gives one") {
+    check(forAll(nonZeroRational)(x => x * (one / x) == one))
+  }
+
+  test("multiplication is commutative") {
+    check(forAll(rational, rational)((x, y) => x * y == y * x))
+  }
+
+  test("multiplication is associative") {
+    check(forAll(rational, rational, rational)((x, y, z) => (x * y) * z == x * (y * z)))
+  }
+
+  test("multiplication distributes over addition") {
+    check(forAll(rational, rational, rational)((x, y, z) => x * (y + z) == x * y + x * z))
+  }
+
+  test("subtraction undoes addition") {
+    check(forAll(rational, rational)((x, y) => (x - y) + y == x))
+  }
+
+  test("division undoes multiplication") {
+    check(forAll(rational, nonZeroRational)((x, divisor) => (x / divisor) * divisor == x))
   }
 
   test("whole numbers are ordered like the integers") {
     check((a: BigInt, b: BigInt) => (Rational(a) <= Rational(b)) == (a <= b))
   }
 
-  test("order is kept by adding anything and by multiplying by a positive") {
-    check(forAll(rational, rational, rational, nonZeroRational) { (x, y, z, scale) =>
+  test("adding to both sides keeps the order") {
+    check(forAll(rational, rational, rational)((x, y, z) => (x <= y) == (x + z <= y + z)))
+  }
+
+  test("multiplying both sides by a positive keeps the order") {
+    check(forAll(rational, rational, nonZeroRational) { (x, y, scale) =>
       val positive = scale * scale
-      (x <= y) == (x + z <= y + z) && (x <= y) == (x * positive <= y * positive)
+      (x <= y) == (x * positive <= y * positive)
     })
   }
 
