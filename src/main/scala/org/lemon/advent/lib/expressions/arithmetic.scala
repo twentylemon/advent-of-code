@@ -1,5 +1,7 @@
 package org.lemon.advent.lib.expressions
 
+import org.lemon.advent.lib.`1`
+
 import scala.math.Numeric.Implicits.*
 
 case class Add[T: Numeric](lhs: Expression[T], rhs: Expression[T]) extends BinaryOperation[T]:
@@ -32,7 +34,7 @@ case class Divide[T: Fractional](lhs: Expression[T], rhs: Expression[T]) extends
       l <- lhs.linearize
       r <- rhs.linearize
       if r.terms.isEmpty
-    yield l * (Fractional[T].one / r.constant)
+    yield l * (`1`[T] / r.constant)
 
 case class Negate[T: Numeric](operand: Expression[T]) extends UnaryOperation[T]:
   override def apply(operand: T) = -operand
