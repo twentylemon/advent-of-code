@@ -48,6 +48,7 @@ class ExpressionsTest extends UnitTest:
           2 -> defined.map(DefineReference(name, _)),
           2 -> Gen.zip(Gen.oneOf(unaryOps), defined).map(DefineUnary(name, _, _)),
           4 -> Gen.zip(Gen.oneOf(binaryOps), defined, defined).map(DefineBinary(name, _, _, _)),
+          2 -> Gen.zip(defined, defined).map(DefineOrElse(name, _, _)),
           4 -> defined.map(Resolve(_)),
           2 -> defined.map(Apply(_)),
           4 -> defined.map(Simplify(_)),
@@ -81,6 +82,12 @@ class ExpressionsTest extends UnitTest:
       override def expected(state: State) =
         val value = for l <- state(lhs).value; r <- state(rhs).value yield op.eval(l, r)
         Expected(value, value.fold(op.construct(state(lhs).simplified, state(rhs).simplified))(Literal(_)))
+
+    case class DefineOrElse(name: String, lhs: String, rhs: String)
+        extends Define(name, OrElse(Reference(lhs), Reference(rhs)), lhs, rhs):
+      override def expected(state: State) =
+        val value = state(lhs).value.orElse(state(rhs).value)
+        Expected(value, value.fold(OrElse(state(lhs).simplified, state(rhs).simplified))(Literal(_)))
 
     case class Resolve(name: String) extends SuccessCommand:
       type Result = Option[T]
@@ -198,4 +205,18 @@ class ExpressionsTest extends UnitTest:
 
   test("names that reach a reference cycle resolve to None and simplify to the ring member they reach") {
     check(CycleCommands.property())
+  }
+
+  test("names on a reference cycle that an OrElse escapes resolve the same whichever is resolved first") {
+    check(Prop.forAll(Gen.resize(4, Gen.nonEmptyListOf(CycleCommands.link)), arbitrary[Long]) { (links, escape) =>
+      val names = links.indices.map(i => s"x$i")
+      val ring = names.indices.map(i => names(i) -> links(i)(names((i + 1) % names.size))).toMap
+      val definitions = ring.updated(names.head, OrElse(ring(names.head), Literal(escape)))
+      val alone = names.map(ExpressionContext(definitions).resolve(_))
+      alone.forall(_.isDefined) && names.forall(first =>
+        val context = ExpressionContext(definitions)
+        context.resolve(first)
+        names.map(context.resolve(_)) == alone
+      )
+    })
   }
