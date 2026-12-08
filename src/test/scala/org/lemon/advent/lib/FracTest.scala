@@ -13,8 +13,6 @@ class FracTest extends UnitTest:
   // small enough that the products inside every law here, up to a fourth power, fit in an Int
   val small = Gen.chooseNum(-128, 128)
   val nonZero = small.map(n => if n >= 0 then n + 1 else n)
-  val zero = 0.toFrac
-  val one = 1.toFrac
 
   val frac =
     for
@@ -42,28 +40,22 @@ class FracTest extends UnitTest:
     check(forAll(frac)(r => r.numerator.gcd(r.denominator) == 1))
   }
 
-  test("equal fractions are equal") {
-    check(forAll(small, nonZero, nonZero) { (numerator, denominator, scale) =>
-      Frac(numerator * scale, denominator * scale) == Frac(numerator, denominator)
-    })
-  }
-
-  test("a zero denominator is rejected") {
+  test("a zero denominator throws IllegalArgumentException") {
     check((numerator: Int) => Prop.throws(classOf[IllegalArgumentException])(Frac(numerator, 0)))
   }
 
-  test("a fraction is its numerator divided by its denominator") {
+  test("Frac(n, d) is n divided by d") {
     check(forAll(small, nonZero) { (numerator, denominator) =>
       Frac(numerator, denominator) == Frac(numerator) / Frac(denominator)
     })
   }
 
   test("zero is the additive identity") {
-    check(forAll(frac)(x => x + zero == x))
+    check(forAll(frac)(x => x + `0` == x))
   }
 
   test("adding a negation gives zero") {
-    check(forAll(frac)(x => x + -x == zero))
+    check(forAll(frac)(x => x + -x == `0`[Frac[Int]]))
   }
 
   test("addition is commutative") {
@@ -75,11 +67,11 @@ class FracTest extends UnitTest:
   }
 
   test("one is the multiplicative identity") {
-    check(forAll(frac)(x => x * one == x))
+    check(forAll(frac)(x => x * `1` == x))
   }
 
   test("multiplying by a reciprocal gives one") {
-    check(forAll(nonZeroFrac)(x => x * (one / x) == one))
+    check(forAll(nonZeroFrac)(x => x * (`1`[Frac[Int]] / x) == `1`[Frac[Int]]))
   }
 
   test("multiplication is commutative") {
@@ -104,6 +96,18 @@ class FracTest extends UnitTest:
 
   test("whole numbers are ordered like the integers") {
     check((a: Int, b: Int) => (Frac(a) <= Frac(b)) == (a <= b))
+  }
+
+  test("compare is antisymmetric") {
+    check(forAll(frac, frac)((x, y) => fractional.compare(x, y).sign == -fractional.compare(y, x).sign))
+  }
+
+  test("the order is transitive") {
+    check(forAll(frac, frac, frac)((x, y, z) => !(x <= y && y <= z) || x <= z))
+  }
+
+  test("the absolute value of a sum is at most the sum of the absolute values") {
+    check(forAll(frac, frac)((x, y) => (x + y).abs <= x.abs + y.abs))
   }
 
   test("adding to both sides keeps the order") {

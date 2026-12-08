@@ -13,7 +13,6 @@ class LinearTest extends UnitTest:
 
   // small enough that the deepest expression or law here stays within an Int
   val small = Gen.chooseNum(-8, 8)
-  val zero = 0.toFrac
   val constant = small.map(_.toFrac)
   val nonZero = small.map(n => (if n >= 0 then n + 1 else n).toFrac)
 
@@ -49,8 +48,7 @@ class LinearTest extends UnitTest:
       constant <- constant
     yield Linear(terms, constant)
 
-  val none = Linear.constant(zero)
-  val one = 1.toFrac
+  val none = Linear.constant(`0`[Frac[Int]])
 
   test("adding no names and no constant leaves a linear form unchanged") {
     check(forAll(linear)(x => x + none == x))
@@ -73,11 +71,11 @@ class LinearTest extends UnitTest:
   }
 
   test("scaling a linear form by one leaves it unchanged") {
-    check(forAll(linear)(x => x * one == x))
+    check(forAll(linear)(x => x * `1` == x))
   }
 
   test("scaling a linear form by zero leaves no names and no constant") {
-    check(forAll(linear)(x => x * zero == none))
+    check(forAll(linear)(x => x * `0` == none))
   }
 
   test("scaling distributes over adding linear forms") {
@@ -98,7 +96,7 @@ class LinearTest extends UnitTest:
   test("a division linearizes only when its divisor references no names") {
     check(forAll(expression, expression) { (lhs, rhs) =>
       val divisor = rhs.linearize.get
-      (divisor.terms.nonEmpty || divisor.constant != zero) ==>
+      (divisor.terms.nonEmpty || divisor.constant != `0`[Frac[Int]]) ==>
         (Divide(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
     })
   }
