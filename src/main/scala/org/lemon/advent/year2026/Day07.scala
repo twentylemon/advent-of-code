@@ -23,15 +23,7 @@ private object Day07:
       case s"$name is between $lhs and $rhs" => name -> Between(Reference(lhs), Reference(rhs))
     }
 
-  def context(definitions: Seq[(String, Expression[Coord])]) =
-    ExpressionContext(definitions.groupMapReduce(_._1)(_._2)(OrElse(_, _)))
-
-  def part1(input: String) =
-    val shovel = context(parse(input))("SHOVEL")
-    s"${shovel.x},${shovel.y}"
-
-  def part2(input: String) =
-    val definitions = parse(input)
+  def locate(definitions: Seq[(String, Expression[Coord])], target: String) =
     def solve(axis: Coord => Int) =
       val equations = definitions.collect[(String, Expression[Frac[Int]])] {
         case (name, Literal(coord)) => name -> Literal(axis(coord).toFrac)
@@ -39,5 +31,13 @@ private object Day07:
         case (name, Between(Reference(lhs), Reference(rhs))) =>
           name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(1 over 2))
       }
-      Linear.solve(equations).flatMap(_.get("X")).get.toInt
-    s"${solve(_.x)},${solve(_.y)}"
+      Linear.solve(equations).flatMap(_.get(target)).get.toInt
+    Coord(solve(_.x), solve(_.y))
+
+  def part1(input: String) =
+    val shovel = locate(parse(input), "SHOVEL")
+    s"${shovel.x},${shovel.y}"
+
+  def part2(input: String) =
+    val x = locate(parse(input), "X")
+    s"${x.x},${x.y}"
