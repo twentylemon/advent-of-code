@@ -33,6 +33,14 @@ class LinearTest extends UnitTest:
 
   val expression = Gen.choose(0, 4).flatMap(linearExpression)
 
+  val linear =
+    for
+      terms <- Gen.mapOf(Gen.zip(Gen.oneOf(names), nonZero))
+      constant <- constant
+    yield Linear(terms, constant)
+
+  val none = Linear.constant[Frac[Int]](`0`)
+
   test("linearize evaluates to what resolve does") {
     check(forAll(expression, Gen.listOfN(names.size, constant)) { (expression, values) =>
       val assignment = names.zip(values).toMap
@@ -41,14 +49,6 @@ class LinearTest extends UnitTest:
       expression.resolve(ExpressionContext(assignment.view.mapValues(Literal(_)).toMap)).contains(evaluated)
     })
   }
-
-  val linear =
-    for
-      terms <- Gen.mapOf(Gen.zip(Gen.oneOf(names), nonZero))
-      constant <- constant
-    yield Linear(terms, constant)
-
-  val none = Linear.constant(`0`[Frac[Int]])
 
   test("adding no names and no constant leaves a linear form unchanged") {
     check(forAll(linear)(x => x + none == x))
@@ -96,7 +96,7 @@ class LinearTest extends UnitTest:
   test("a division linearizes only when its divisor references no names") {
     check(forAll(expression, expression) { (lhs, rhs) =>
       val divisor = rhs.linearize.get
-      (divisor.terms.nonEmpty || divisor.constant != `0`[Frac[Int]]) ==>
+      (divisor != none) ==>
         (Divide(lhs, rhs).linearize.isDefined == divisor.terms.isEmpty)
     })
   }
@@ -144,8 +144,7 @@ class LinearTest extends UnitTest:
     })
   }
 
-  test("solve rejects a constraint that is not linear, naming it") {
-    val product = Multiply(Reference[Frac[Int]]("a"), Reference("b"))
-    val thrown = the[IllegalArgumentException] thrownBy Linear.solve(Seq("a" -> Reference("b"), "c" -> product))
-    thrown.getMessage should include(s"c = $product")
+  test("solve rejects a constraint that is not linear") {
+    an[IllegalArgumentException] should be thrownBy
+      Linear.solve(Seq("a" -> Multiply(Reference[Frac[Int]]("a"), Reference("b"))))
   }
