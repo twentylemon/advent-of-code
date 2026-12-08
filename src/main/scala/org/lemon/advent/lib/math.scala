@@ -71,9 +71,9 @@ object Frac:
 
   def apply[N: Integral](whole: N): Frac[N] = fromReduced(whole, `1`)
 
-  given [N: Integral]: Ordering[Frac[N]] = summon[Fractional[Frac[N]]]
+  given [N: Integral]: Ordering[Frac[N]] = fractional
 
-  given [N: Integral]: Fractional[Frac[N]] with
+  given fractional[N: Integral]: Fractional[Frac[N]] with
     def plus(x: Frac[N], y: Frac[N]) =
       val shared = x.denominator.gcd(y.denominator)
       val numerator = x.numerator * (y.denominator / shared) + y.numerator * (x.denominator / shared)

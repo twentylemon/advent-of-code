@@ -9,7 +9,7 @@ import scala.math.Fractional.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 class FracTest extends UnitTest:
-  val fractional = summon[Fractional[Frac[Int]]]
+  given fractional: Fractional[Frac[Int]] = Frac.fractional
   // small enough that the products inside every law here, up to a fourth power, fit in an Int
   val small = Gen.chooseNum(-128, 128)
   val nonZero = small.map(n => if n >= 0 then n + 1 else n)
@@ -55,7 +55,7 @@ class FracTest extends UnitTest:
   }
 
   test("adding a negation gives zero") {
-    check(forAll(frac)(x => x + -x == `0`[Frac[Int]]))
+    check(forAll(frac)(x => x + -x == `0`))
   }
 
   test("addition is commutative") {
@@ -71,7 +71,7 @@ class FracTest extends UnitTest:
   }
 
   test("multiplying by a reciprocal gives one") {
-    check(forAll(nonZeroFrac)(x => x * (`1`[Frac[Int]] / x) == `1`[Frac[Int]]))
+    check(forAll(nonZeroFrac)(x => x * (`1` / x) == `1`))
   }
 
   test("multiplication is commutative") {
