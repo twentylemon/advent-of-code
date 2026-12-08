@@ -4,11 +4,11 @@ import scala.annotation.tailrec
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-def `0`[N: Integral]: N = Integral[N].zero
-def `1`[N: Integral]: N = Integral[N].one
-def `-1`[N: Integral]: N = -Integral[N].one
-def fromInt[N: Integral](n: Int): N = Integral[N].fromInt(n)
-def fromString[N: Integral](s: String): N = Integral[N].parseString(s).get
+def `0`[N: Numeric]: N = Numeric[N].zero
+def `1`[N: Numeric]: N = Numeric[N].one
+def `-1`[N: Numeric]: N = Numeric[N].negate(`1`)
+def fromInt[N: Numeric](n: Int): N = Numeric[N].fromInt(n)
+def fromString[N: Numeric](s: String): N = Numeric[N].parseString(s).get
 
 extension [N: Integral](a: N)
   /** @return this modulo `n`, in `[0, |n|)` */
@@ -30,6 +30,22 @@ extension [N: Integral](a: N)
   /** @return the least common multiple of this and `b` */
   def lcm(b: N): N = if a == `0` || b == `0` then `0` else (a / a.gcd(b) * b).abs
 
+  /** @return this as a whole-number fraction */
+  def toFrac: Frac[N] = Frac(a)
+
+  /** @return `this / denominator` as a fraction in lowest terms
+    * @throws IllegalArgumentException if `denominator` is zero
+    */
+  infix def over(denominator: N): Frac[N] = Frac(a, denominator)
+
+extension (str: String)
+  /** Parses the string into a fraction, either `numerator/denominator` or a whole number.
+    *
+    * @return the string as a fraction
+    * @throws NoSuchElementException if the string is not a fraction
+    */
+  def toFrac[N](using DefaultsTo[N, Int], Integral[N]): Frac[N] = fromString(str.trim)
+
 extension [N: Integral](it: Iterable[N])
   /** @return the greatest common divisor of all elements in the iterable
     * @throws UnsupportedOperationException if the iterable is empty
@@ -40,3 +56,51 @@ extension [N: Integral](it: Iterable[N])
     * @throws UnsupportedOperationException if the iterable is empty
     */
   def lcm: N = it.reduce(_ `lcm` _)
+
+object Frac:
+  private def fromReduced[N: Integral](numerator: N, denominator: N) = new Frac(numerator, denominator)
+
+  /** Returns `numerator / denominator` in lowest terms.
+    *
+    * @throws IllegalArgumentException if `denominator` is zero
+    */
+  def apply[N: Integral](numerator: N, denominator: N): Frac[N] =
+    require(denominator != `0`, s"$numerator / $denominator has a zero denominator")
+    val divisor = numerator.gcd(denominator) * denominator.sign
+    fromReduced(numerator / divisor, denominator / divisor)
+
+  def apply[N: Integral](whole: N): Frac[N] = fromReduced(whole, `1`)
+
+  given fractional[N: Integral]: Fractional[Frac[N]] with
+    def plus(x: Frac[N], y: Frac[N]) =
+      val shared = x.denominator.gcd(y.denominator)
+      val numerator = x.numerator * (y.denominator / shared) + y.numerator * (x.denominator / shared)
+      val common = numerator.gcd(shared)
+      fromReduced(numerator / common, x.denominator / shared * (y.denominator / common))
+    def minus(x: Frac[N], y: Frac[N]) = plus(x, negate(y))
+    def times(x: Frac[N], y: Frac[N]) =
+      val (left, right) = (x.numerator.gcd(y.denominator), y.numerator.gcd(x.denominator))
+      fromReduced(x.numerator / left * (y.numerator / right), x.denominator / right * (y.denominator / left))
+    def div(x: Frac[N], y: Frac[N]) =
+      require(y.numerator != `0`, s"$x / $y divides by zero")
+      val sign = y.numerator.sign
+      times(x, fromReduced(y.denominator * sign, y.numerator * sign))
+    def negate(x: Frac[N]) = fromReduced(-x.numerator, x.denominator)
+    def fromInt(x: Int) = Frac(Integral[N].fromInt(x))
+    def parseString(str: String) = str match
+      case s"$numerator/$denominator" =>
+        for
+          n <- Integral[N].parseString(numerator.trim)
+          d <- Integral[N].parseString(denominator.trim) if d != `0`
+        yield Frac(n, d)
+      case whole => Integral[N].parseString(whole.trim).map(Frac(_))
+    def toInt(x: Frac[N]) = (x.numerator / x.denominator).toInt
+    def toLong(x: Frac[N]) = (x.numerator / x.denominator).toLong
+    def toFloat(x: Frac[N]) = toDouble(x).toFloat
+    def toDouble(x: Frac[N]) = x.numerator.toDouble / x.denominator.toDouble
+    def compare(x: Frac[N], y: Frac[N]) =
+      val shared = x.denominator.gcd(y.denominator)
+      Integral[N].compare(x.numerator * (y.denominator / shared), y.numerator * (x.denominator / shared))
+
+/** A fraction in lowest terms, with a positive denominator. */
+case class Frac[N: Integral] private (numerator: N, denominator: N)
