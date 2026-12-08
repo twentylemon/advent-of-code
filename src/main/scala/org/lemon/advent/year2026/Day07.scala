@@ -4,6 +4,8 @@ import org.lemon.advent.lib.*
 import org.lemon.advent.lib.expressions.*
 import org.lemon.advent.lib.geometry.*
 
+import scala.math.Numeric.Implicits.*
+
 private object Day07:
 
   case class Relative(operand: Expression[Coord], offset: Coord) extends UnaryOperation[Coord]:
@@ -37,5 +39,5 @@ private object Day07:
         case (name, Between(Reference(lhs), Reference(rhs))) =>
           name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(1 over 2))
       }
-      Linear.solve(equations).flatMap(_.get("X")).get.numerator
+      Linear.solve(equations).flatMap(_.get("X")).get.toInt
     s"${solve(_.x)},${solve(_.y)}"
