@@ -21,9 +21,9 @@ private object Day21:
   def loadouts =
     for
       weapon <- weapons.iterator
-      arm <- None +: armour.map(Some(_))
-      ring1 <- None +: rings.map(Some(_))
-      ring2 <- None +: rings.map(Some(_))
+      arm <- None +: armour.map(Some)
+      ring1 <- None +: rings.map(Some)
+      ring2 <- None +: rings.map(Some)
       if ring1.isEmpty || ring2.isEmpty || ring1 != ring2
     yield Seq(Some(weapon), arm, ring1, ring2).flatten
 

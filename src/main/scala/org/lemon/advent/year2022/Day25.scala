@@ -4,7 +4,7 @@ private object Day25:
 
   object Snafus:
     opaque type Snafu = String
-    given Conversion[String, Snafu] = s => Snafu(s)
+    given Conversion[String, Snafu] = Snafu(_)
     object Snafu:
       def apply(value: String): Snafu = value
       val digitToDec = Map('0' -> 0, '1' -> 1, '2' -> 2, '-' -> -1, '=' -> -2)

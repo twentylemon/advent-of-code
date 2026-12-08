@@ -390,7 +390,7 @@ class RectTest extends UnitTest:
 
   test("translate moves every point") {
     val axis = Gen.choose(-1000, 1000)
-    val offsets = Gen.zip(axis, axis).map((x, y) => Coord(x, y))
+    val offsets = Gen.zip(axis, axis).map(Coord(_, _))
     check(forAll(arbitrary[Area], offsets) { (area, offset) =>
       area.translate(offset).toSet == area.map(_ + offset).toSet
     })

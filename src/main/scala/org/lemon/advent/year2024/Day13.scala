@@ -29,7 +29,7 @@ private object Day13:
 
   def part1(input: String) =
     parse(input)
-      .map(solve.tupled(_))
+      .map(solve.tupled)
       .map(3 * _ + _)
       .sum
 
@@ -37,6 +37,6 @@ private object Day13:
     val shift = 10000000000000L
     parse(input)
       .map((a, b, prize) => (a, b, prize + (shift, shift)))
-      .map(solve.tupled(_))
+      .map(solve.tupled)
       .map(3 * _ + _)
       .sum

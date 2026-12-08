@@ -7,7 +7,7 @@ import org.lemon.advent.lib.graph.*
 private object Day15:
 
   def parseMoves(input: String): Seq[Direction] =
-    input.filterNot(_.isWhitespace).map(Direction.apply)
+    input.filterNot(_.isWhitespace).map(Direction(_))
 
   def parse(input: String): (Map[Coord, Char], Seq[Direction]) =
     val Seq(grid, moves) = input.chunks

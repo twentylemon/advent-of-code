@@ -5,8 +5,8 @@ import org.lemon.advent.lib.geometry.*
 import org.scalacheck.{Arbitrary, Shrink, Gen}
 import org.scalacheck.Shrink.*
 
-given Arbitrary[Coord] = Arbitrary(Gen.resultOf(Coord.apply))
-given Shrink[Coord] = Shrink { case Coord(x, y) => shrink((x, y)).map(Coord.apply) }
+given Arbitrary[Coord] = Arbitrary(Gen.resultOf(Coord(_, _)))
+given Shrink[Coord] = Shrink { case Coord(x, y) => shrink((x, y)).map(Coord(_, _)) }
 
 given Arbitrary[Point3[Int]] = Arbitrary(Gen.resultOf(Point3.apply[Int]))
 given Shrink[Point3[Int]] = Shrink { case Point3(x, y, z) => shrink((x, y, z)).map(Point3.apply[Int]) }
