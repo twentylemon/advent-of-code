@@ -55,4 +55,4 @@ private object Day02:
     val row = s.wsv.map(_.head)
     Strat(them = parseToss(row(0)), outcome = parseOutcome(row(1)))
 
-  def part2(input: String) = input.linesIterator.map(parseStrat).map(x => score(x)).sum
+  def part2(input: String) = input.linesIterator.map(parseStrat).map(score(_)).sum

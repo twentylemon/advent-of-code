@@ -50,7 +50,7 @@ private object Day07:
 
   def parse(input: String) = input.linesIterator
     .map(_.wsv)
-    .map { case Seq(hand, bid) => Hand(hand.map(Rank.apply), bid.toInt) }
+    .map { case Seq(hand, bid) => Hand(hand.map(Rank(_)), bid.toInt) }
     .toSeq
 
   def run(input: String)(using Ordering[Hand]) = parse(input)

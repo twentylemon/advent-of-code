@@ -17,15 +17,15 @@ class LinearTest extends UnitTest:
   val nonZero = small.map(n => (if n >= 0 then n + 1 else n).toFrac)
 
   def linearExpression(depth: Int): Gen[Expression[Frac[Int]]] =
-    val leaf = Gen.oneOf[Expression[Frac[Int]]](constant.map(Literal(_)), Gen.oneOf(names).map(Reference(_)))
+    val leaf = Gen.oneOf[Expression[Frac[Int]]](constant.map(Literal), Gen.oneOf(names).map(Reference))
     if depth == 0 then leaf
     else
       val sub = linearExpression(depth - 1)
       Gen.oneOf(
         leaf,
-        sub.map(Negate(_)),
-        Gen.zip(sub, sub).map(Add(_, _)),
-        Gen.zip(sub, sub).map(Subtract(_, _)),
+        sub.map(Negate),
+        Gen.zip(sub, sub).map(Add),
+        Gen.zip(sub, sub).map(Subtract),
         Gen.zip(sub, constant).map((expression, k) => Multiply(expression, Literal(k))),
         Gen.zip(constant, sub).map((k, expression) => Multiply(Literal(k), expression)),
         Gen.zip(sub, nonZero).map((expression, k) => Divide(expression, Literal(k))),
@@ -46,7 +46,7 @@ class LinearTest extends UnitTest:
       val assignment = names.zip(values).toMap
       val linear = expression.linearize.get
       val evaluated = linear.terms.map((name, k) => k * assignment(name)).sum + linear.constant
-      expression.resolve(ExpressionContext(assignment.view.mapValues(Literal(_)).toMap)).contains(evaluated)
+      expression.resolve(ExpressionContext(assignment.view.mapValues(Literal).toMap)).contains(evaluated)
     })
   }
 

@@ -11,7 +11,7 @@ private object Day18:
 
   def tick(area: Area)(living: Set[Coord]) = living.view
     .flatMap(_.surrounding)
-    .filter(area(_))
+    .filter(area.contains)
     .frequencies
     .collect {
       case (coord, 3) => coord

@@ -23,7 +23,7 @@ private object Day02:
     val n = s.length
     (1 to n / 2)
       .filter(n % _ == 0)
-      .map(s.take(_))
+      .map(s.take)
       .exists(pattern => s.grouped(pattern.length).forall(_ == pattern))
 
   def part2(input: String) =

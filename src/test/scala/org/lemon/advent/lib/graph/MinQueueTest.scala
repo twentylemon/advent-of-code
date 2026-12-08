@@ -19,7 +19,7 @@ class MinQueueTest extends UnitTest:
     override def initialPreCondition(state: State) = state.isEmpty
     override def genInitialState = Gen.const(Map.empty)
     override def genCommand(state: State) =
-      Gen.oneOf(Gen.zip(priority, Arbitrary.arbitrary[Int]).map(Enqueue(_, _)), Gen.const(Dequeue))
+      Gen.oneOf(Gen.zip(priority, Arbitrary.arbitrary[Int]).map(Enqueue), Gen.const(Dequeue))
 
     case class Enqueue(priority: Int, element: Int) extends UnitCommand:
       override def run(sut: Sut) = sut.queue = sut.queue.enqueue(priority, element)

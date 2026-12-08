@@ -631,7 +631,7 @@ class IntervalTest extends UnitTest:
   }
 
   test("ordering matches tuple ordering") {
-    val gen = Gen.listOf(intervalGen).map(_.map((a, b) => interval(a, b)))
+    val gen = Gen.listOf(intervalGen).map(_.map(interval))
     check(forAll(gen) { intervals =>
       intervals.sorted.map(i => (i.start, i.end)) == intervals.map(i => (i.start, i.end)).sorted
     })

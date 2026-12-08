@@ -25,7 +25,7 @@ class DisjointSetTest extends UnitTest:
     override def initialPreCondition(state: State) = state.forall(_.size == 1)
     override def genInitialState = Gen.containerOf[Set, Int](element).map(_.map(Set(_)))
     override def genCommand(state: State) =
-      Gen.oneOf(Gen.zip(element, element).map(Union(_, _)), Gen.zip(element, element).map(Connected(_, _)))
+      Gen.oneOf(Gen.zip(element, element).map(Union), Gen.zip(element, element).map(Connected))
 
     case class Union(a: Int, b: Int) extends Command:
       type Result = (Set[Set[Int]], Int)

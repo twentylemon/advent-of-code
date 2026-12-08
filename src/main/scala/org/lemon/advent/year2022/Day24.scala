@@ -43,7 +43,7 @@ private object Day24:
       val blizzards = maze.blizzards(time % maze.blizzards.size)
       (step.at.adjacent :+ step.at)
         .filter(maze.inBounds)
-        .filterNot(at => blizzards(at))
+        .filterNot(blizzards)
         .map(Step(_, time))
 
     pathFind(adjacency, _.at `manhattan` maze.end, start, _.at == maze.end).get.at
