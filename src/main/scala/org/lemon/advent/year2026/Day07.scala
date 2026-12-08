@@ -32,10 +32,12 @@ private object Day07:
           name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(1 over 2))
       }
       Linear.solve(equations).flatMap(_.get(target)).get.toInt
-    s"${solve(_.x)},${solve(_.y)}"
+    Coord(solve(_.x), solve(_.y))
 
   def part1(input: String) =
-    locate(parse(input), "SHOVEL")
+    val shovel = locate(parse(input), "SHOVEL")
+    s"${shovel.x},${shovel.y}"
 
   def part2(input: String) =
-    locate(parse(input), "X")
+    val x = locate(parse(input), "X")
+    s"${x.x},${x.y}"
