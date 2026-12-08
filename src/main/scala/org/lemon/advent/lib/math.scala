@@ -76,12 +76,15 @@ object Frac:
       val shared = x.denominator.gcd(y.denominator)
       val numerator = x.numerator * (y.denominator / shared) + y.numerator * (x.denominator / shared)
       val common = numerator.gcd(shared)
-      Frac(numerator / common, x.denominator / shared * (y.denominator / common))
+      fromReduced(numerator / common, x.denominator / shared * (y.denominator / common))
     def minus(x: Frac[N], y: Frac[N]) = plus(x, negate(y))
     def times(x: Frac[N], y: Frac[N]) =
       val (left, right) = (x.numerator.gcd(y.denominator), y.numerator.gcd(x.denominator))
       fromReduced(x.numerator / left * (y.numerator / right), x.denominator / right * (y.denominator / left))
-    def div(x: Frac[N], y: Frac[N]) = times(x, Frac(y.denominator, y.numerator))
+    def div(x: Frac[N], y: Frac[N]) =
+      require(y.numerator != `0`, s"$x / $y divides by zero")
+      val sign = y.numerator.sign
+      times(x, fromReduced(y.denominator * sign, y.numerator * sign))
     def negate(x: Frac[N]) = fromReduced(-x.numerator, x.denominator)
     def fromInt(x: Int) = Frac(Integral[N].fromInt(x))
     def parseString(str: String) = str match
