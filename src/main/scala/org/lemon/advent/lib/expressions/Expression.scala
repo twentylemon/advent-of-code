@@ -15,12 +15,6 @@ case class ExpressionContext[T](expressions: Map[String, Expression[T]]):
       inProgress -= name
       result
 
-  private[expressions] def forgetIfUnresolved(body: => Option[T]): Option[T] =
-    val known = resolved.keySet.toSet
-    val result = body
-    if result.isEmpty then resolved.filterInPlace((name, _) => known(name))
-    result
-
   /** Returns the value of a name.
     *
     * @param name the name to resolve
@@ -105,12 +99,3 @@ trait BinaryOperation[T] extends Expression[T]:
   override def simplify(context: ExpressionContext[T]) = resolve(context) match
     case Some(value) => Literal(value)
     case None => copy(lhs = lhs.simplify(context), rhs = rhs.simplify(context))
-
-/** Resolves to `lhs` if it resolves, otherwise to `rhs`. */
-case class OrElse[T](lhs: Expression[T], rhs: Expression[T]) extends Expression[T]:
-  override def resolve(context: ExpressionContext[T]) =
-    context.forgetIfUnresolved(lhs.resolve(context)).orElse(rhs.resolve(context))
-
-  override def simplify(context: ExpressionContext[T]) = resolve(context) match
-    case Some(value) => Literal(value)
-    case None => OrElse(lhs.simplify(context), rhs.simplify(context))
