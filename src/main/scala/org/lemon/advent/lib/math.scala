@@ -93,7 +93,7 @@ object Frac:
           n <- Integral[N].parseString(numerator.trim)
           d <- Integral[N].parseString(denominator.trim) if d != `0`
         yield Frac(n, d)
-      case whole => Integral[N].parseString(whole.trim).map(Frac(_))
+      case whole => Integral[N].parseString(whole.trim).map(Frac)
     def toInt(x: Frac[N]) = (x.numerator / x.denominator).toInt
     def toLong(x: Frac[N]) = (x.numerator / x.denominator).toLong
     def toFloat(x: Frac[N]) = toDouble(x).toFloat
