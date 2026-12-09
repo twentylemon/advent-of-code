@@ -49,7 +49,7 @@ private object Day20:
       .toMap + ("button" -> Broadcast(name = "button", downstream = Seq("broadcaster")))
 
     val expected = input.linesIterator.flatMap(_.split(" -> ").last.csv).distinct.filterNot(circuits.contains)
-    circuits ++ expected.map(Output).map(output => output.name -> output).toMap
+    circuits ++ expected.map(Output(_)).map(output => output.name -> output).toMap
 
   def pressTheButton(context: CircuitContext, sniff: (Boolean, Circuit) => Any = (_, _) => ()): (Long, Long) =
     var (low, high) = (0L, 0L)

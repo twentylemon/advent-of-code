@@ -49,9 +49,9 @@ class ExpressionsTest extends UnitTest:
           2 -> defined.map(DefineReference(name, _)),
           2 -> Gen.zip(Gen.oneOf(unaryOps), defined).map(DefineUnary(name, _, _)),
           4 -> Gen.zip(Gen.oneOf(binaryOps), defined, defined).map(DefineBinary(name, _, _, _)),
-          4 -> defined.map(Resolve),
-          2 -> defined.map(Apply),
-          4 -> defined.map(Simplify),
+          4 -> defined.map(Resolve(_)),
+          2 -> defined.map(Apply(_)),
+          4 -> defined.map(Simplify(_)),
         )
 
     sealed abstract class Define(defined: String, expression: Expression[T], references: String*) extends UnitCommand:
@@ -74,14 +74,14 @@ class ExpressionsTest extends UnitTest:
         extends Define(name, op.construct(Reference(of)), of):
       override def expected(state: State) =
         val value = state(of).value.map(op.eval)
-        Expected(value, value.fold(op.construct(state(of).simplified))(Literal))
+        Expected(value, value.fold(op.construct(state(of).simplified))(Literal(_)))
 
     case class DefineBinary(name: String, op: BinaryOp[T], lhs: String, rhs: String)
         extends Define(name, op.construct(Reference(lhs), Reference(rhs)), lhs, rhs):
       override def preCondition(state: State) = super.preCondition(state) && state(rhs).value.forall(op.allowsRhs)
       override def expected(state: State) =
         val value = for l <- state(lhs).value; r <- state(rhs).value yield op.eval(l, r)
-        Expected(value, value.fold(op.construct(state(lhs).simplified, state(rhs).simplified))(Literal))
+        Expected(value, value.fold(op.construct(state(lhs).simplified, state(rhs).simplified))(Literal(_)))
 
     case class Resolve(name: String) extends SuccessCommand:
       type Result = Option[T]
@@ -109,11 +109,11 @@ class ExpressionsTest extends UnitTest:
 
   test("resolve and simplify of numeric expressions match a model of the definitions") {
     val commands = AcyclicCommands[Long](
-      Seq(UnaryOp("Negate", Negate, -_)),
+      Seq(UnaryOp("Negate", Negate(_), -_)),
       Seq(
-        BinaryOp("Add", Add, _ + _),
-        BinaryOp("Subtract", Subtract, _ - _),
-        BinaryOp("Multiply", Multiply, _ * _),
+        BinaryOp("Add", Add(_, _), _ + _),
+        BinaryOp("Subtract", Subtract(_, _), _ - _),
+        BinaryOp("Multiply", Multiply(_, _), _ * _),
       ),
     )
     check(commands.property())
@@ -125,12 +125,12 @@ class ExpressionsTest extends UnitTest:
       Gen.zip(arbitrary[BigInt], arbitrary[BigInt]).map((n, d) => n over (if d >= 0 then d + 1 else d))
     )
     val commands = AcyclicCommands[Frac[BigInt]](
-      Seq(UnaryOp("Negate", Negate, -_)),
+      Seq(UnaryOp("Negate", Negate(_), -_)),
       Seq(
-        BinaryOp("Add", Add, _ + _),
-        BinaryOp("Subtract", Subtract, _ - _),
-        BinaryOp("Multiply", Multiply, _ * _),
-        BinaryOp("Divide", Divide, _ / _, allowsRhs = _ != BigInt(0).toFrac),
+        BinaryOp("Add", Add(_, _), _ + _),
+        BinaryOp("Subtract", Subtract(_, _), _ - _),
+        BinaryOp("Multiply", Multiply(_, _), _ * _),
+        BinaryOp("Divide", Divide(_, _), _ / _, allowsRhs = _ != BigInt(0).toFrac),
       ),
     )
     check(commands.property())
@@ -138,8 +138,8 @@ class ExpressionsTest extends UnitTest:
 
   test("resolve and simplify of logic expressions match a model of the definitions") {
     val commands = AcyclicCommands[Boolean](
-      Seq(UnaryOp("Not", Not, !_)),
-      Seq(BinaryOp("And", And, _ && _), BinaryOp("Or", Or, _ || _), BinaryOp("Xor", Xor, _ ^ _)),
+      Seq(UnaryOp("Not", Not(_), !_)),
+      Seq(BinaryOp("And", And(_, _), _ && _), BinaryOp("Or", Or(_, _), _ || _), BinaryOp("Xor", Xor(_, _), _ ^ _)),
     )
     check(commands.property())
   }
@@ -173,9 +173,9 @@ class ExpressionsTest extends UnitTest:
         Gen.frequency(
           1 -> ring,
           2 -> Gen.zip(defined, link).map((on, link) => DefineDependent(s"x$size", link(on), on)),
-          3 -> defined.map(Resolve),
-          3 -> defined.map(Simplify),
-          3 -> Gen.zip(members, arbitrary[Long]).map(SimplifyPinned),
+          3 -> defined.map(Resolve(_)),
+          3 -> defined.map(Simplify(_)),
+          3 -> Gen.zip(members, arbitrary[Long]).map(SimplifyPinned(_, _)),
         )
 
     sealed abstract class Define(defined: Map[String, Expression[Long]], references: String*) extends UnitCommand:

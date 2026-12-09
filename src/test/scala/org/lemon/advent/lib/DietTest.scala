@@ -97,13 +97,13 @@ class DietTest extends UnitTest:
     override def genInitialState = Gen.containerOf[Set, Int](block)
     override def genCommand(state: State) =
       val commands = Seq(
-        blocks.map(Add),
-        blocks.map(Remove),
-        Gen.listOf(blocks).map(Union),
-        Gen.listOf(blocks).map(Intersect),
-        Gen.listOf(blocks).map(Diff),
-        value.map(Contains),
-        valueRange.map(ContainsRange),
+        blocks.map(Add(_)),
+        blocks.map(Remove(_)),
+        Gen.listOf(blocks).map(Union(_)),
+        Gen.listOf(blocks).map(Intersect(_)),
+        Gen.listOf(blocks).map(Diff(_)),
+        value.map(Contains(_)),
+        valueRange.map(ContainsRange(_)),
         Gen.const(IsEmpty),
         Gen.const(NonEmpty),
         Gen.const(Min),
@@ -116,7 +116,7 @@ class DietTest extends UnitTest:
         Gen.const(ToNumericRanges),
         Gen.const(Size),
       )
-      val unitOnly = Seq(block.map(AddValue), block.map(RemoveValue), Gen.const(ToSeq))
+      val unitOnly = Seq(block.map(AddValue(_)), block.map(RemoveValue(_)), Gen.const(ToSeq))
       val blockOnly = Seq(Gen.const(Gaps))
       Gen.oneOf(if blockSize == 1 then commands ++ unitOnly else commands ++ blockOnly).flatMap(identity)
 
