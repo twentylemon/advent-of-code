@@ -6,7 +6,7 @@ import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
 import org.scalacheck.commands.Commands
 
-import scala.util.{Failure, Try}
+import scala.util.Try
 
 class DisjointSetTest extends UnitTest:
   object DisjointSetCommands extends Commands:
@@ -15,9 +15,6 @@ class DisjointSetTest extends UnitTest:
 
     val element = Gen.choose(0, 40)
     def contains(state: State, a: Int) = state.exists(_(a))
-    def missing[R](result: Try[R]) = result match
-      case Failure(_: NoSuchElementException) => true
-      case _ => false
 
     override def canCreateNewSut(newState: State, initSuts: Iterable[State], runningSuts: Iterable[Sut]) = true
     override def newSut(state: State) = Sut(DisjointSet(state.flatten))
@@ -33,14 +30,13 @@ class DisjointSetTest extends UnitTest:
         sut.set = sut.set.union(a, b)
         (sut.set.components.toSet, sut.set.components.size)
       override def nextState(state: State) =
-        if !contains(state, a) || !contains(state, b) then state
-        else
-          val (groups, rest) = state.partition(group => group(a) || group(b))
-          rest + groups.flatten
+        val added = state ++ Set(a, b).filterNot(contains(state, _)).map(Set(_))
+        val (groups, rest) = added.partition(group => group(a) || group(b))
+        rest + groups.flatten
       override def preCondition(state: State) = true
       override def postCondition(state: State, result: Try[Result]): Prop =
         val next = nextState(state)
-        if contains(state, a) && contains(state, b) then result == Try((next, next.size)) else missing(result)
+        result == Try((next, next.size))
 
     case class Connected(a: Int, b: Int) extends Command:
       type Result = Boolean
@@ -48,8 +44,7 @@ class DisjointSetTest extends UnitTest:
       override def nextState(state: State) = state
       override def preCondition(state: State) = true
       override def postCondition(state: State, result: Try[Result]): Prop =
-        if contains(state, a) && contains(state, b) then result == Try(state.exists(group => group(a) && group(b)))
-        else missing(result)
+        result == Try(a == b || state.exists(group => group(a) && group(b)))
 
   test("union and connected match a partition of the elements") {
     check(DisjointSetCommands.property())
@@ -65,4 +60,10 @@ class DisjointSetTest extends UnitTest:
       val set = DisjointSet(elements.toList ++ duplicates.toList)
       set.components.toSet == elements.map(Set(_)) && set.components.size == elements.size
     })
+  }
+
+  test("empty has no components and connects each element only to itself") {
+    check((a: Int, b: Int) =>
+      DisjointSet.empty[Int].components.isEmpty && DisjointSet.empty[Int].connected(a, b) == (a == b)
+    )
   }

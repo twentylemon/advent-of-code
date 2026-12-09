@@ -13,6 +13,9 @@ object DisjointSet:
     val parent = elements.iterator.map(a => a -> a).toMap
     new DisjointSet(parent, Map.empty, parent.size)
 
+  /** @return a disjoint set with no elements */
+  def empty[A]: DisjointSet[A] = new DisjointSet(Map.empty, Map.empty, 0)
+
 /** A partition of elements into disjoint components, which `union` merges. */
 final class DisjointSet[A] private (parent: Map[A, A], rank: Map[A, Int], componentCount: Int):
   /** Merges the components containing two elements.
@@ -20,25 +23,26 @@ final class DisjointSet[A] private (parent: Map[A, A], rank: Map[A, Int], compon
     * @param a an element of the set
     * @param b an element of the set
     * @return a new disjoint set with a and b in the same component
-    * @throws NoSuchElementException if a or b is not in the set
     */
   def union(a: A, b: A): DisjointSet[A] =
+    val nodes = parent ++ Seq(a, b).filterNot(parent.contains).map(x => x -> x)
+    val count = componentCount + nodes.size - parent.size
     val rootA = find(a)
     val rootB = find(b)
-    if rootA == rootB then this
+    if rootA == rootB then if count == componentCount then this else new DisjointSet(nodes, rank, count)
     else
       val rankA = rank.getOrElse(rootA, 0)
       val rankB = rank.getOrElse(rootB, 0)
-      if rankA < rankB then new DisjointSet(parent.updated(rootA, rootB), rank, componentCount - 1)
-      else if rankA > rankB then new DisjointSet(parent.updated(rootB, rootA), rank, componentCount - 1)
-      else new DisjointSet(parent.updated(rootB, rootA), rank.updated(rootA, rankA + 1), componentCount - 1)
+      if rankA < rankB then new DisjointSet(nodes.updated(rootA, rootB), rank, count - 1)
+      else if rankA > rankB then new DisjointSet(nodes.updated(rootB, rootA), rank, count - 1)
+      else new DisjointSet(nodes.updated(rootB, rootA), rank.updated(rootA, rankA + 1), count - 1)
 
-  /** Returns whether two elements are in the same component.
+  /** Returns whether two elements are in the same component. Elements not yet in the set are disjoint
+    * from all other elements.
     *
-    * @param a an element of the set
-    * @param b an element of the set
+    * @param a an element
+    * @param b an element
     * @return true if a and b are in the same component
-    * @throws NoSuchElementException if a or b is not in the set
     */
   def connected(a: A, b: A): Boolean = find(a) == find(b)
 
@@ -49,5 +53,6 @@ final class DisjointSet[A] private (parent: Map[A, A], rank: Map[A, Int], compon
 
   @tailrec
   private def find(a: A): A =
-    val p = parent(a)
-    if p == a then a else find(p)
+    parent.get(a) match
+      case Some(p) if p != a => find(p)
+      case _ => a

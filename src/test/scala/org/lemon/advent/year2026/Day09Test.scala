@@ -36,30 +36,30 @@ class Day09Test extends UnitTest:
     part1(read(file(2026)(9))) shouldBe 8008943636L
   }
 
-  // for
-  //   ((input, expected), i) <- Seq(
-  //     """|...#..
-  //        |......
-  //        |F...F.
-  //        |L..7..
-  //        |......
-  //        |...#..""".stripMargin -> 662985,
-  //     """|..........
-  //        |.|.F..|...
-  //        |..|....-..
-  //        |...L.F-..J
-  //        |L...#...-.
-  //        |.....-...|
-  //        |..7#L..|..
-  //        ||.........
-  //        |..||..-.-.
-  //        |..........""".stripMargin -> 2663193,
-  //   ).zipWithIndex
-  // do
-  //   test(s"part 2 example $i") {
-  //     part2(input) shouldBe expected
-  //   }
+  for
+    ((input, expected), i) <- Seq(
+      """|...#..
+         |......
+         |F...F.
+         |L..7..
+         |......
+         |...#..""".stripMargin -> 662985,
+      """|..........
+         |.|.F..|...
+         |..|....-..
+         |...L.F-..J
+         |L...#...-.
+         |.....-...|
+         |..7#L..|..
+         ||.........
+         |..||..-.-.
+         |..........""".stripMargin -> 2663193,
+    ).zipWithIndex
+  do
+    test(s"part 2 example $i") {
+      part2(input) shouldBe expected
+    }
 
-  // test("part 2") {
-  //   part2(read(file(2026)(9))) shouldBe 0
-  // }
+  test("part 2") {
+    part2(read(file(2026)(9))) shouldBe 8781517763L
+  }
