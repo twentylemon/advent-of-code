@@ -52,10 +52,10 @@ class FracTest extends UnitTest:
     override def genCommand(state: State) =
       val operand = Gen.zip(int, nonZeroInt)
       val operations = Seq[Gen[Command]](
-        operand.map(Plus),
-        operand.map(Minus),
-        operand.map(Times),
-        operand.map(Div),
+        operand.map(Plus(_, _)),
+        operand.map(Minus(_, _)),
+        operand.map(Times(_, _)),
+        operand.map(Div(_, _)),
         Gen.const(Negate),
       )
       val conversions = Seq(ToInt, ToLong).filter(_.preCondition(state)).map(Gen.const)

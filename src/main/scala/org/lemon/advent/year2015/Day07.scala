@@ -24,7 +24,7 @@ private object Day07:
     override def apply(operand: Int) = (~operand) & 0xffff
 
   def parse(input: String): Map[String, Expr] =
-    def litOrRef(name: String) = name.toIntOption.map[Expr](Literal).getOrElse(Reference[Int](name))
+    def litOrRef(name: String) = name.toIntOption.map[Expr](Literal(_)).getOrElse(Reference[Int](name))
     input.linesIterator.map {
       case s"NOT $lhs -> $d" => d -> Not(Reference(lhs))
       case s"$lhs AND $rhs -> $d" => d -> And(litOrRef(lhs), litOrRef(rhs))
