@@ -9,7 +9,7 @@ import java.time.LocalDate
 def read(name: String): String =
   Using.resource(Source.fromResource(name))(source => source.mkString.stripLineEnd)
 
-def file(year: Int)(day: Int) = s"year$year/day${"%02d".format(day)}.txt"
+def file(year: Int)(day: Int) = f"year$year/day$day%02d.txt"
 
 /** Fetches the input and creates files for a given day.
   *
@@ -25,9 +25,9 @@ def setup(year: Int, day: Int) =
   require(!LocalDate.now.isBefore(LocalDate.of(year, 12, day)), s"$year/$day is not available yet")
 
   val path = file(year)(day)
-  Using(Source.fromResource(path)) { _ =>
+  if Option(Thread.currentThread.getContextClassLoader.getResource(path)).isDefined then
     println(s"$path already exists")
-  }.getOrElse {
+  else
     Using.resource(Source.fromFile("session")) { source =>
       val javaPath = Paths.get(s"src/main/resources/$path")
       Files.createDirectories(javaPath.getParent)
@@ -42,7 +42,7 @@ def setup(year: Int, day: Int) =
       println(Files.write(javaPath, response.getBytes))
     }
 
-    val className = s"Day${"%02d".format(day)}"
+    val className = f"Day$day%02d"
     val src = Paths.get(s"src/main/scala/org/lemon/advent/year$year/$className.scala")
     Files.createDirectories(src.getParent)
     Files.write(
@@ -96,4 +96,3 @@ def setup(year: Int, day: Int) =
           |  }
           |""".stripMargin.getBytes
     )
-  }
