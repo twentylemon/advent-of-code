@@ -31,7 +31,7 @@ class Day07Test extends UnitTest:
             |5626152 d.ext
             |7214296 k""".stripMargin.strip
 
-    buildTree(in.linesIterator).size shouldBe 48381165
+    directorySizes(in)(Nil) shouldBe 48381165
     part1(in) shouldBe 95437
   }
 
