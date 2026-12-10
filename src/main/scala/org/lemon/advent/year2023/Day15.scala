@@ -4,7 +4,7 @@ import org.lemon.advent.lib.*
 
 private object Day15:
 
-  def hash(part: String) = part.map(_.toInt).foldLeft(0)((code, ch) => (code + ch) * 17 % 256)
+  def hash(part: String) = part.foldLeft(0)((code, ch) => (code + ch) * 17 % 256)
 
   def part1(input: String) =
     input.csv
@@ -21,7 +21,7 @@ private object Day15:
         case (boxes, (label, hsh, lens)) if boxes(hsh).exists(_._1 == label) =>
           boxes.updated(hsh, boxes(hsh).updated(boxes(hsh).indexWhere(_._1 == label), (label, lens)))
         case (boxes, (label, hsh, lens)) =>
-          boxes.updated(hsh, boxes(hsh) :+ (label, lens))
+          boxes.updated(hsh, boxes(hsh) :+ ((label, lens)))
       }
       .zipWithIndex
       .flatMap((seq, i) => seq.zipWithIndex.map { case ((_, lens), j) => (i + 1) * (j + 1) * lens })
