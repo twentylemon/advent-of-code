@@ -20,7 +20,8 @@ class PathFindTest extends UnitTest:
   test("pathFind returns a path along real edges with the reported distance") {
     check(forAll(queryGen(minEdgeWeight = 0)) { case Query(graph, start, end) =>
       pathFind(graph.adjacency, start, end).forall(found =>
-        val edgeCosts = found.path.sliding2.map((a, b) => graph.adjacency(a).filter(_._1 == b).map(_._2).min)
+        val edgeCosts =
+          found.path.sliding2.map((a, b) => graph.adjacency(a).collect { case (`b`, weight) => weight }.min)
         found.path.head == start && found.at == end && edgeCosts.sum == found.distance
       )
     })
