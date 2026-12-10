@@ -32,7 +32,7 @@ private object Day05:
     val seeds = chunks.head match
       case s"seeds: $nums" => nums.wsv.map(_.toLong)
 
-    (seeds.toSeq, chunks.tail.map(parseMapping))
+    (seeds, chunks.tail.map(parseMapping))
 
   def walk(seed: Long, mappings: Iterable[Mapping]): (Long, Long) =
     mappings.foldLeft((seed, Long.MaxValue)) {
