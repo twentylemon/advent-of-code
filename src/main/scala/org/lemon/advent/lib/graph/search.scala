@@ -244,9 +244,9 @@ def allShortestPaths[N, D: Numeric](
     case (node, suffix) :: rest =>
       unwindAll(result.best(node)._2.foldLeft(rest)((stack, parent) => (parent, node :: suffix) :: stack), paths)
 
-  result.shortest match
-    case Some(distance) => unwindAll(result.endsFound.toList.map((_, List.empty[N])), Set.empty).map(Path(_, distance))
-    case None => Set.empty
+  result.shortest.fold(Set.empty)(distance =>
+    unwindAll(result.endsFound.toList.map((_, List.empty[N])), Set.empty).map(Path(_, distance))
+  )
 
 /** Finds all shortest paths in the graph from `start` to the closest ends.
   * The distance between each node is assumed to be one.
