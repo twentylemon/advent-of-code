@@ -28,7 +28,7 @@ private object Day21:
     case RotateCh(ch) =>
       val pos = seed.indexOf(ch)
       scramble(seed, RotateRight(1 + pos + (if pos >= 4 then 1 else 0)))
-    case Reverse(start, end) => seed.take(start) ++ seed.slice(start, end + 1).reverse ++ seed.drop(end + 1)
+    case Reverse(start, end) => seed.patch(start, seed.slice(start, end + 1).reverse, end - start + 1)
     case Move(x, y) => seed.patch(x, "", 1).patch(y, seed(x).toString, 0)
 
   def part1(input: String, seed: String = "abcdefgh") =
