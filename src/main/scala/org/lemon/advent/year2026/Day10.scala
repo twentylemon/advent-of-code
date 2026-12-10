@@ -12,9 +12,8 @@ private object Day10:
     coord.adjacent.filter(grid.getOrElse(_, '#') != '#')
 
   def instructions(grid: Map[Coord, Char]) =
-    val shelters = grid.keysOf('S')
     grid.keysOf('@').toSeq
-      .map(robot => distanceFrom(adjacency(grid), robot).view.filterKeys(shelters).values.min)
+      .map(pathFind(adjacency(grid), _, grid(_) == 'S').get.distance)
       .sum
 
   def part1(input: String) =
