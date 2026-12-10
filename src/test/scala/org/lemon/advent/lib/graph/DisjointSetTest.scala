@@ -56,7 +56,7 @@ class DisjointSetTest extends UnitTest:
         elements <- arbitrary[Set[Int]]
         duplicates <- Gen.someOf(elements)
       yield (elements, duplicates)
-    check(forAll(gen) { case (elements, duplicates) =>
+    check(forAll(gen) { (elements, duplicates) =>
       val set = DisjointSet(elements.toList ++ duplicates.toList)
       set.components.toSet == elements.map(Set(_)) && set.components.size == elements.size
     })
