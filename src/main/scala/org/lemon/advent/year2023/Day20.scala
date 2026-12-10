@@ -2,7 +2,8 @@ package org.lemon.advent.year2023
 
 import org.lemon.advent.lib.*
 
-import scala.collection.mutable
+import scala.annotation.tailrec
+import scala.collection.immutable.Queue
 
 private object Day20:
 
@@ -10,33 +11,13 @@ private object Day20:
     def name: String
     def downstream: Seq[String]
 
-    def connect(upstream: Circuit): Unit = ()
-    def receive(signal: Boolean, from: Circuit): Option[Boolean]
-
-  case class Broadcast(name: String, downstream: Seq[String]) extends Circuit:
-    override def receive(signal: Boolean, from: Circuit) = Some(false)
-
-  case class FlipFlip(name: String, downstream: Seq[String], private var state: Boolean = false) extends Circuit:
-    override def receive(signal: Boolean, from: Circuit) =
-      Option.when(!signal) { state = !state; state }
-
-  case class Conjuction(
-      name: String,
-      downstream: Seq[String],
-      private val state: mutable.Map[String, Boolean] = mutable.Map.empty
-  ) extends Circuit:
-    override def connect(upstream: Circuit): Unit = state += upstream.name -> false
-
-    override def receive(signal: Boolean, from: Circuit) =
-      state(from.name) = signal
-      Some(!state.values.forall(identity))
-
+  case class Broadcast(name: String, downstream: Seq[String]) extends Circuit
+  case class FlipFlip(name: String, downstream: Seq[String]) extends Circuit
+  case class Conjuction(name: String, downstream: Seq[String]) extends Circuit
   case class Output(name: String) extends Circuit:
     def downstream: Seq[String] = Seq.empty
-    override def receive(signal: Boolean, from: Circuit) = None
 
-  case class CircuitContext(circuits: Map[String, Circuit]):
-    circuits.values.foreach(circuit => circuit.downstream.foreach(name => circuits(name).connect(circuit)))
+  case class Memory(flipFlips: Map[String, Boolean], conjuctions: Map[String, Map[String, Boolean]])
 
   def parse(input: String) =
     val circuits = input.linesIterator
@@ -49,42 +30,63 @@ private object Day20:
       .toMap + ("button" -> Broadcast(name = "button", downstream = Seq("broadcaster")))
 
     val expected = input.linesIterator.flatMap(_.split(" -> ").last.csv).distinct.filterNot(circuits.contains)
-    circuits ++ expected.map(Output(_)).map(output => output.name -> output).toMap
+    circuits ++ expected.map(name => name -> Output(name))
 
-  def pressTheButton(context: CircuitContext, sniff: (Boolean, Circuit) => Any = (_, _) => ()): (Long, Long) =
-    var (low, high) = (0L, 0L)
-    val queue = mutable.Queue((false, context.circuits("button"), context.circuits("broadcaster")))
+  def initialMemory(circuits: Map[String, Circuit]) =
+    val conjuctions = circuits.values.toSeq
+      .flatMap(from => from.downstream.map(circuits).collect { case to: Conjuction => to.name -> from.name })
+      .groupMap(_._1)(_._2 -> false)
+      .transform((_, inputs) => inputs.toMap)
+    Memory(Map.empty.withDefaultValue(false), conjuctions)
 
-    while queue.nonEmpty do
-      val (signal, from, to) = queue.dequeue()
-      sniff(signal, from)
-      if signal then high = high + 1 else low = low + 1
-      val next = to.receive(signal, from).map(s => to.downstream.map(name => (s, to, context.circuits(name))))
-      queue ++= next.getOrElse(Seq.empty)
-    (low, high)
+  def receive(memory: Memory, to: Circuit, signal: Boolean, from: Circuit): (Option[Boolean], Memory) = to match
+    case Broadcast(_, _) => (Some(false), memory)
+    case FlipFlip(name, _) if !signal =>
+      val state = !memory.flipFlips(name)
+      (Some(state), memory.copy(flipFlips = memory.flipFlips.updated(name, state)))
+    case FlipFlip(_, _) => (None, memory)
+    case Conjuction(name, _) =>
+      val inputs = memory.conjuctions(name).updated(from.name, signal)
+      (Some(inputs.values.exists(!_)), memory.copy(conjuctions = memory.conjuctions.updated(name, inputs)))
+    case Output(_) => (None, memory)
+
+  def pressTheButton(circuits: Map[String, Circuit], memory: Memory): (Seq[(Boolean, Circuit)], Memory) =
+    @tailrec
+    def loop(
+        queue: Queue[(Boolean, Circuit, Circuit)],
+        memory: Memory,
+        pulses: Vector[(Boolean, Circuit)]
+    ): (Seq[(Boolean, Circuit)], Memory) = queue.dequeueOption match
+      case None => (pulses, memory)
+      case Some(((signal, from, to), rest)) =>
+        val (sent, next) = receive(memory, to, signal, from)
+        val outgoing = sent.toSeq.flatMap(s => to.downstream.map(name => (s, to, circuits(name))))
+        loop(rest.enqueueAll(outgoing), next, pulses :+ (signal, from))
+    loop(Queue((false, circuits("button"), circuits("broadcaster"))), memory, Vector.empty)
 
   def part1(input: String) =
-    val context = CircuitContext(parse(input))
-    val presses = for _ <- (0 until 1000).iterator yield pressTheButton(context)
-    val score = presses.reduce { case ((l1, h1), (l2, h2)) => (l1 + l2, h1 + h2) }
-    score._1 * score._2
+    val circuits = parse(input)
+    val signals = Iterator.iterate((Seq.empty[(Boolean, Circuit)], initialMemory(circuits)))((_, memory) =>
+      pressTheButton(circuits, memory)
+    )
+      .drop(1)
+      .take(1000)
+      .flatMap(_._1.map(_._1))
+      .toSeq
+    signals.count(!_).toLong * signals.count(identity)
 
   def part2(input: String): Long =
-    val context = CircuitContext(parse(input))
+    val circuits = parse(input)
 
     // my input has (&xl, &ln, &xp, &gp) -> &df -> rx
     val chain = Seq("xl", "ln", "xp", "gp")
-    val counts = mutable.Map.empty[String, Long]
 
-    (1 until 100000)
-      .find { press =>
-        pressTheButton(
-          context,
-          (signal, circuit) =>
-            if signal && chain.contains(circuit.name) then
-              counts.updateWith(circuit.name)(_.orElse(Some(press)))
-        )
-        counts.size == chain.size
-      }
-      .map(_ => counts.values.lcm)
+    Iterator.iterate((0L, initialMemory(circuits), Map.empty[String, Long]))((press, memory, firstHigh) =>
+      val (pulses, next) = pressTheButton(circuits, memory)
+      val highs = pulses.collect { case (true, from) if chain.contains(from.name) => from.name -> (press + 1) }
+      (press + 1, next, highs.toMap ++ firstHigh)
+    )
+      .take(100000)
+      .find((_, _, firstHigh) => firstHigh.size == chain.size)
+      .map((_, _, firstHigh) => firstHigh.values.lcm)
       .getOrElse(0L)
