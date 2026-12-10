@@ -10,9 +10,9 @@ private object Day24:
 
   def vents(input: String) =
     val grid = parse(input)
-    val adjacency = grid
-      .filter((_, at) => at != '#')
-      .map((coord, _) => (coord, coord.adjacent.filter(c => grid.getOrElse(c, '#') != '#')))
+    val adjacency = grid.collect {
+      case (coord, at) if at != '#' => coord -> coord.adjacent.filter(c => grid.getOrElse(c, '#') != '#')
+    }
     val checkpoints = grid.filter((_, at) => at.isDigit)
     val invert = grid.map(_.swap)
     val nodes = junctions(adjacency) ++ checkpoints.keys
