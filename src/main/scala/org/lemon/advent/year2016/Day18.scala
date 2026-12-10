@@ -7,10 +7,7 @@ private object Day18:
 
   def buildRoom(initial: String) =
     Iterator.iterate(initial)(row =>
-      row.indices.map {
-        case i if trapped(row)(i) => '^'
-        case _ => '.'
-      }.mkString
+      row.indices.map(i => if trapped(row)(i) then '^' else '.').mkString
     )
 
   def part1(input: String, rows: Int = 40) =
