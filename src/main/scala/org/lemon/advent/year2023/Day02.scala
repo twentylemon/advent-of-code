@@ -18,9 +18,7 @@ private object Day02:
 
   def getMaxPerColour(game: Game) = game.pulls
     .flatten
-    .groupBy(_.colour)
-    .view
-    .mapValues(_.map(_.num).max)
+    .groupMapReduce(_.colour)(_.num)(_ max _)
 
   def isPossible(game: Game): Boolean =
     val max = getMaxPerColour(game)
