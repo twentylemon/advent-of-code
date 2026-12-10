@@ -16,9 +16,7 @@ private object Day02:
     case s"Game $id: $games" => Game(id.toInt, parsePulls(games))
   }.toSeq
 
-  def getMaxPerColour(game: Game) = game.pulls
-    .flatten
-    .groupMapReduce(_.colour)(_.num)(_ max _)
+  def getMaxPerColour(game: Game) = game.pulls.flatten.groupMapReduce(_.colour)(_.num)(_ max _)
 
   def isPossible(game: Game): Boolean =
     val max = getMaxPerColour(game)
