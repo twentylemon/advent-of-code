@@ -19,8 +19,10 @@ private object Day17:
           Seq(state.direction.turnLeft, state.direction.turnRight)
             .map(d => State(state.at + d, d, 1))
       val forward =
-        if state.forward >= maxForward then Seq()
-        else Seq(state.copy(at = state.at + state.direction, forward = state.forward + 1))
+        Option.when(state.forward < maxForward)(state.copy(
+          at = state.at + state.direction,
+          forward = state.forward + 1
+        ))
 
       (turns ++ forward)
         .filter(s => grid.isDefinedAt(s.at))
