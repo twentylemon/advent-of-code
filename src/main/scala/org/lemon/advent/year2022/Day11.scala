@@ -31,7 +31,7 @@ private object Day11:
   def parseMonkey(in: String) =
     val lines = in.linesIterator.map(_.strip).toSeq
     val id = lines(0) match { case s"Monkey $i:" => i.toInt }
-    val items = lines(1).strip match { case s"Starting items: $list" => list.csv.map(_.toBigInt) }
+    val items = lines(1) match { case s"Starting items: $list" => list.csv.map(_.toBigInt) }
     val inspect = parseInspect(lines(2))
     val target = parseTarget(lines(3), lines(4), lines(5))
     val divisor = parseDivisor(lines(3))
@@ -43,13 +43,14 @@ private object Day11:
       .map(monkey.inspect)
       .map(relax)
       .groupBy(monkey.target)
-      .map((i, queue) => monkeys(i).copy(items = monkeys(i).items ++ queue))
-      .map(m => m.id -> m)
-      .toMap
-    monkeys ++ toQueue ++ Map(id -> monkey.copy(
-      items = Seq(),
-      totalInspected = monkey.totalInspected + monkey.items.size
-    ))
+      .map((i, queue) => i -> monkeys(i).copy(items = monkeys(i).items ++ queue))
+    (monkeys ++ toQueue).updated(
+      id,
+      monkey.copy(
+        items = Seq(),
+        totalInspected = monkey.totalInspected + monkey.items.size
+      )
+    )
 
   def round(relax: BigInt => BigInt)(monkeys: Map[Int, Monkey]): Map[Int, Monkey] =
     monkeys.keysIterator.toSeq.sorted.foldLeft(monkeys)((m, id) => turn(relax)(id)(m))
