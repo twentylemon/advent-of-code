@@ -25,7 +25,7 @@ private object Day18:
       sent: Int = 0,
       pointer: Int = 0,
   ):
-    def terminated = instructions.lift(pointer).isEmpty
+    def terminated = !instructions.isDefinedAt(pointer)
 
   def parse(input: String, receive: Boolean) = input.linesIterator.map {
     case s"snd $x" => Snd(x)
@@ -49,9 +49,8 @@ private object Day18:
           pointer = state.pointer + 1,
         )
       case Recover(x) if valueOf(x) != 0 => state.copy(waiting = true)
-      case Receive(x) => state.inbound.dequeueOption match
-          case Some((value, rest)) => step(x)(value).copy(inbound = rest, waiting = false)
-          case None => state.copy(waiting = true)
+      case Receive(x) => state.inbound.dequeueOption
+          .fold(state.copy(waiting = true))((value, rest) => step(x)(value).copy(inbound = rest, waiting = false))
       case Set(x, y) => step(x)(valueOf(y))
       case Add(x, y) => step(x)(valueOf(x) + valueOf(y))
       case Mul(x, y) => step(x)(valueOf(x) * valueOf(y))
