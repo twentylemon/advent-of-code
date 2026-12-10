@@ -25,11 +25,10 @@ def setup(year: Int, day: Int) =
   require(!LocalDate.now.isBefore(LocalDate.of(year, 12, day)), s"$year/$day is not available yet")
 
   val path = file(year)(day)
-  if Option(Thread.currentThread.getContextClassLoader.getResource(path)).isDefined then
-    println(s"$path already exists")
+  val javaPath = Paths.get(s"src/main/resources/$path")
+  if Files.exists(javaPath) then println(s"$path already exists")
   else
     Using.resource(Source.fromFile("session")) { source =>
-      val javaPath = Paths.get(s"src/main/resources/$path")
       Files.createDirectories(javaPath.getParent)
 
       val response = quickRequest
