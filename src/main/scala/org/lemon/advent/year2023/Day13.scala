@@ -18,10 +18,8 @@ private object Day13:
   def run(input: String, diff: Int) = parse(input)
     .map(grid =>
       val col = reflecting(grid, diff)
-      if col >= 0 then (col, -1)
-      else (-1, reflecting(grid.transpose, diff))
+      if col >= 0 then col * 100 else reflecting(grid.transpose, diff)
     )
-    .map((col, row) => if row >= 0 then row else col * 100)
     .sum
 
   def part1 = run(_, 0)
