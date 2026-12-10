@@ -12,8 +12,8 @@ private object Day10:
   case class Robit(
       id: Int,
       has: Seq[Int] = Seq.empty,
-      lowTo: Dest = null,
-      highTo: Dest = null,
+      lowTo: Option[Dest] = None,
+      highTo: Option[Dest] = None,
       compared: Seq[(Int, Int)] = Vector.empty,
   )
 
@@ -21,14 +21,13 @@ private object Day10:
     def dest(typ: String, id: String) = if typ == "bot" then Bot(id.toInt) else Output(id.toInt)
     input.linesIterator.foldLeft(Map.empty[Int, Robit])((robits, line) =>
       line match
-        case s"value $n goes to bot $b" => robits.updatedWith(b.toInt) {
-            case Some(robit) => Some(robit.copy(has = robit.has :+ n.toInt))
-            case None => Some(Robit(id = b.toInt, has = Seq(n.toInt)))
-          }
-        case s"bot $b gives low to $lt $l and high to $ht $h" => robits.updatedWith(b.toInt) {
-            case Some(robit) => Some(robit.copy(lowTo = dest(lt, l), highTo = dest(ht, h)))
-            case None => Some(Robit(id = b.toInt, lowTo = dest(lt, l), highTo = dest(ht, h)))
-          }
+        case s"value $n goes to bot $b" => robits.updatedWith(b.toInt)(robit =>
+            val bot = robit.getOrElse(Robit(id = b.toInt))
+            Some(bot.copy(has = bot.has :+ n.toInt))
+          )
+        case s"bot $b gives low to $lt $l and high to $ht $h" => robits.updatedWith(b.toInt)(robit =>
+            Some(robit.getOrElse(Robit(id = b.toInt)).copy(lowTo = Some(dest(lt, l)), highTo = Some(dest(ht, h))))
+          )
     )
 
   def step(robits: Map[Int, Robit], outputs: Map[Int, Seq[Int]]) =
@@ -43,7 +42,7 @@ private object Day10:
       val high = giver.has.max
 
       val clear = robits.updated(id, giver.copy(has = Seq.empty, compared = giver.compared :+ (low, high)))
-      give(give(clear -> outputs, giver.lowTo, low), giver.highTo, high)
+      give(give(clear -> outputs, giver.lowTo.get, low), giver.highTo.get, high)
     )
 
   def part1(input: String, compares: (Int, Int) = (17, 61)) =
