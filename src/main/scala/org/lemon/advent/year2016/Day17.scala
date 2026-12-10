@@ -4,7 +4,8 @@ import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 import org.lemon.advent.lib.graph.*
 
-import scala.collection.mutable
+import scala.annotation.tailrec
+import scala.collection.immutable.Queue
 
 private object Day17:
 
@@ -37,13 +38,10 @@ private object Day17:
     ).map(p => pathToString(p.at._2)).get
 
   def part2(input: String) =
-    val paths = mutable.Set.empty[Int]
-    val queue = mutable.Queue((Coord.origin, List.empty[Direction]))
     val end = Coord(3, 3)
-
-    while queue.nonEmpty do
-      val state @ (coord, path) = queue.dequeue()
-      if coord == end then paths += path.length
-      else queue ++= adjacency(input)(state)
-
-    paths.max
+    @tailrec
+    def loop(queue: Queue[(Coord, List[Direction])], longest: Int): Int = queue.dequeueOption match
+      case None => longest
+      case Some(((coord, path), rest)) if coord == end => loop(rest, longest max path.length)
+      case Some((state, rest)) => loop(rest.enqueueAll(adjacency(input)(state)), longest)
+    loop(Queue((Coord.origin, List.empty[Direction])), 0)
