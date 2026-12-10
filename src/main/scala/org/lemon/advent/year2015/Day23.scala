@@ -26,7 +26,7 @@ private object Day23:
 
   def run(program: Seq[Instruction])(state: State) =
     def step(r: String)(map: Option[Int] => Option[Int]) =
-      state.copy(state.registers.updatedWith(r)(map), state.pointer + 1)
+      State(state.registers.updatedWith(r)(map), state.pointer + 1)
     def jump(offset: Int) = state.copy(pointer = state.pointer + offset)
     program.lift(state.pointer).map {
       case Hlf(r) => step(r)(_.map(_ / 2))
