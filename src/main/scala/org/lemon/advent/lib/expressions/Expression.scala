@@ -40,9 +40,10 @@ case class ExpressionContext[T](expressions: Map[String, Expression[T]]):
     * @param name the name to simplify
     * @return the simplified expression
     */
-  def simplify(name: String): Expression[T] = expressions.get(name) match
-    case Some(expression) => unlessInProgress(name, simplifying, Reference(name))(expression.simplify(this))
-    case None => Reference(name)
+  def simplify(name: String): Expression[T] =
+    expressions.get(name).fold(Reference(name))(expression =>
+      unlessInProgress(name, simplifying, Reference(name))(expression.simplify(this))
+    )
 
 trait Expression[T]:
   /** Returns the value of this expression.
