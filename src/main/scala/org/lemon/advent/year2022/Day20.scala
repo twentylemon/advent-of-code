@@ -2,20 +2,16 @@ package org.lemon.advent.year2022
 
 import org.lemon.advent.lib.*
 
-import scala.collection.mutable
-
 private object Day20:
 
   def mix(seq: Seq[Long], times: Int = 1): Seq[Long] =
-    val order = mutable.ArrayBuffer.from(seq.indices)
-
-    for _ <- 1 to times; i <- seq.indices do
+    val order = Iterator.fill(times)(seq.indices).flatten.foldLeft(seq.indices.toVector)((order, i) =>
       val mixIndex = order.indexOf(i)
-      order.remove(mixIndex)
-      val posMod = (mixIndex + seq(i)) +% order.size.toLong
-      order.insert(if posMod == 0 then order.size else posMod.toInt, i)
-
-    order.map(seq).toSeq
+      val removed = order.patch(mixIndex, Nil, 1)
+      val posMod = (mixIndex + seq(i)) +% removed.size.toLong
+      removed.patch(if posMod == 0 then removed.size else posMod.toInt, Seq(i), 0)
+    )
+    order.map(seq)
 
   def part1(input: String) =
     val m = mix(input.linesIterator.map(_.toLong).toIndexedSeq)
