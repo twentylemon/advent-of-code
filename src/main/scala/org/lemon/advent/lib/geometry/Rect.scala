@@ -167,6 +167,6 @@ case class Rect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
 
   def wrap(coord: Point[N]): Point[N] = Point(xRange.wrap(coord.x), yRange.wrap(coord.y))
 
-  def show(coord2Char: Point[N] => Char): String = rows.map(_.map(coord2Char).mkString + "\n").mkString
+  def show(coord2Char: Point[N] => Char): String = rows.map(_.iterator.map(coord2Char).mkString + "\n").mkString
 
   override def hashCode: Int = xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##
