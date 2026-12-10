@@ -16,7 +16,7 @@ private object Day19:
       i <- molecule.indices
       (from, to) <- replacements
       if molecule.startsWith(from, i)
-    yield molecule.take(i) + to + molecule.substring(i + from.size)
+    yield molecule.patch(i, to, from.size)
 
   def part1(input: String) =
     val (molecule, replacements) = parse(input)

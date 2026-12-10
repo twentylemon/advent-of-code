@@ -22,8 +22,8 @@ private object Day13:
 
   def part1(input: String) =
     val graph = parse(input)
-    seatPeeps(graph, graph.keys.map(_._1).toSeq.distinct)
+    seatPeeps(graph, graph.keySet.map(_._1).toSeq)
 
   def part2(input: String) =
     val graph = parse(input).withDefaultValue(0)
-    seatPeeps(graph, graph.keys.map(_._1).toSeq.distinct :+ "Me")
+    seatPeeps(graph, graph.keySet.map(_._1).toSeq :+ "Me")
