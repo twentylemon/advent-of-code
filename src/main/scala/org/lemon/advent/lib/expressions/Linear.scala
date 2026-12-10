@@ -16,9 +16,8 @@ object Linear:
     * @throws IllegalArgumentException if a constraint is not linear
     */
   def solve[T: Fractional](constraints: Iterable[(String, Expression[T])]): Option[Map[String, T]] =
-    def substitute(linear: Linear[T], name: String, value: Linear[T]) = linear.terms.get(name) match
-      case Some(k) => Linear(linear.terms - name, linear.constant) + value * k
-      case None => linear
+    def substitute(linear: Linear[T], name: String, value: Linear[T]) =
+      linear.terms.get(name).fold(linear)(k => Linear(linear.terms - name, linear.constant) + value * k)
 
     val equations = constraints.toSeq.flatMap((name, expression) => expression.linearize.map(Linear.of(name) - _))
     require(
@@ -52,10 +51,10 @@ case class Linear[T: Fractional](terms: Map[String, T], constant: T):
     }
     Linear(sum, constant + rhs.constant)
 
-  def unary_- : Linear[T] = Linear(terms.view.mapValues(-_).toMap, -constant)
+  def unary_- : Linear[T] = Linear(terms.transform((_, k) => -k), -constant)
 
   def -(rhs: Linear[T]): Linear[T] = this + -rhs
 
   def *(k: T): Linear[T] =
     if k == `0` then Linear.constant(`0`)
-    else Linear(terms.view.mapValues(_ * k).toMap, constant * k)
+    else Linear(terms.transform((_, v) => v * k), constant * k)
