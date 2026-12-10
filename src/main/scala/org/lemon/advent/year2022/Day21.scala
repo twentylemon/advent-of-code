@@ -25,6 +25,6 @@ private object Day21:
   def part2(input: String) =
     val monkeys = input.linesIterator.map(parseExpression).toMap
     val context = ExpressionContext(monkeys - "humn")
-    val root = monkeys("root").asInstanceOf[BinaryOperation[Frac[Long]]]
-    val sides = Seq(root.lhs, root.rhs).map(side => "root" -> side.simplify(context))
+    val sides = monkeys("root").runtimeChecked match
+      case root: BinaryOperation[Frac[Long]] => Seq(root.lhs, root.rhs).map(side => "root" -> side.simplify(context))
     Linear.solve(sides).flatMap(_.get("humn")).get.toLong
