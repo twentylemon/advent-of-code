@@ -9,9 +9,7 @@ import scala.math.Ordering.Implicits.*
 
 private object Day13:
 
-  def parseJson(line: String) = parse(line) match
-    case Right(thing) => thing
-    case Left(_) => throw AssertionError()
+  def parseJson(line: String) = parse(line).getOrElse(throw AssertionError())
 
   extension (json: Json)
     def asInt = json.asNumber.get.toInt.get
@@ -35,8 +33,7 @@ private object Day13:
       .map(_.linesIterator.toSeq)
       .map(lines => (parseJson(lines(0)), parseJson(lines(1))))
       .zipWithIndex
-      .filter { case ((lhs, rhs), _) => lhs <= rhs }
-      .map(_._2 + 1)
+      .collect { case ((lhs, rhs), i) if lhs <= rhs => i + 1 }
       .sum
 
   def part2(input: String) =
