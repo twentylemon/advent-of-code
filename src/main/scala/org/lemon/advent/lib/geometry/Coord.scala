@@ -37,5 +37,5 @@ extension [T](seq: Seq[Seq[T]])
   def updated(coord: Coord, value: T): Seq[Seq[T]] = seq.updated(coord.row, seq(coord.row).updated(coord.col, value))
 
 extension (seq: Seq[String])
-  @targetName("applyLine")
+  @targetName("applyCoord")
   def apply(coord: Coord): Char = seq(coord.row)(coord.col)

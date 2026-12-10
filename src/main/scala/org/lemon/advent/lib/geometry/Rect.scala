@@ -1,8 +1,8 @@
 package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
-import scala.math.Integral.Implicits.*
 import scala.annotation.targetName
+import scala.math.Integral.Implicits.*
 
 object Rect:
   def apply[N: Integral](grid: Map[Point[N], ?]): Rect[N] = apply(grid.keySet)
