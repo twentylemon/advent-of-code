@@ -31,9 +31,8 @@ private object Day08:
 
     cycle.lcm
 
-  def cycleGraph(directions: String, graph: Map[String, (String, String)]) = graph.keySet
-    .map(loc => (loc, directions.foldLeft(loc)((p, d) => move(p, d, graph))))
-    .toMap
+  def cycleGraph(directions: String, graph: Map[String, (String, String)]) =
+    graph.transform((loc, _) => directions.foldLeft(loc)((p, d) => move(p, d, graph)))
 
   def cyclesUntilEnd(cycle: Map[String, String], start: String) =
     Iterator.iterate(start)(cycle)
