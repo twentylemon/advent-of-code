@@ -17,4 +17,4 @@ private object Day02:
     (report == sorted || report == sorted.reverse) && diffs.forall(1 to 3 contains _)
 
   def part2(input: String) =
-    parse(input).count(r => r.indices.map(i => r.take(i) ++ r.drop(i + 1)).exists(isSafe))
+    parse(input).count(r => r.indices.map(r.patch(_, Nil, 1)).exists(isSafe))
