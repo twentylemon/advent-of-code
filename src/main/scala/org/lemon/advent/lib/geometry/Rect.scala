@@ -2,7 +2,7 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
 import scala.math.Integral.Implicits.*
-import scala.collection.immutable.WrappedString
+import scala.annotation.targetName
 
 object Rect:
   def apply[N: Integral](grid: Map[Point[N], ?]): Rect[N] = apply(grid.keySet)
@@ -14,7 +14,8 @@ object Rect:
   def apply(grid: Seq[Seq[?]]): Rect[Int] =
     Rect(yRange = grid.indices.toInterval, xRange = grid.head.indices.toInterval)
 
-  def apply(lines: Seq[String])(using String => WrappedString): Rect[Int] =
+  @targetName("fromLines")
+  def apply(lines: Seq[String]): Rect[Int] =
     Rect(yRange = lines.indices.toInterval, xRange = lines.head.indices.toInterval)
 
   def apply[N: Integral](left: N, right: N, top: N, bottom: N): Rect[N] =
