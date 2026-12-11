@@ -16,7 +16,7 @@ object MipModel:
 
   private def createSolver(solverType: SolverType): MPSolver =
     MPSolver.createSolver(solverType.toString).tap(solver =>
-      require(solver != null, s"Could not create solver ${solverType}")
+      require(solver != null, s"Could not create solver $solverType")
     )
 
 class MipModel(solverType: SolverType = SolverType.CBC) extends AutoCloseable:
