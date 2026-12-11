@@ -8,7 +8,7 @@ private object Day16:
     input.linesIterator.map {
       case s"Sue $id: $props" => Map("id" -> id.toInt) ++ props.csv.map {
           case s"$key: $value" => key -> value.toInt
-        }.toMap
+        }
     }.toSeq
 
   val target = Map(

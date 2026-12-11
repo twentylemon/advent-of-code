@@ -12,7 +12,7 @@ private object Day08:
 
   def part1(input: String) =
     val (seed, start, length) = parse(input)
-    Iterator.iterate((seed, 1)) { case (word, n) => (word + word.slice(n - 1, 2 * n - 1).reverse, n + 1) }
+    Iterator.iterate((seed, 1))((word, n) => (word + word.slice(n - 1, 2 * n - 1).reverse, n + 1))
       .map(_._1)
       .find(_.length >= start - 1 + length)
       .map(_.slice(start - 1, start - 1 + length))

@@ -47,9 +47,9 @@ private object Day02:
   given Conversion[Strat, Game] = _ match
     case Strat(x, Draw) => Game(x, x)
     case Strat(x, Lose) =>
-      Game(them = x, me = Seq(Rock, Paper, Scissors).find(t => scoreWin(Game(me = t, them = x)) == 0).get)
+      Game(them = x, me = Toss.values.find(t => scoreWin(Game(me = t, them = x)) == 0).get)
     case Strat(x, Win) =>
-      Game(them = x, me = Seq(Rock, Paper, Scissors).find(t => scoreWin(Game(me = t, them = x)) == 6).get)
+      Game(them = x, me = Toss.values.find(t => scoreWin(Game(me = t, them = x)) == 6).get)
 
   def parseStrat(s: String) =
     val row = s.wsv.map(_.head)
