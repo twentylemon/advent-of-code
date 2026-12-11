@@ -6,12 +6,7 @@ private object Day18:
     previous.lift(pos - 1).getOrElse('.') != previous.lift(pos + 1).getOrElse('.')
 
   def buildRoom(initial: String) =
-    Iterator.iterate(initial)(row =>
-      row.indices.map {
-        case i if trapped(row)(i) => '^'
-        case _ => '.'
-      }.mkString
-    )
+    Iterator.iterate(initial)(row => row.indices.map(i => if trapped(row)(i) then '^' else '.').mkString)
 
   def part1(input: String, rows: Int = 40) =
     buildRoom(input).take(rows).map(_.count(_ == '.')).sum
