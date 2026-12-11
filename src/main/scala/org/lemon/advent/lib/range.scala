@@ -297,9 +297,8 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
       // find all intervals that `mergeStart..mergeEnd` covers or touches
       intervals.minAfter(start) match
         case Some((s, e)) if Diet.reaches(s, mergeEnd) && e >= mergeEnd =>
-          // `s..e` ends at or past `mergeEnd`, so no interval after it can touch `mergeEnd`;
-          // `s == mergeStart` only when `start..end` already lies inside `s..e`
-          if s == mergeStart then this
+          // `s..e` ends at or past `mergeEnd`, so no interval after it can touch `mergeEnd`
+          if s == mergeStart then this // `s..e` encloses `start..end`
           else Diet(intervals.removed(s).updated(mergeStart, e))
         case Some((s, _)) if Diet.reaches(s, mergeEnd) =>
           val absorbed = intervals.iteratorFrom(start).takeWhile((s2, _) => Diet.reaches(s2, mergeEnd)).toList
