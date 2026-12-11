@@ -301,7 +301,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
             if s == mergeStart then this // `s..e` encloses `start..end`
             else Diet(intervals.removed(s).updated(mergeStart, e))
           else
-            // `s..e` ends before `mergeEnd`, so intervals after it may reach `mergeEnd` too
+            // at least one overlap, collect the rest
             val absorbed = intervals.iteratorFrom(start).takeWhile((s2, _) => Diet.reaches(s2, mergeEnd)).toList
             val finalEnd = absorbed.last._2 max mergeEnd
             Diet((intervals -- absorbed.iterator.map(_._1)).updated(mergeStart, finalEnd))
