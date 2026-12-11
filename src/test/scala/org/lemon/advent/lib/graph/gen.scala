@@ -25,7 +25,7 @@ case class Graph(size: Int, edges: List[(Int, Int, Int)]):
 
   /** every simple path from `start` to `end`, using the cheapest of any parallel edges */
   def simplePaths(start: Int, end: Int): Seq[Path[Int, Int]] =
-    def cheapest(from: Int, to: Int) = adjacency(from).filter(_._1 == to).map(_._2).min
+    def cheapest(from: Int, to: Int) = adjacency(from).collect { case (`to`, weight) => weight }.min
     def loop(path: Vector[Int], distance: Int): Seq[Path[Int, Int]] =
       if path.last == end then Seq(Path(path, distance))
       else

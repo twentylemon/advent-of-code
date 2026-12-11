@@ -5,10 +5,7 @@ import org.lemon.advent.lib.geometry.*
 
 private object Day23:
 
-  type Check = (Seq[Coord => Coord], Coord => Coord)
-  extension (check: Check)
-    def conditions = check._1
-    def move = check._2
+  case class Check(conditions: Seq[Coord => Coord], move: Coord => Coord)
 
   def u(c: Coord) = c.up
   def d(c: Coord) = c.down
@@ -24,13 +21,14 @@ private object Day23:
 
   def candidate(elf: Coord, round: Int, elves: Set[Coord]) =
     def move(check: Check) =
-      if check.conditions.map(f => f(elf)).exists(elves) then None else Some(check.move(elf))
+      Option.unless(check.conditions.exists(f => elves(f(elf))))(check.move(elf))
 
-    val shouldChill = (elf.surrounding.toSet & elves).isEmpty
-    val checks = Seq((Seq(u, ur, ul), u), (Seq(d, dr, dl), d), (Seq(l, ul, dl), l), (Seq(r, ur, dr), r))
+    val shouldChill = !elf.surrounding.exists(elves)
+    val checks =
+      Seq(Check(Seq(u, ur, ul), u), Check(Seq(d, dr, dl), d), Check(Seq(l, ul, dl), l), Check(Seq(r, ur, dr), r))
     val check = Iterator.continually(checks).flatten.drop(round % checks.size)
     if shouldChill then None
-    else move(check.next()) orElse move(check.next()) orElse move(check.next()) orElse move(check.next())
+    else check.take(checks.size).flatMap(move).nextOption()
 
   def simulate(elves: Set[Coord]) =
     Iterator.unfold((elves, 0))((elfyLads, round) =>
@@ -40,7 +38,7 @@ private object Day23:
       if valid.isEmpty then None
       else
         val afterMove = elfyLads -- valid.keySet ++ valid.values.flatten.toSet
-        Some(afterMove, (afterMove, round + 1))
+        Some((afterMove, (afterMove, round + 1)))
     )
 
   def part1(input: String) =

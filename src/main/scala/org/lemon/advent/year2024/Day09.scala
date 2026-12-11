@@ -4,7 +4,7 @@ import scala.annotation.tailrec
 
 private object Day09:
 
-  trait Segment
+  sealed trait Segment
   case class Free(length: Int) extends Segment
   case class File(length: Int, id: Int) extends Segment
 
@@ -21,7 +21,7 @@ private object Day09:
         case Free(0) | File(0, _) => defrag(segments.tail, reverse, result)
         case Free(n) if len <= n => // move whole file; free space may remain
           defrag(Free(n - len) +: segments.tail, reverse.tail, result :+ toMove)
-        case Free(n) if len > n => // move part of file; no free space left
+        case Free(n) => // move part of file; no free space left
           defrag(segments.tail, File(len - n, moveId) +: reverse.tail, result :+ File(n, moveId))
         case file: File => // a file; just copy it forward
           defrag(segments.tail, reverse, result :+ file)
@@ -57,7 +57,7 @@ private object Day09:
         tail.lastIndexWhere { case File(len, id) if len <= n => true; case _ => false } match
           case -1 => defrag(tail, result :+ Free(n))
           case x =>
-            val file = tail(x).asInstanceOf[File]
+            val file @ File(_, _) = tail(x).runtimeChecked
             defrag(Free(n - file.length) +: tail.updated(x, Free(file.length)), result :+ file)
       case File(0, _) +: tail => defrag(tail, result)
       case (file: File) +: tail => defrag(tail, result :+ file)
