@@ -289,15 +289,16 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
   def add(start: N, end: N): Diet[N] =
     if start > end then this
     else
-      // check if we can merge with an interval ending just before our start; `updated(mergeStart, _)` replaces it
+      // merge with the interval before `start` when that interval touches `start`
       val (mergeStart, mergeEnd) = intervals.maxBefore(start) match
         case Some((s, e)) if Diet.reaches(start, e) => (s, end max e)
         case _ => (start, end)
 
-      // find all intervals that our range covers or touches
+      // find all intervals that `mergeStart..mergeEnd` covers or touches
       intervals.minAfter(start) match
         case Some((s, e)) if Diet.reaches(s, mergeEnd) && e >= mergeEnd =>
-          // it ends at or past our end, so nothing after it can touch us; starting at `mergeStart`, we're already inside it
+          // `s..e` ends at or past `mergeEnd`, so no interval after it can touch `mergeEnd`;
+          // `s == mergeStart` only when `start..end` already lies inside `s..e`
           if s == mergeStart then this
           else Diet(intervals.removed(s).updated(mergeStart, e))
         case Some((s, _)) if Diet.reaches(s, mergeEnd) =>
