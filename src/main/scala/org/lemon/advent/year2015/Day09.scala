@@ -10,14 +10,14 @@ private object Day09:
 
   def part1(input: String) =
     val graph = parse(input)
-    val cities = graph.keys.map(_._1).toSeq.distinct
+    val cities = graph.keySet.map(_._1).toSeq
     cities.permutations
       .map(_.sliding2.map(graph).sum)
       .min
 
   def part2(input: String) =
     val graph = parse(input)
-    val cities = graph.keys.map(_._1).toSeq.distinct
+    val cities = graph.keySet.map(_._1).toSeq
     cities.permutations
       .map(_.sliding2.map(graph).sum)
       .max

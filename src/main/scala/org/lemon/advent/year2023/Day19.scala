@@ -29,13 +29,12 @@ private object Day19:
     case '>' => gear(v) > lit
     case '<' => gear(v) < lit
 
-  def accepted(gear: Gear, workflows: Map[String, Seq[Flow]], at: String): Boolean =
-    if at == "R" then false
-    else if at == "A" then true
-    else
-      workflows(at).find { case Flow(v, op, lit, _) => compare(gear, v, op, lit) }
-        .map(f => accepted(gear, workflows, f.dest))
-        .get
+  def accepted(gear: Gear, workflows: Map[String, Seq[Flow]], at: String): Boolean = at match
+    case "R" => false
+    case "A" => true
+    case _ =>
+      val flow = workflows(at).find { case Flow(v, op, lit, _) => compare(gear, v, op, lit) }.get
+      accepted(gear, workflows, flow.dest)
 
   def part1(input: String) =
     val (flows, gears) = parse(input)
