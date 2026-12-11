@@ -21,13 +21,11 @@ private object Day11:
   import Condition.*
   import Instruction.*
 
-  def parseCondition(condition: String) = condition match
-    case s"acc < $y" => Lesser(y.toLong)
-    case s"acc > $y" => Greater(y.toLong)
-
   def parse(input: String) = input.linesIterator.map {
-    case s"acc = acc + $x if $condition" => Add(x.toLong, parseCondition(condition))
-    case s"acc = $x - acc if $condition" => Subtract(x.toLong, parseCondition(condition))
+    case s"acc = acc + $x if acc < $y" => Add(x.toLong, Lesser(y.toLong))
+    case s"acc = acc + $x if acc > $y" => Add(x.toLong, Greater(y.toLong))
+    case s"acc = $x - acc if acc < $y" => Subtract(x.toLong, Lesser(y.toLong))
+    case s"acc = $x - acc if acc > $y" => Subtract(x.toLong, Greater(y.toLong))
     case s"acc = acc + $x" => Add(x.toLong, Always)
     case s"acc = $x - acc" => Subtract(x.toLong, Always)
   }.toSeq
