@@ -16,7 +16,7 @@ private object Day15:
       if index >= discs.length then None
       else
         val disc = discs(index)
-        val nextTime = Iterator.from(0).map(i => time + i * step).find(t => disc.posAt(t + disc.id) == 0).get
+        val nextTime = Iterator.from(time, step).find(t => disc.posAt(t + disc.id) == 0).get
         Some(nextTime -> (nextTime, step.lcm(disc.positions), index + 1))
     )
 

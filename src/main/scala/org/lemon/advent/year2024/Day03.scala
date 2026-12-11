@@ -13,7 +13,8 @@ private object Day03:
       .findAllIn(input)
       .toSeq
     matches.zipWithIndex
-      .filter(_._1.startsWith("mul"))
-      .filter((_, i) => matches.lastIndexOf("do()", i) >= matches.lastIndexOf("don't()", i))
-      .collect { case (s"mul($a,$b)", _) => a.toInt * b.toInt }
+      .collect {
+        case (s"mul($a,$b)", i) if matches.lastIndexOf("do()", i) >= matches.lastIndexOf("don't()", i) =>
+          a.toInt * b.toInt
+      }
       .sum
