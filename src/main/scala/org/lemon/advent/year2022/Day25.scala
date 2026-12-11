@@ -8,7 +8,7 @@ private object Day25:
     object Snafu:
       def apply(value: String): Snafu = value
       val digitToDec = Map('0' -> 0, '1' -> 1, '2' -> 2, '-' -> -1, '=' -> -2)
-      val decToDigit = digitToDec.map(_.swap).toMap
+      val decToDigit = digitToDec.map(_.swap)
 
     extension (snafu: Snafu)
       def +(rhs: Snafu): Snafu =
