@@ -4,7 +4,7 @@ import org.lemon.advent.lib.*
 
 private object Day15:
 
-  def hash(part: String) = part.map(_.toInt).foldLeft(0)((code, ch) => (code + ch) * 17 % 256)
+  def hash(part: String) = part.foldLeft(0)((code, ch) => (code + ch) * 17 % 256)
 
   def part1(input: String) =
     input.csv
