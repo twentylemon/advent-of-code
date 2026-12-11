@@ -21,7 +21,7 @@ private object Day15:
         case (boxes, (label, hsh, lens)) if boxes(hsh).exists(_._1 == label) =>
           boxes.updated(hsh, boxes(hsh).updated(boxes(hsh).indexWhere(_._1 == label), (label, lens)))
         case (boxes, (label, hsh, lens)) =>
-          boxes.updated(hsh, boxes(hsh) :+ ((label, lens)))
+          boxes.updated(hsh, boxes(hsh) :+ (label, lens))
       }
       .zipWithIndex
       .flatMap((seq, i) => seq.zipWithIndex.map { case ((_, lens), j) => (i + 1) * (j + 1) * lens })
