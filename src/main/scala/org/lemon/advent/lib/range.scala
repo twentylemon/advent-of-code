@@ -294,7 +294,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
         case Some((s, e)) if Diet.reaches(start, e) => (s, end max e)
         case _ => (start, end)
 
-      // find all intervals that `mergeStart..mergeEnd` covers or reaches
+      // find all intervals that `mergeStart..mergeEnd` overlaps or abuts
       intervals.minAfter(start) match
         case Some((s, e)) if Diet.reaches(s, mergeEnd) && e >= mergeEnd =>
           // `s..e` ends at or past `mergeEnd`, so no interval after it can reach `mergeEnd`
