@@ -15,6 +15,5 @@ private object Day01:
     val digits = parse(input)
     val indices = digits.indices.toInterval
     digits.zipWithIndex
-      .filter((digit, i) => digit == digits(indices.wrap(i + digits.size / 2)))
-      .map((digit, _) => digit)
+      .collect { case (digit, i) if digit == digits(indices.wrap(i + digits.size / 2)) => digit }
       .sum
