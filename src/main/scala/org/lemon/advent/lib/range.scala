@@ -195,7 +195,7 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
 object Diet:
   def empty[N: Integral]: Diet[N] = Diet(TreeMap.empty[N, N])
 
-  // whether an interval starting at `s` overlaps or touches one ending at `e`, without overflowing `e + 1`
+  // whether an interval starting at `s` overlaps or abuts one ending at `e`, without overflowing `e + 1`
   private def reaches[N: Integral](s: N, e: N): Boolean = s <= e || s - `1` == e
 
   private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
