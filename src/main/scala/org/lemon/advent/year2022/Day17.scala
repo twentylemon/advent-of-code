@@ -8,10 +8,10 @@ private object Day17:
   case class BoardState(board: Set[Coord], wind: String, cycle: Int, rock: Int, maxHeight: Int)
 
   val rocks: Seq[Seq[Coord]] = Seq(
-    (0 to 3).map(Coord(_, 0)).toSeq, // wide boy
+    (0 to 3).map(Coord(_, 0)), // wide boy
     Seq((1, 0), (0, 1), (1, 1), (2, 1), (1, 2)), // crossy lad
     Seq((0, 0), (1, 0), (2, 0), (2, 1), (2, 2)), // the knight moves like an L
-    (0 to 3).map(Coord(0, _)).toSeq, // tall boy
+    (0 to 3).map(Coord(0, _)), // tall boy
     for x <- 0 to 1; y <- 0 to 1 yield Coord(x, y) // box boy
   )
 

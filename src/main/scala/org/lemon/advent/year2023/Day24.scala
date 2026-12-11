@@ -79,16 +79,14 @@ private object Day24:
     val at = (for vx <- xRange; vy <- yRange yield Point3[BigInt](vx, vy, 0)).par
       .flatMap(velocity =>
         val stones = reframe(hail, velocity)
-        chuck(stones)
-          .flatMap(at => z(stones, at).map((at, _)))
-          .map((at, z) => (at, velocity.copy(z = z)))
-          .map((at, v) =>
-            Point3(
-              x = at._1,
-              y = at._2,
-              z = t(stones.head, at) * (stones.head.velocity.z - v.z) + stones.head.position.z
-            )
-          )
+        for
+          at <- chuck(stones)
+          vz <- z(stones, at)
+        yield Point3(
+          x = at._1,
+          y = at._2,
+          z = t(stones.head, at) * (stones.head.velocity.z - vz) + stones.head.position.z
+        )
       )
       .head
     at.x + at.y + at.z
