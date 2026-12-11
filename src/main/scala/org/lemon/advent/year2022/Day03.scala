@@ -2,7 +2,7 @@ package org.lemon.advent.year2022
 
 private object Day03:
 
-  def priority(ch: Char) = if ch.isUpper then ch.toInt - 'A'.toInt + 27 else ch.toInt - 'a'.toInt + 1
+  def priority(ch: Char) = if ch.isUpper then ch - 'A' + 27 else ch - 'a' + 1
 
   def compartmentsOf(sack: String): Seq[Seq[Char]] =
     sack
