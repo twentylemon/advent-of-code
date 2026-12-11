@@ -19,7 +19,7 @@ enum MinQueue[P, A](using ord: Ordering[P]):
       else if order == 0 then NonEmpty(smallest, a :: bucket, rest)
       else NonEmpty(smallest, bucket, rest.updated(priority, a :: rest.getOrElse(priority, Nil)))
 
-  /** Removes an element with the smallest priority. Elements of equal priority come out last in, first out.
+  /** Removes an element with the smallest priority. Elements of equal priority come out LIFO.
     * @return the smallest priority, its element, and the rest of the queue, or `None` if this queue is empty
     */
   def dequeue: Option[(P, A, MinQueue[P, A])] = this match
