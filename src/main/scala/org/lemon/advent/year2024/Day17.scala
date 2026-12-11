@@ -79,14 +79,9 @@ private object Day17:
     State(program, 0, a, b, c, Seq())
 
   def execute(state: State): State =
-    Iterator.iterate(state)(state =>
-      if state.pointer >= state.program.size then state
-      else
-        val op = state.opCodes(state.instruction)
-        op(state)
-    )
-      .dropWhile(_.pointer < state.program.size)
-      .next()
+    Iterator.iterate(state)(state => state.opCodes(state.instruction)(state))
+      .find(_.pointer >= state.program.size)
+      .get
 
   def part1(input: String) =
     val (a, b, c, program) = parse(input)
