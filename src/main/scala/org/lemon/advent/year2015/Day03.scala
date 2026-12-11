@@ -12,6 +12,6 @@ private object Day03:
 
   def part2(input: String) =
     val steps = parse(input)
-    val santa = steps.zipWithIndex.filter(_._2 % 2 == 0).map(_._1)
-    val robosanta = steps.zipWithIndex.filter(_._2 % 2 == 1).map(_._1)
+    val santa = steps.zipWithIndex.collect { case (step, i) if i % 2 == 0 => step }
+    val robosanta = steps.zipWithIndex.collect { case (step, i) if i % 2 == 1 => step }
     (santa.scanLeft(Coord.origin)(_ + _) ++ robosanta.scanLeft(Coord.origin)(_ + _)).distinct.size
