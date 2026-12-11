@@ -1,4 +1,4 @@
-package org.lemon.advent.lib.graph
+package org.lemon.advent.lib
 
 import org.lemon.advent.*
 import org.scalacheck.*
