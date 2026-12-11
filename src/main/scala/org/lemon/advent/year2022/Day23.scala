@@ -38,7 +38,7 @@ private object Day23:
       if valid.isEmpty then None
       else
         val afterMove = elfyLads -- valid.keySet ++ valid.values.flatten.toSet
-        Some((afterMove, (afterMove, round + 1)))
+        Some(afterMove, (afterMove, round + 1))
     )
 
   def part1(input: String) =
