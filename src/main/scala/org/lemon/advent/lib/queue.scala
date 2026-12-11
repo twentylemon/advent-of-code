@@ -2,6 +2,10 @@ package org.lemon.advent.lib
 
 import scala.collection.immutable.TreeMap
 
+object MinQueue:
+  def empty[P: Ordering, A]: MinQueue[P, A] = Empty()
+  def apply[P: Ordering, A](priority: P, a: A): MinQueue[P, A] = NonEmpty(priority, List(a), TreeMap.empty)
+
 /** An immutable min priority queue, keeping elements of equal priority together in a bucket. */
 enum MinQueue[P, A](using ord: Ordering[P]):
   case Empty[P: Ordering, A]() extends MinQueue[P, A]
@@ -28,7 +32,3 @@ enum MinQueue[P, A](using ord: Ordering[P]):
           val (nextPriority, nextBucket) = rest.head
           NonEmpty(nextPriority, nextBucket, rest.tail)
       Some((smallest, bucket.head, next))
-
-object MinQueue:
-  def empty[P: Ordering, A]: MinQueue[P, A] = Empty()
-  def apply[P: Ordering, A](priority: P, a: A): MinQueue[P, A] = NonEmpty(priority, List(a), TreeMap.empty)
