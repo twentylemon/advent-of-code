@@ -296,14 +296,15 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
 
       // find all intervals that `mergeStart..mergeEnd` overlaps or abuts
       intervals.minAfter(start) match
-        case Some((s, e)) if Diet.reaches(s, mergeEnd) && e >= mergeEnd =>
-          // `s..e` ends at or past `mergeEnd`, so no interval after it can reach `mergeEnd`
-          if s == mergeStart then this // `s..e` encloses `start..end`
-          else Diet(intervals.removed(s).updated(mergeStart, e))
-        case Some((s, _)) if Diet.reaches(s, mergeEnd) =>
-          val absorbed = intervals.iteratorFrom(start).takeWhile((s2, _) => Diet.reaches(s2, mergeEnd)).toList
-          val finalEnd = absorbed.last._2 max mergeEnd
-          Diet((intervals -- absorbed.iterator.map(_._1)).updated(mergeStart, finalEnd))
+        case Some((s, e)) if Diet.reaches(s, mergeEnd) =>
+          if e >= mergeEnd then // single interval merge hot path
+            if s == mergeStart then this // `s..e` encloses `start..end`
+            else Diet(intervals.removed(s).updated(mergeStart, e))
+          else
+            // `s..e` ends before `mergeEnd`, so intervals after it may reach `mergeEnd` too
+            val absorbed = intervals.iteratorFrom(start).takeWhile((s2, _) => Diet.reaches(s2, mergeEnd)).toList
+            val finalEnd = absorbed.last._2 max mergeEnd
+            Diet((intervals -- absorbed.iterator.map(_._1)).updated(mergeStart, finalEnd))
         case _ => Diet(intervals.updated(mergeStart, mergeEnd))
 
   /** Adds a range to this diet. The range is converted to increasing, so `5 to 3 by -1` will still add `3 to 5`.
