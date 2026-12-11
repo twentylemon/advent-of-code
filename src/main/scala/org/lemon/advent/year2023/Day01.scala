@@ -3,7 +3,7 @@ package org.lemon.advent.year2023
 private object Day01:
 
   def part1(input: String) =
-    input.linesIterator.map(_.filter(_.isDigit)).map(n => s"${n.head}${n.takeRight(1)}").map(_.toInt).sum
+    input.linesIterator.map(_.filter(_.isDigit)).map(n => s"${n.head}${n.last}").map(_.toInt).sum
 
   val nums = Map(
     "one" -> 1,
@@ -15,12 +15,11 @@ private object Day01:
     "seven" -> 7,
     "eight" -> 8,
     "nine" -> 9,
-  ) ++ (1 to 9).map(x => (x.toString, x)).toMap
+  ) ++ (1 to 9).map(x => x.toString -> x)
 
   def find(line: String): (Int, Int) =
-    val min = nums.map((k, v) => (line.indexOf(k), k)).view.filterKeys(_ != -1)
-    val max = nums.map((k, v) => (line.lastIndexOf(k), k)).view.filterKeys(_ != -1)
-    (nums(min(min.keySet.min)), nums(max(max.keySet.max)))
+    val present = nums.filter((k, _) => line.contains(k))
+    (present.minBy((k, _) => line.indexOf(k))._2, present.maxBy((k, _) => line.lastIndexOf(k))._2)
 
   def part2(input: String) =
     input.linesIterator
