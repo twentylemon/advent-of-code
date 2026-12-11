@@ -1,5 +1,6 @@
 package org.lemon.advent.lib.graph
 
+import org.lemon.advent.lib.*
 import scala.annotation.tailrec
 import scala.collection.immutable.Queue
 import scala.math.Numeric.Implicits.*
