@@ -9,9 +9,7 @@ private object Day24:
   case class Blizzard(at: Coord, direction: Direction)
 
   case class Maze(bounds: Area, blizzards: Seq[Set[Coord]], start: Coord, end: Coord):
-    def inBounds(coord: Coord) = coord match
-      case c if c == start || c == end => true
-      case c => bounds.contains(c)
+    def inBounds(coord: Coord) = coord == start || coord == end || bounds.contains(coord)
 
   def move(blizzard: Blizzard, area: Area) =
     blizzard.copy(at = area.wrap(blizzard.at + blizzard.direction))
@@ -22,8 +20,7 @@ private object Day24:
     val end = (lines.last.indexOf('.'), lines.size - 1)
     val bounds = Area(xRange = 1 to lines.head.size - 2, yRange = 1 to lines.size - 2)
     val initialBlizzards = Coord.gridToMap(input)
-      .filter((_, char) => char != '.' && char != '#')
-      .map((pos, char) => Blizzard(at = pos, direction = Direction(char)))
+      .collect { case (pos, Direction(direction)) => Blizzard(at = pos, direction = direction) }
       .toSeq
 
     def tick(blizzards: Seq[Blizzard]) = blizzards.map(move(_, bounds))
