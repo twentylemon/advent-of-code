@@ -41,6 +41,6 @@ class Day11Test extends UnitTest:
     part2(in) shouldBe 40
   }
 
-  // test("part 2") {
-  //   part2(read(file(2026)(11))) shouldBe 0
-  // }
+  test("part 2") {
+    part2(read(file(2026)(11))) shouldBe 155439761028580L
+  }
