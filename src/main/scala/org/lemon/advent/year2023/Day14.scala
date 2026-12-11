@@ -17,9 +17,7 @@ private object Day14:
 
   def tiltGrid(grid: Seq[Seq[Char]]) = grid.map(tiltLeft)
 
-  def load(row: Seq[Char]) = row.zipWithIndex
-    .collect { case ('O', i) => row.size - i }
-    .sum
+  def load(row: Seq[Char]) = row.zipWithIndex.collect { case ('O', i) => row.size - i }.sum
 
   def part1(input: String) =
     val grid = parse(input)
