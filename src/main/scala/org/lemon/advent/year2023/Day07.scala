@@ -44,9 +44,7 @@ private object Day07:
           case Kind.ThreeOfKind => Kind.FourOfKind
           case Kind.Pair => Kind.ThreeOfKind
           case Kind.HighCard => Kind.Pair
-          case Kind.TwoPair if jokers == 2 => Kind.FourOfKind
-          case Kind.TwoPair if jokers != 2 => Kind.FullHouse
-          case _ => throw AssertionError(kind)
+          case Kind.TwoPair => if jokers == 2 then Kind.FourOfKind else Kind.FullHouse
 
   def parse(input: String) = input.linesIterator
     .map(_.wsv)

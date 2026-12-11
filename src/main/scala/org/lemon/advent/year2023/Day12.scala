@@ -12,7 +12,7 @@ private object Day12:
     lazy val loop: (String, Seq[Int], Int) => Long = memoize { (springs, notes, chunkSize) =>
       if springs.isEmpty then
         if notes.isEmpty && chunkSize == 0 then 1
-        else if notes.headOption.contains(chunkSize) && notes.size == 1 then 1
+        else if notes == Seq(chunkSize) then 1
         else 0
       else
         springs.head match

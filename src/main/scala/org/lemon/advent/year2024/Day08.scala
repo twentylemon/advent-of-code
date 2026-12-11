@@ -12,7 +12,7 @@ private object Day08:
     it(lhs - rhs) ++ it(rhs - lhs)
 
   def count(grid: Map[Coord, Char], cond: (Coord, Coord, Coord) => Boolean) =
-    val freqs = grid.filterNot(_._2 == '.').groupBy(_._2).values.map(_.keys)
+    val freqs = grid.filterNot(_._2 == '.').groupMap(_._2)(_._1).values
     freqs
       .flatMap(coords => coords.pairs.flatMap((a, b) => antinodes(grid)(a, b).filter(cond(a, b, _))))
       .toSet
