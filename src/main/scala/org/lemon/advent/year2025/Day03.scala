@@ -9,9 +9,9 @@ private object Day03:
     def loop(bank: String, batteries: Int, accum: Long): Long =
       if batteries == 0 then accum
       else
-        val first = bank.substring(0, bank.length - batteries + 1).max
+        val first = bank.dropRight(batteries - 1).max
         val where = bank.indexOf(first)
-        loop(bank.substring(where + 1), batteries - 1, accum * 10 + first.asDigit)
+        loop(bank.drop(where + 1), batteries - 1, accum * 10 + first.asDigit)
     loop(bank, batteries, 0)
 
   def part1(input: String) =
