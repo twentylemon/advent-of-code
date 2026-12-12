@@ -21,12 +21,12 @@ private object Day24:
 
   def calc(expressions: Map[String, Expr])(wire: String) =
     val context = ExpressionContext(expressions)
-    expressions.view
-      .filterKeys(_.startsWith(wire))
+    expressions.keys
+      .filter(_.startsWith(wire))
       .toSeq
-      .sortBy(_._1)
+      .sorted
       .zipWithIndex
-      .map { case ((name, _), i) => (1L << i) * (if context(name) then 1 else 0) }
+      .collect { case (name, i) if context(name) => 1L << i }
       .sum
 
   def part1(input: String) =
@@ -80,7 +80,7 @@ private object Day24:
     val wrongAdds = checkAdditionBit(expressions, bitSuffixes)
     val wrongCarries = checkCarryBit(expressions, bitSuffixes)
 
-    val swaps = for x <- wrongAdds.keys; y <- wrongCarries.keys yield (x, y)
+    val swaps = wrongAdds.keys.cartesianProduct(wrongCarries.keys).toSet
 
     // swap adds and carries; there are 3 pairs out of 4
     swaps.triples
