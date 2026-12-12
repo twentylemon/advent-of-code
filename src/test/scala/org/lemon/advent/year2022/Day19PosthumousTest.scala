@@ -1,7 +1,8 @@
 package org.lemon.advent.year2022
 
 import org.lemon.advent.*
-import scala.collection.mutable
+import org.lemon.advent.lib.*
+import scala.annotation.tailrec
 
 /** This was written after the fact, after seeing others get good runtimes in scala.
   * @see
@@ -49,7 +50,7 @@ class Day19PosthumousTest extends UnitTest {
     def tick(time: Int) = copy(time = this.time - time, bank = bank + robots * time)
 
     def tickUntil(predicate: State => Boolean, minTime: Int) =
-      Iterator.iterate(this)(_.tick(1)).dropWhile(s => s.time >= minTime && !predicate(s)).next()
+      Iterator.iterate(this)(_.tick(1)).find(s => s.time < minTime || predicate(s)).get
 
   def isBetterThan(lhs: State, rhs: State) =
     lhs.bank.geode > rhs.bank.geode && lhs.robots.geode > rhs.robots.geode && lhs.robots.obsidian > rhs.robots.obsidian
@@ -57,12 +58,13 @@ class Day19PosthumousTest extends UnitTest {
   def solve(blueprint: Blueprint, time: Int): Int =
     val initialState = State(robots = Resources(ore = 1), bank = Resources(), time = time)
     val best = Map.empty[Int, State].withDefaultValue(initialState)
-    val queue = mutable.PriorityQueue(initialState)(using Ordering.by(state => (state.time, state.bank.geode)))
+    def enqueue(queue: MinQueue[(Int, Int), State], state: State) = queue.enqueue((state.time, state.bank.geode), state)
 
-    def iterate(queue: mutable.PriorityQueue[State], best: Map[Int, State]): Int =
-      val state = queue.dequeue()
+    @tailrec
+    def iterate(queue: MinQueue[(Int, Int), State], best: Map[Int, State]): Int =
+      val Some((_, state, rest)) = queue.dequeue.runtimeChecked
       if state.time <= 0 then state.bank.geode
-      else if isBetterThan(best(state.time), state) then iterate(queue, best)
+      else if isBetterThan(best(state.time), state) then iterate(rest, best)
       else
         val canBuildGeode = state.canAfford(blueprint.geode)
 
@@ -84,10 +86,9 @@ class Day19PosthumousTest extends UnitTest {
         ).map(_.tick(1).addRobot(Resources(geode = 1), blueprint.geode))
 
         val branches = Seq(buildGeode, buildObsidian, buildClay, buildOre).flatten
-        queue.enqueue(branches*)
-        iterate(queue, best + (state.time -> state))
+        iterate(branches.foldLeft(rest)(enqueue), best + (state.time -> state))
 
-    iterate(queue, best)
+    iterate(enqueue(MinQueue.empty(using Ordering[(Int, Int)].reverse), initialState), best)
 
   def part1(in: String) = in.linesIterator.map(parseBlueprint).map(blueprint => blueprint.id * solve(blueprint, 24)).sum
 
