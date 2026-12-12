@@ -414,8 +414,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
   def iterator: Iterator[Interval[N]] = intervals.iterator.map(_.toInterval)
 
   /** @return an iterator over all discrete values in this diet */
-  def valuesIterator: Iterator[N] =
-    intervals.iterator.flatMap((start, end) => Interval(start, end).iterator)
+  def valuesIterator: Iterator[N] = intervals.iterator.flatMap(Interval(_, _))
 
   /** Returns the missing values between consecutive intervals of this diet. Only gaps enclosed by
     * [min, max] are included: the values below `min` and above `max` are not gaps.
