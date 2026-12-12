@@ -50,5 +50,5 @@ private object Day11:
 
   def part2(input: String) =
     parse(input)
-      .foldRight(Diet(2026L))((instruction, diet) => Diet(diet.toIntervals.flatMap(unrun(_, instruction))))
+      .foldRight(Diet(2026L))((instruction, diet) => Diet(diet.iterator.flatMap(unrun(_, instruction))))
       .size

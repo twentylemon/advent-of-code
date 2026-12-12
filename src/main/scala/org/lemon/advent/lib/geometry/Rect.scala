@@ -159,8 +159,8 @@ case class Rect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
     if isEmpty then Seq.empty
     else if common.isEmpty then Seq(this)
     else
-      (Diet(xRange) - common.xRange).intervalsIterator.map(x => Rect(x, yRange)).toSeq ++
-        (Diet(yRange) - common.yRange).intervalsIterator.map(y => Rect(common.xRange, y))
+      (Diet(xRange) - common.xRange).iterator.map(x => Rect(x, yRange)).toSeq ++
+        (Diet(yRange) - common.yRange).iterator.map(y => Rect(common.xRange, y))
 
   def --(rhs: Rect[N]): Seq[Rect[N]] = diff(rhs)
 

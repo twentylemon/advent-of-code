@@ -112,11 +112,9 @@ class DietTest extends UnitTest:
         Gen.const(MaxOption),
         Gen.const(IntervalsIterator),
         Gen.const(GapsMatchDiff),
-        Gen.const(ToRanges),
-        Gen.const(ToNumericRanges),
         Gen.const(Size),
       )
-      val unitOnly = Seq(block.map(AddValue(_)), block.map(RemoveValue(_)), Gen.const(ToSeq))
+      val unitOnly = Seq(block.map(AddValue(_)), block.map(RemoveValue(_)), Gen.const(ValuesIterator))
       val blockOnly = Seq(Gen.const(Gaps))
       Gen.oneOf(if blockSize == 1 then commands ++ unitOnly else commands ++ blockOnly).flatMap(identity)
 
@@ -128,7 +126,7 @@ class DietTest extends UnitTest:
       override def nextState(state: State) = model(state)
       override def preCondition(state: State) = true
       override def postCondition(state: State, diet: Diet[Int]): Prop =
-        val intervals = diet.toIntervals
+        val intervals = diet.iterator.toSeq
         intervals.forall(_.nonEmpty) && intervals.sliding2.forall((a, b) => a.end.toLong + 1 < b.start.toLong) &&
         intervals.map(i => (i.start, i.end)) == runs(model(state))
 
@@ -159,19 +157,17 @@ class DietTest extends UnitTest:
     case object MinOption extends Query(_.minOption, _.minOption.map(first))
     case object Max extends Query(_.max, state => last(state.max))
     case object MaxOption extends Query(_.maxOption, _.maxOption.map(last))
-    case object IntervalsIterator extends Query(_.intervalsIterator.map(i => (i.start, i.end)).toSeq, runs)
+    case object IntervalsIterator extends Query(_.iterator.map(i => (i.start, i.end)).toSeq, runs)
     case object Gaps extends Query(
           _.gaps.map(i => (i.start, i.end)).toSeq,
           state => if state.isEmpty then Seq.empty else runs((state.min to state.max).toSet -- state),
         )
     case object GapsMatchDiff extends Query(
           diet =>
-            diet.gaps.toSeq == diet.minOption.toSeq.flatMap(min => (Diet(Interval(min, diet.max)) -- diet).toIntervals),
+            diet.gaps.toSeq == diet.minOption.toSeq.flatMap(min => (Diet(Interval(min, diet.max)) -- diet).iterator),
           _ => true,
         )
-    case object ToRanges extends Query(_.toRanges.map(r => (r.start, r.end)), runs)
-    case object ToNumericRanges extends Query(_.toNumericRanges.map(r => (r.start, r.end)), runs)
-    case object ToSeq extends Query(_.toSeq, _.toSeq.sorted)
+    case object ValuesIterator extends Query(_.valuesIterator.toSeq, _.toSeq.sorted)
     case object Size extends Query(_.size, _.size * blockSize)
 
   test("operations match a Set and keep the diet valid") {
