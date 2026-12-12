@@ -14,7 +14,6 @@ private object Day10:
         case 'J' => Seq(loc.up, loc.left)
         case '7' => Seq(loc.down, loc.left)
         case 'F' => Seq(loc.down, loc.right)
-        case '.' => Seq.empty[Coord]
         case 'S' => loc.adjacent
         case _ => Seq.empty[Coord]
 
@@ -64,19 +63,17 @@ private object Day10:
               case _ => BorderState.Right
 
     def intersectsPath(loc: Coord, border: BorderState) =
-      if !path.contains(loc) then false
-      else
-        border match
-          case BorderState.Nil => grid(loc).char == '-'
-          case BorderState.Left => grid(loc).char == 'J'
-          case BorderState.Right => grid(loc).char == 'L'
+      path.contains(loc) && (border match
+        case BorderState.Nil => grid(loc).char == '-'
+        case BorderState.Left => grid(loc).char == 'J'
+        case BorderState.Right => grid(loc).char == 'L')
 
     val origin = Coord(destination.x, 0)
     Iterator.unfold((origin, BorderState.Nil))((loc, border) =>
       if loc == destination then None
-      else Some((if intersectsPath(loc, border) then 1 else 0, (loc.down, nextBorder(loc, border))))
+      else Some((intersectsPath(loc, border), (loc.down, nextBorder(loc, border))))
     )
-      .sum
+      .count(identity)
 
   def part2(input: String) =
     val grid = parse(input)
