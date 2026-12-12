@@ -269,8 +269,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
   def isEmpty: Boolean = intervals.isEmpty
   def nonEmpty: Boolean = intervals.nonEmpty
 
-  /** @return the total count of discrete values in the tree
-    */
+  /** @return the total count of discrete values in the tree */
   def size: N = intervals.iterator.map((start, end) => end - start + `1`).sum
 
   /** Adds a single value to the tree.
@@ -411,12 +410,10 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
 
   def --(rhs: Diet[N]): Diet[N] = diff(rhs)
 
-  /** @return an iterator over this diet's intervals, in increasing order.
-    */
+  /** @return an iterator over this diet's intervals, in increasing order. */
   def iterator: Iterator[Interval[N]] = intervals.iterator.map(_.toInterval)
 
-  /** @return an iterator over all discrete values in this diet.
-    */
+  /** @return an iterator over all discrete values in this diet. */
   def valuesIterator: Iterator[N] =
     intervals.iterator.flatMap((start, end) => Interval(start, end).iterator)
 
