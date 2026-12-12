@@ -46,16 +46,16 @@ extension (str: String)
     */
   def toFrac[N](using DefaultsTo[N, Int], Integral[N]): Frac[N] = fromString(str.trim)
 
-extension [N: Integral](it: Iterable[N])
+extension [N: Integral](it: IterableOnce[N])
   /** @return the greatest common divisor of all elements in the iterable
     * @throws UnsupportedOperationException if the iterable is empty
     */
-  def gcd: N = it.reduce(_ `gcd` _)
+  def gcd: N = it.iterator.reduce(_ `gcd` _)
 
   /** @return the least common multiple of all elements in the iterable
     * @throws UnsupportedOperationException if the iterable is empty
     */
-  def lcm: N = it.reduce(_ `lcm` _)
+  def lcm: N = it.iterator.reduce(_ `lcm` _)
 
 object Frac:
   private def fromReduced[N: Integral](numerator: N, denominator: N) = new Frac(numerator, denominator)

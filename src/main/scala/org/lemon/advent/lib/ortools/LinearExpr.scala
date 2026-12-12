@@ -33,9 +33,9 @@ extension [N: Numeric](n: N)
   def *[V <: Var](v: V): LinearExpr = LinearExpr(Map(v -> n.toDouble), 0)
   def *(e: LinearExpr): LinearExpr = e * n.toDouble
 
-extension (vars: Iterable[Var])
-  def sumExpr: LinearExpr = vars.foldLeft(LinearExpr.Zero)((acc, v) => acc + LinearExpr(v))
+extension (vars: IterableOnce[Var])
+  def sumExpr: LinearExpr = vars.iterator.foldLeft(LinearExpr.Zero)((acc, v) => acc + LinearExpr(v))
 
-extension (exprs: Iterable[LinearExpr])
+extension (exprs: IterableOnce[LinearExpr])
   @scala.annotation.targetName("sumLinearExpr")
-  def sumExpr: LinearExpr = exprs.foldLeft(LinearExpr.Zero)(_ + _)
+  def sumExpr: LinearExpr = exprs.iterator.foldLeft(LinearExpr.Zero)(_ + _)

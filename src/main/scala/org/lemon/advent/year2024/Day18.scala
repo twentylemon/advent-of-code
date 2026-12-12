@@ -27,7 +27,7 @@ private object Day18:
     val area = if example then Area(7, 7) else Area(71, 71)
     val bytes = parse(input)
     val open = area.toSet -- bytes
-    val cells = open.foldLeft(DisjointSet(area.toSeq))(join(open))
+    val cells = open.foldLeft(DisjointSet(area))(join(open))
 
     @tailrec
     def loop(cells: DisjointSet[Coord], open: Set[Coord], fallen: Seq[Coord]): Coord =

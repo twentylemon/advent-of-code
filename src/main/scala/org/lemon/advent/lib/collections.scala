@@ -85,7 +85,7 @@ extension [A](it: Iterator[A])
           window
     windows.getOrElse(Iterator.empty)
 
-extension [A](it: Iterable[A])
+extension [A](it: IterableOnce[A])
   /** Returns an iterator view of the Cartesian product of this iterable and another.
     * Also known as the cross product.
     *
@@ -102,7 +102,7 @@ extension [A](it: Iterable[A])
     */
   def pairs: Iterator[(A, A)] =
     for
-      case a :: rest <- it.toList.tails
+      case a :: rest <- it.iterator.toList.tails
       b <- rest.iterator
     yield (a, b)
 
@@ -113,11 +113,12 @@ extension [A](it: Iterable[A])
     */
   def triples: Iterator[(A, A, A)] =
     for
-      case a :: rest <- it.toList.tails
+      case a :: rest <- it.iterator.toList.tails
       case b :: rest2 <- rest.tails
       c <- rest2.iterator
     yield (a, b, c)
 
+extension [A](it: Iterable[A])
   /** Returns `sliding(2)` as tuples instead of collections.
     * Collections with fewer than 2 elements yield an empty result.
     *
