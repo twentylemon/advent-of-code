@@ -11,6 +11,9 @@ enum MinQueue[P, A](using ord: Ordering[P]):
   case Empty[P: Ordering, A]() extends MinQueue[P, A]
   case NonEmpty[P: Ordering, A](priority: P, bucket: List[A], rest: TreeMap[P, List[A]]) extends MinQueue[P, A]
 
+  /** Adds an element with the given priority.
+    * @return a queue with the element added
+    */
   def enqueue(priority: P, a: A): MinQueue[P, A] = this match
     case Empty() => NonEmpty(priority, List(a), TreeMap.empty)
     case NonEmpty(smallest, bucket, rest) =>
