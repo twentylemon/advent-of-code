@@ -438,6 +438,12 @@ class PointTest extends UnitTest:
     })
   }
 
+  test("isDefinedAt is true exactly when the lines have a char at coord") {
+    check(forAll(Gen.listOf(Gen.alphaStr), Gen.choose(-1, 10), Gen.choose(-1, 10)) { (lines, x, y) =>
+      lines.isDefinedAt(Coord(x, y)) == Try(lines(Coord(x, y))).isSuccess
+    })
+  }
+
   val gridAndCoord =
     for
       grid <- Gen.nonEmptyListOf(Gen.nonEmptyListOf(Arbitrary.arbitrary[Int]))

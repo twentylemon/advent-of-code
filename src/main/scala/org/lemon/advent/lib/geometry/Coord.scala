@@ -39,3 +39,6 @@ extension [T](seq: Seq[Seq[T]])
 extension (seq: Seq[String])
   @targetName("applyCoord")
   def apply(coord: Coord): Char = seq(coord.row)(coord.col)
+
+  @targetName("isDefinedAtCoord")
+  def isDefinedAt(coord: Coord): Boolean = seq.isDefinedAt(coord.row) && seq(coord.row).isDefinedAt(coord.col)
