@@ -18,8 +18,7 @@ private object Day20:
       .flatMap(start =>
         start.within(maxCheatDistance, _ `manhattan` _)
           .filter(start.manhattan(_) >= 2)
-          .filter(distances.contains)
-          .map(to => distances(start) - distances(to) - start.manhattan(to))
+          .flatMap(to => distances.get(to).map(distances(start) - _ - start.manhattan(to)))
       )
 
   def part1(input: String, minSaving: Int = 100) =

@@ -5,9 +5,9 @@ import org.lemon.advent.lib.*
 private object Day05:
 
   private def parseStacks(lines: Seq[String]): Seq[Seq[Char]] = lines
-    .map(_.toArray.toSeq)
+    .map(_.toSeq)
     .transpose
-    .collect(_.filter(_.isLetter))
+    .map(_.filter(_.isLetter))
     .filterNot(_.isEmpty)
 
   private def applyMove(reverse: Boolean)(stacks: Seq[Seq[Char]], line: String) = line match

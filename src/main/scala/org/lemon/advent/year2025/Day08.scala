@@ -26,8 +26,8 @@ private object Day08:
     val all = coords.toSet
     val initialDist = all.map(_ -> Long.MaxValue).toMap.updated(coords.head, 0L)
 
-    val (_, _, parent) = coords.foldLeft((Set.empty[Coord], initialDist, Map.empty[Coord, Coord])) {
-      case ((mst, minDist, parent), _) =>
+    val (_, _, parent) =
+      Iterator.iterate((Set.empty[Coord], initialDist, Map.empty[Coord, Coord]))((mst, minDist, parent) =>
         val remaining = all -- mst
         val u = remaining.minBy(minDist)
         val neighbours = remaining - u
@@ -40,11 +40,11 @@ private object Day08:
         }
 
         (mst + u, newDist, newParent)
-    }
+      ).nth(coords.size)
     coords.tail.map(v => (parent(v), v))
 
   def part2(input: String) =
     val coords = parse(input)
     val mst = minimumSpanningTree(coords)
-    val lastEdge = mst.sortBy(_.euclidean(_)).last
+    val lastEdge = mst.maxBy(_.euclidean(_))
     lastEdge._1.x * lastEdge._2.x

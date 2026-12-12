@@ -12,11 +12,10 @@ private object Day06:
   @tailrec
   def walk(grid: Map[Coord, Char], cameFrom: Coord, dir: Direction, visited: Set[Coord] = Set()): Set[Coord] =
     val goingTo = cameFrom + dir
-    if !grid.contains(goingTo) then visited + cameFrom
-    else
-      grid(goingTo) match
-        case '#' => walk(grid, cameFrom, dir.turnRight, visited)
-        case _ => walk(grid, goingTo, dir, visited + cameFrom)
+    grid.get(goingTo) match
+      case None => visited + cameFrom
+      case Some('#') => walk(grid, cameFrom, dir.turnRight, visited)
+      case Some(_) => walk(grid, goingTo, dir, visited + cameFrom)
 
   def part1(input: String) =
     val grid = parse(input)
@@ -31,9 +30,9 @@ private object Day06:
         if ch != '#'
         dir <- Direction.values
       yield
-        val end = start.walk(dir).find(coord => !grid.contains(coord) || grid(coord) == '#').get
+        val end = start.walk(dir).find(grid.get(_).forall(_ == '#')).get
         start -> (dir -> (if !grid.contains(end) then end else end - dir))
-    paths.toSeq.groupBy(_._1).view.mapValues(_.map(_._2).toMap).toMap
+    paths.toSeq.groupMap(_._1)(_._2).transform((_, ends) => ends.toMap)
 
   @tailrec
   def isLoop(paths: Paths, wall: Coord)(at: Coord, dir: Direction, seen: Set[(Coord, Direction)] = Set()): Boolean =
