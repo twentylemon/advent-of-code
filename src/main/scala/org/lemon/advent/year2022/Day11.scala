@@ -44,13 +44,10 @@ private object Day11:
       .map(relax)
       .groupBy(monkey.target)
       .map((i, queue) => i -> monkeys(i).copy(items = monkeys(i).items ++ queue))
-    (monkeys ++ toQueue).updated(
-      id,
-      monkey.copy(
-        items = Seq(),
-        totalInspected = monkey.totalInspected + monkey.items.size
-      )
-    )
+    monkeys ++ toQueue + (id -> monkey.copy(
+      items = Seq(),
+      totalInspected = monkey.totalInspected + monkey.items.size
+    ))
 
   def round(relax: BigInt => BigInt)(monkeys: Map[Int, Monkey]): Map[Int, Monkey] =
     monkeys.keysIterator.toSeq.sorted.foldLeft(monkeys)((m, id) => turn(relax)(id)(m))
