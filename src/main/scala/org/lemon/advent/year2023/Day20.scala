@@ -29,7 +29,7 @@ private object Day20:
 
     override def receive(signal: Boolean, from: Circuit) =
       state(from.name) = signal
-      Some(!state.values.forall(identity))
+      Some(state.values.exists(!_))
 
   case class Output(name: String) extends Circuit:
     def downstream: Seq[String] = Seq.empty
@@ -49,9 +49,9 @@ private object Day20:
       .toMap + ("button" -> Broadcast(name = "button", downstream = Seq("broadcaster")))
 
     val expected = input.linesIterator.flatMap(_.split(" -> ").last.csv).distinct.filterNot(circuits.contains)
-    circuits ++ expected.map(Output(_)).map(output => output.name -> output).toMap
+    circuits ++ expected.map(name => name -> Output(name))
 
-  def pressTheButton(context: CircuitContext, sniff: (Boolean, Circuit) => Any = (_, _) => ()): (Long, Long) =
+  def pressTheButton(context: CircuitContext, sniff: (Boolean, Circuit) => Unit = (_, _) => ()): (Long, Long) =
     var (low, high) = (0L, 0L)
     val queue = mutable.Queue((false, context.circuits("button"), context.circuits("broadcaster")))
 
@@ -59,13 +59,12 @@ private object Day20:
       val (signal, from, to) = queue.dequeue()
       sniff(signal, from)
       if signal then high = high + 1 else low = low + 1
-      val next = to.receive(signal, from).map(s => to.downstream.map(name => (s, to, context.circuits(name))))
-      queue ++= next.getOrElse(Seq.empty)
+      queue ++= to.receive(signal, from).toSeq.flatMap(s => to.downstream.map(name => (s, to, context.circuits(name))))
     (low, high)
 
   def part1(input: String) =
     val context = CircuitContext(parse(input))
-    val presses = for _ <- (0 until 1000).iterator yield pressTheButton(context)
+    val presses = Iterator.fill(1000)(pressTheButton(context))
     val score = presses.reduce { case ((l1, h1), (l2, h2)) => (l1 + l2, h1 + h2) }
     score._1 * score._2
 
@@ -82,7 +81,7 @@ private object Day20:
           context,
           (signal, circuit) =>
             if signal && chain.contains(circuit.name) then
-              counts.updateWith(circuit.name)(_.orElse(Some(press)))
+              counts.getOrElseUpdate(circuit.name, press)
         )
         counts.size == chain.size
       }
