@@ -2,7 +2,8 @@ package org.lemon.advent.year2023
 
 import org.lemon.advent.lib.geometry.*
 
-import scala.collection.mutable
+import scala.annotation.tailrec
+import scala.collection.immutable.Queue
 
 private object Day22:
 
@@ -45,15 +46,13 @@ private object Day22:
       supports: Map[Brick, Seq[Brick]],
       supported: Map[Brick, Seq[Brick]]
   ) =
-    val falling = mutable.Set.empty[Brick]
-    val queue = mutable.Queue(brick)
-
-    while queue.nonEmpty do
-      val next = queue.dequeue()
-      falling += next
-      queue ++= supports(next).filter(supported(_).forall(falling))
-
-    falling.size - 1
+    @tailrec
+    def loop(queue: Queue[Brick], falling: Set[Brick]): Int = queue.dequeueOption match
+      case None => falling.size - 1
+      case Some((next, rest)) =>
+        val nowFalling = falling + next
+        loop(rest.enqueueAll(supports(next).filter(supported(_).forall(nowFalling))), nowFalling)
+    loop(Queue(brick), Set.empty)
 
   def part2(input: String) =
     val bricks = parse(input).sortBy(_.front)
