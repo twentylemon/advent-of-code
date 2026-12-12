@@ -1,6 +1,6 @@
 package org.lemon.advent.lib
 
-import scala.collection.{AbstractIterator, LazyZip2, LazyZip3, LazyZip4, SeqOps}
+import scala.collection.{AbstractIterator, SeqOps}
 import scala.util.NotGiven
 
 extension [A](it: Iterator[A])
@@ -27,63 +27,6 @@ extension [A](it: Iterator[A])
     * @return the last element
     */
   def last: A = it.reduceLeft((_, b) => b)
-
-  /** Returns `sliding(2)` as tuples instead of collections.
-    * Iterators with fewer than 2 elements yield an empty result.
-    *
-    * @return sliding window of pairs in the iterator
-    */
-  def sliding2: Iterator[(A, A)] =
-    val windows =
-      for a <- it.nextOption()
-      yield new AbstractIterator[(A, A)]:
-        private var first = a
-        def hasNext: Boolean = it.hasNext
-        def next(): (A, A) =
-          val window = (first, it.next())
-          first = window._2
-          window
-    windows.getOrElse(Iterator.empty)
-
-  /** Returns `sliding(3)` as tuples instead of collections.
-    * Iterators with fewer than 3 elements yield an empty result.
-    *
-    * @return sliding window of triples in the iterator
-    */
-  def sliding3: Iterator[(A, A, A)] =
-    val windows =
-      for a <- it.nextOption(); b <- it.nextOption()
-      yield new AbstractIterator[(A, A, A)]:
-        private var first = a
-        private var second = b
-        def hasNext: Boolean = it.hasNext
-        def next(): (A, A, A) =
-          val window = (first, second, it.next())
-          first = second
-          second = window._3
-          window
-    windows.getOrElse(Iterator.empty)
-
-  /** Returns `sliding(4)` as tuples instead of collections.
-    * Iterators with fewer than 4 elements yield an empty result.
-    *
-    * @return sliding window of 4-tuples in the iterator
-    */
-  def sliding4: Iterator[(A, A, A, A)] =
-    val windows =
-      for a <- it.nextOption(); b <- it.nextOption(); c <- it.nextOption()
-      yield new AbstractIterator[(A, A, A, A)]:
-        private var first = a
-        private var second = b
-        private var third = c
-        def hasNext: Boolean = it.hasNext
-        def next(): (A, A, A, A) =
-          val window = (first, second, third, it.next())
-          first = second
-          second = third
-          third = window._4
-          window
-    windows.getOrElse(Iterator.empty)
 
 extension [A](it: IterableOnce[A])
   /** Returns an iterator view of the Cartesian product of this iterable and another.
@@ -118,28 +61,67 @@ extension [A](it: IterableOnce[A])
       c <- rest2.iterator
     yield (a, b, c)
 
-extension [A](it: Iterable[A])
   /** Returns `sliding(2)` as tuples instead of collections.
     * Collections with fewer than 2 elements yield an empty result.
     *
     * @return sliding window of pairs in the collection
     */
-  def sliding2: LazyZip2[A, A, it.type] = it lazyZip it.drop(1)
+  def sliding2: Iterator[(A, A)] =
+    val iter = it.iterator
+    val windows =
+      for a <- iter.nextOption()
+      yield new AbstractIterator[(A, A)]:
+        private var first = a
+        def hasNext: Boolean = iter.hasNext
+        def next(): (A, A) =
+          val window = (first, iter.next())
+          first = window._2
+          window
+    windows.getOrElse(Iterator.empty)
 
   /** Returns `sliding(3)` as tuples instead of collections.
     * Collections with fewer than 3 elements yield an empty result.
     *
     * @return sliding window of triples in the collection
     */
-  def sliding3: LazyZip3[A, A, A, it.type] = it lazyZip it.drop(1) lazyZip it.drop(2)
+  def sliding3: Iterator[(A, A, A)] =
+    val iter = it.iterator
+    val windows =
+      for a <- iter.nextOption(); b <- iter.nextOption()
+      yield new AbstractIterator[(A, A, A)]:
+        private var first = a
+        private var second = b
+        def hasNext: Boolean = iter.hasNext
+        def next(): (A, A, A) =
+          val window = (first, second, iter.next())
+          first = second
+          second = window._3
+          window
+    windows.getOrElse(Iterator.empty)
 
   /** Returns `sliding(4)` as tuples instead of collections.
     * Collections with fewer than 4 elements yield an empty result.
     *
     * @return sliding window of 4-tuples in the collection
     */
-  def sliding4: LazyZip4[A, A, A, A, it.type] = it lazyZip it.drop(1) lazyZip it.drop(2) lazyZip it.drop(3)
+  def sliding4: Iterator[(A, A, A, A)] =
+    val iter = it.iterator
+    val windows =
+      for a <- iter.nextOption(); b <- iter.nextOption(); c <- iter.nextOption()
+      yield new AbstractIterator[(A, A, A, A)]:
+        private var first = a
+        private var second = b
+        private var third = c
+        def hasNext: Boolean = iter.hasNext
+        def next(): (A, A, A, A) =
+          val window = (first, second, third, iter.next())
+          first = second
+          second = third
+          third = window._4
+          window
+    windows.getOrElse(Iterator.empty)
 
+extension [A](it: Iterable[A])
   /** Returns a map of element frequencies.
     *
     * @return a map from each element to its count

@@ -8,7 +8,7 @@ private object Day09:
     .map(_.wsv.map(_.toLong))
 
   def nextSequenceValue(seq: Seq[Long]) =
-    Iterator.iterate(seq)(_.sliding2.map((l, r) => r - l))
+    Iterator.iterate(seq)(_.sliding2.map((l, r) => r - l).toSeq)
       .takeWhile(_.size >= 2)
       .map(_.last)
       .sum

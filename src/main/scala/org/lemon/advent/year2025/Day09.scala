@@ -20,7 +20,7 @@ private object Day09:
 
   def part2(input: String) =
     val coords = parse(input)
-    val segments = (coords.last +: coords).sliding2.map(_ `bounding` _)
+    val segments = (coords.last +: coords).sliding2.map(_ `bounding` _).toSeq
     coords.pairs
       .map(_ `bounding` _)
       .filter(area =>
