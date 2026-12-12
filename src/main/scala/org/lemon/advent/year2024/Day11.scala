@@ -14,14 +14,14 @@ private object Day11:
       else Seq(n * 2024L)
 
   def process(stones: Map[Long, Long]) =
-    Iterator.iterate(stones)(_
-      .map((stone, count) => blink(stone).groupMapReduce(identity)(_ => count)(_ + _))
-      .reduce((a, b) => a ++ b.map((k, v) => k -> (v + a.getOrElse(k, 0L)))))
+    Iterator.iterate(stones)(
+      _.toSeq.flatMap((stone, count) => blink(stone).map(_ -> count)).groupMapReduce(_._1)(_._2)(_ + _)
+    )
 
   def part1(input: String) =
-    val stones = parse(input).frequencies.view.mapValues(_.toLong).toMap
+    val stones = parse(input).frequencies.transform((_, n) => n.toLong)
     process(stones).nth(25).values.sum
 
   def part2(input: String) =
-    val stones = parse(input).frequencies.view.mapValues(_.toLong).toMap
+    val stones = parse(input).frequencies.transform((_, n) => n.toLong)
     process(stones).nth(75).values.sum

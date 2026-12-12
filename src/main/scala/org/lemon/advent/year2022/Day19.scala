@@ -3,7 +3,6 @@ package org.lemon.advent.year2022
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.ortools.*
 
-import scala.collection.mutable
 import scala.util.Using
 
 private object Day19:
@@ -29,21 +28,13 @@ private object Day19:
     )
 
   def optimize(blueprint: Blueprint, time: Int) = Using.resource(MipModel(SolverType.SAT)) { model =>
-    val expr = mutable.Map.empty[String, LinearExpr].withDefaultValue(LinearExpr.Zero)
-
-    for t <- 0 until time do
+    val expr = (0 until time).foldLeft(Map.empty[String, LinearExpr].withDefaultValue(LinearExpr.Zero))((expr, t) =>
       // whether we build a robit at time t
       val oreBuild = model.boolVar(s"ore_$t")
       val clayBuild = model.boolVar(s"clay_$t")
       val obsidianBuild = model.boolVar(s"obsidian_$t")
       val geodeBuild = model.boolVar(s"geode_$t")
       model.subjectTo(oreBuild + clayBuild + obsidianBuild + geodeBuild <= 1)
-      expr ++= Map(
-        s"ore_$t" -> LinearExpr(oreBuild),
-        s"clay_$t" -> LinearExpr(clayBuild),
-        s"obsidian_$t" -> LinearExpr(obsidianBuild),
-        s"geode_$t" -> LinearExpr(geodeBuild)
-      )
 
       val oreCost = blueprint.ore.cost.ore * oreBuild
         + blueprint.clay.cost.ore * clayBuild
@@ -66,12 +57,17 @@ private object Day19:
       val clayBank = expr(s"clayBank_${t - 1}") + clayIncome - clayCost
       val obsidianBank = expr(s"obsidianBank_${t - 1}") + obsidianIncome - obsidianCost
       val geodeBank = expr(s"geodeBank_${t - 1}") + geodeIncome
-      expr ++= Map(
+      expr ++ Map(
+        s"ore_$t" -> LinearExpr(oreBuild),
+        s"clay_$t" -> LinearExpr(clayBuild),
+        s"obsidian_$t" -> LinearExpr(obsidianBuild),
+        s"geode_$t" -> LinearExpr(geodeBuild),
         s"oreBank_$t" -> oreBank,
         s"clayBank_$t" -> clayBank,
         s"obsidianBank_$t" -> obsidianBank,
-        s"geodeBank_$t" -> geodeBank
+        s"geodeBank_$t" -> geodeBank,
       )
+    )
 
     // we can only build one robot per turn, don't bother to have more income than that
     val maxOre =

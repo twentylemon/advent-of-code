@@ -16,8 +16,7 @@ private object Day18:
     case s"$_ $_ (#${len}3)" => Direction.Up.unitVector * java.lang.Integer.parseInt(len, 16)
   }.toSeq
 
-  def trace(edges: Seq[Coord]) = edges
-    .foldLeft(List(origin))((list, edge) => list.head + edge :: list)
+  def trace(edges: Seq[Coord]) = edges.scanLeft(origin)(_ + _)
 
   def solve(prs: String => Seq[Coord])(input: String) =
     val edges = prs(input)
