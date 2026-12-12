@@ -15,12 +15,12 @@ import scala.math.Ordering.Implicits.*
   * @return the set of reachable nodes from `start`
   * @tparam N the node type
   */
-def fill[N](adjacency: N => Iterable[N] | Iterator[N], start: N): Set[N] =
+def fill[N](adjacency: N => IterableOnce[N], start: N): Set[N] =
   @tailrec
   def loop(stack: List[N], nodes: Set[N]): Set[N] = stack match
     case Nil => nodes
     case node :: rest =>
-      val (nextStack, nextNodes) = adjacency(node).foldLeft((rest, nodes)) { case ((stack, nodes), neigh) =>
+      val (nextStack, nextNodes) = adjacency(node).iterator.foldLeft((rest, nodes)) { case ((stack, nodes), neigh) =>
         if nodes(neigh) then (stack, nodes) else (neigh :: stack, nodes + neigh)
       }
       loop(nextStack, nextNodes)
@@ -38,7 +38,7 @@ def fill[N](adjacency: N => Iterable[N] | Iterator[N], start: N): Set[N] =
   * @tparam D the distance type
   */
 private def distanceFrom[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
+    adjacency: N => IterableOnce[(N, D)],
     start: N,
     maxDistance: Option[D],
 ): Map[N, D] =
@@ -47,7 +47,7 @@ private def distanceFrom[N, D: Numeric](
     case None => distances
     case Some((node, rest)) =>
       val dist = distances(node)
-      val (nextQueue, nextDistances) = adjacency(node).foldLeft((rest, distances)) {
+      val (nextQueue, nextDistances) = adjacency(node).iterator.foldLeft((rest, distances)) {
         case ((queue, distances), (neigh, d)) =>
           if maxDistance.forall(dist + d <= _) && distances.get(neigh).forall(_ > dist + d) then
             (queue.enqueue(neigh), distances.updated(neigh, dist + d))
@@ -67,11 +67,8 @@ private def distanceFrom[N, D: Numeric](
   * @tparam N the node type
   * @tparam D the distance type
   */
-def distanceFrom[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
-    start: N,
-    maxDistance: D,
-): Map[N, D] = distanceFrom(adjacency, start, Some(maxDistance))
+def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, maxDistance: D): Map[N, D] =
+  distanceFrom(adjacency, start, Some(maxDistance))
 
 /** Performs a breadth first fill of the graph from the starting node, returning
   * the distance to all reachable nodes.
@@ -82,7 +79,7 @@ def distanceFrom[N, D: Numeric](
   * @tparam N the node type
   * @tparam D the distance type
   */
-def distanceFrom[N, D: Numeric](adjacency: N => Iterable[(N, D)] | Iterator[(N, D)], start: N): Map[N, D] =
+def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N): Map[N, D] =
   distanceFrom(adjacency, start, None)
 
 /** Performs a breadth first fill of the graph from the starting node, returning
@@ -93,7 +90,7 @@ def distanceFrom[N, D: Numeric](adjacency: N => Iterable[(N, D)] | Iterator[(N, 
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
   */
-def distanceFrom[N](adjacency: N => Iterable[N] | Iterator[N], start: N): Map[N, Int] =
+def distanceFrom[N](adjacency: N => IterableOnce[N], start: N): Map[N, Int] =
   distanceFrom(unitAdjacency(adjacency), start)
 
 /** Performs a breadth first fill of the graph from the starting node up to a maximum distance,
@@ -106,7 +103,7 @@ def distanceFrom[N](adjacency: N => Iterable[N] | Iterator[N], start: N): Map[N,
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
   */
-def distanceFrom[N](adjacency: N => Iterable[N] | Iterator[N], start: N, maxDistance: Int): Map[N, Int] =
+def distanceFrom[N](adjacency: N => IterableOnce[N], start: N, maxDistance: Int): Map[N, Int] =
   distanceFrom(unitAdjacency(adjacency), start, maxDistance)
 
 /** Performs a breadth first fill of the graph from the starting node to the ending nodes, returning
@@ -121,16 +118,12 @@ def distanceFrom[N](adjacency: N => Iterable[N] | Iterator[N], start: N, maxDist
   * @tparam N the node type
   * @tparam D the distance type
   */
-def allPaths[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
-    start: N,
-    ends: N => Boolean,
-): Set[Path[N, D]] =
+def allPaths[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends: N => Boolean): Set[Path[N, D]] =
   @tailrec
   def loop(queue: Queue[Path[N, D]], paths: Set[Path[N, D]]): Set[Path[N, D]] = queue.dequeueOption match
     case None => paths
     case Some((path @ Path(nodes, distance), rest)) =>
-      val next = adjacency(path.at).map((neigh, dist) => Path(nodes :+ neigh, distance + dist))
+      val next = adjacency(path.at).iterator.map((neigh, dist) => Path(nodes :+ neigh, distance + dist))
       loop(rest ++ next, if ends(path.at) then paths + path else paths)
 
   loop(Queue(Path(path = Vector(start), distance = Numeric[D].zero)), Set.empty)
@@ -146,7 +139,7 @@ def allPaths[N, D: Numeric](
   * @return the set of all paths from `start` to any of `ends`
   * @tparam N the node type
   */
-def allPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, ends: N => Boolean): Set[Path[N, Int]] =
+def allPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Set[Path[N, Int]] =
   allPaths(unitAdjacency(adjacency), start, ends)
 
 /** Counts the paths from the starting node to the ending nodes, the same as `allPaths(adjacency, start, ends).size`
@@ -160,7 +153,7 @@ def allPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, ends: N => 
   * @return the number of paths from `start` to any of `ends`
   * @tparam N the node type
   */
-def countPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, ends: N => Boolean): Long =
+def countPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Long =
   lazy val count: N => Long = memoize { node =>
     adjacency(node).iterator.map(count).sum + (if ends(node) then 1 else 0)
   }
@@ -177,5 +170,5 @@ def countPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, ends: N =
   * @return the number of paths from `start` to `end`
   * @tparam N the node type
   */
-def countPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, end: N): Long =
+def countPaths[N](adjacency: N => IterableOnce[N], start: N, end: N): Long =
   countPaths(adjacency, start, end == _)
