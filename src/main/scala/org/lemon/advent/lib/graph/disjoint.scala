@@ -9,7 +9,7 @@ object DisjointSet:
     * @param elements the elements of the set
     * @return a disjoint set of single element components
     */
-  def apply[A](elements: Iterable[A]): DisjointSet[A] =
+  def apply[A](elements: IterableOnce[A]): DisjointSet[A] =
     val parent = elements.iterator.map(a => a -> a).toMap
     new DisjointSet(parent, Map.empty, parent.size)
 

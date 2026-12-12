@@ -18,10 +18,7 @@ import scala.math.Ordering.Implicits.*
   * @tparam N the node type
   * @tparam D the distance type
   */
-def compress[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
-    keepNodes: Set[N],
-): WeightedGraph[N, D] =
+def compress[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], keepNodes: Set[N]): WeightedGraph[N, D] =
   // one dijkstra per important node, which records but does not walk through the other important nodes
   def edgesFrom(start: N): Map[N, D] =
     @tailrec
@@ -55,7 +52,7 @@ def compress[N, D: Numeric](
   * @return a weighted graph containing only the important nodes with edges weighted by shortest path distances
   * @tparam N the node type
   */
-def compress[N](adjacency: N => Iterable[N] | Iterator[N], keepNodes: Set[N]): WeightedGraph[N, Int] =
+def compress[N](adjacency: N => IterableOnce[N], keepNodes: Set[N]): WeightedGraph[N, Int] =
   compress(unitAdjacency(adjacency), keepNodes)
 
 /** Finds junction nodes in the graph - nodes with more than two connections.

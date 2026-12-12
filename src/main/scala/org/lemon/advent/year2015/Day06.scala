@@ -23,7 +23,7 @@ private object Day06:
     val xs = areas.flatMap(area => Seq(area.left, area.right + 1)).distinct.sorted
     val ys = areas.flatMap(area => Seq(area.top, area.bottom + 1)).distinct.sorted
     xs.sliding2
-      .cartesianProduct(ys.sliding2)
+      .cartesianProduct(ys.sliding2.toSeq)
       .map { case ((x1, x2), (y1, y2)) => Area(x1 until x2, y1 until y2) }
       .filter(_.nonEmpty)
       .toIndexedSeq

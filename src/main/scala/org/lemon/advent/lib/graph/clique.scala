@@ -11,7 +11,7 @@ import scala.collection.immutable.BitSet
   * @param adjacency edges between nodes
   * @return set of all maximal cliques
   */
-def cliques[N](nodes: Set[N], adjacency: N => Iterable[N]): Set[Set[N]] =
+def cliques[N](nodes: Set[N], adjacency: N => IterableOnce[N]): Set[Set[N]] =
   val index = nodes.toIndexedSeq
   val id = index.zipWithIndex.toMap
   val neighbours =

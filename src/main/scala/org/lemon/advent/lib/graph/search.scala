@@ -19,7 +19,7 @@ import scala.math.Ordering.Implicits.*
   * @tparam D the distance type
   */
 def pathFind[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
+    adjacency: N => IterableOnce[(N, D)],
     heuristic: N => D,
     starts: Iterable[N],
     ends: N => Boolean,
@@ -63,7 +63,7 @@ def pathFind[N, D: Numeric](
   * @tparam D the distance type
   */
 def pathFind[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
+    adjacency: N => IterableOnce[(N, D)],
     heuristic: N => D,
     start: N,
     ends: N => Boolean,
@@ -82,7 +82,7 @@ def pathFind[N, D: Numeric](
   * @tparam D the distance type
   */
 def pathFind[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
+    adjacency: N => IterableOnce[(N, D)],
     heuristic: N => D,
     start: N,
     end: N,
@@ -100,7 +100,7 @@ def pathFind[N, D: Numeric](
   * @tparam N the node type
   */
 def pathFind[N](
-    adjacency: N => Iterable[N] | Iterator[N],
+    adjacency: N => IterableOnce[N],
     heuristic: N => Int,
     start: N,
     ends: N => Boolean,
@@ -117,12 +117,7 @@ def pathFind[N](
   * @return the shortest path between `start` and `end`, or empty if no path exists
   * @tparam N the node type
   */
-def pathFind[N](
-    adjacency: N => Iterable[N] | Iterator[N],
-    heuristic: N => Int,
-    start: N,
-    end: N,
-): Option[Path[N, Int]] =
+def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, end: N): Option[Path[N, Int]] =
   pathFind(adjacency, heuristic, start, end == _)
 
 /** Performs a dijkstra's search of the graph from `start`, returning
@@ -135,11 +130,7 @@ def pathFind[N](
   * @tparam N the node type
   * @tparam D the distance type
   */
-def pathFind[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
-    start: N,
-    ends: N => Boolean,
-): Option[Path[N, D]] =
+def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends: N => Boolean): Option[Path[N, D]] =
   pathFind(adjacency, _ => Numeric[D].zero, start, ends)
 
 /** Performs a dijkstra's search of the graph from `start` to `end`, returning
@@ -152,7 +143,7 @@ def pathFind[N, D: Numeric](
   * @tparam N the node type
   * @tparam D the distance type
   */
-def pathFind[N, D: Numeric](adjacency: N => Iterable[(N, D)] | Iterator[(N, D)], start: N, end: N): Option[Path[N, D]] =
+def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, end: N): Option[Path[N, D]] =
   pathFind(adjacency, start, end == _)
 
 /** Performs a breadth first search of the graph from `start`, returning
@@ -164,7 +155,7 @@ def pathFind[N, D: Numeric](adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
   * @return the shortest path from `start` to the closest end, or empty if no end is reachable
   * @tparam N the node type
   */
-def pathFind[N](adjacency: N => Iterable[N] | Iterator[N], start: N, ends: N => Boolean): Option[Path[N, Int]] =
+def pathFind[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Option[Path[N, Int]] =
   @tailrec
   def unwind(parents: Map[N, N], node: N, path: List[N]): Vector[N] =
     val parent = parents(node)
@@ -195,7 +186,7 @@ def pathFind[N](adjacency: N => Iterable[N] | Iterator[N], start: N, ends: N => 
   * @return the shortest path between `start` and `end`, or empty if no path exists
   * @tparam N the node type
   */
-def pathFind[N](adjacency: N => Iterable[N] | Iterator[N], start: N, end: N): Option[Path[N, Int]] =
+def pathFind[N](adjacency: N => IterableOnce[N], start: N, end: N): Option[Path[N, Int]] =
   pathFind(adjacency, start, end == _)
 
 /** Finds all shortest paths in the graph from `start` to the closest ends. Edge weights must be positive.
@@ -208,7 +199,7 @@ def pathFind[N](adjacency: N => Iterable[N] | Iterator[N], start: N, end: N): Op
   * @tparam D the distance type
   */
 def allShortestPaths[N, D: Numeric](
-    adjacency: N => Iterable[(N, D)] | Iterator[(N, D)],
+    adjacency: N => IterableOnce[(N, D)],
     start: N,
     ends: N => Boolean,
 ): Set[Path[N, D]] =
@@ -258,7 +249,7 @@ def allShortestPaths[N, D: Numeric](
   * @return every shortest path from `start` to an end at the shortest distance
   * @tparam N the node type
   */
-def allShortestPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, ends: N => Boolean): Set[Path[N, Int]] =
+def allShortestPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Set[Path[N, Int]] =
   allShortestPaths(unitAdjacency(adjacency), start, ends)
 
 /** Finds all shortest paths in the graph from `start` to `end`.
@@ -270,5 +261,5 @@ def allShortestPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, end
   * @return every shortest path from `start` to `end`
   * @tparam N the node type
   */
-def allShortestPaths[N](adjacency: N => Iterable[N] | Iterator[N], start: N, end: N): Set[Path[N, Int]] =
+def allShortestPaths[N](adjacency: N => IterableOnce[N], start: N, end: N): Set[Path[N, Int]] =
   allShortestPaths(adjacency, start, end == _)
