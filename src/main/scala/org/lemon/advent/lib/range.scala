@@ -9,7 +9,7 @@ import scala.annotation.targetName
 extension (range: Range)
   def toNumericRange[N: Integral]: NumericRange[N] =
     if range.isInclusive then NumericRange.inclusive(fromInt(range.start), fromInt(range.end), fromInt(range.step))
-    else NumericRange.Exclusive(fromInt(range.start), fromInt(range.end), fromInt(range.step))
+    else NumericRange(fromInt(range.start), fromInt(range.end), fromInt(range.step))
 
   def toInterval: Interval[Int] = Interval(range)
 
@@ -67,9 +67,9 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
     result
 
   override def head: N = if isEmpty then throw new NoSuchElementException("head of empty interval") else start
-  override def headOption: Option[N] = if isEmpty then None else Some(start)
+  override def headOption: Option[N] = Option.unless(isEmpty)(start)
   override def last: N = if isEmpty then throw new NoSuchElementException("last of empty interval") else end
-  override def lastOption: Option[N] = if isEmpty then None else Some(end)
+  override def lastOption: Option[N] = Option.unless(isEmpty)(end)
 
   def min: N = if isEmpty then throw new UnsupportedOperationException("min of empty interval") else start
   def minOption: Option[N] = headOption
@@ -195,27 +195,38 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
 object Diet:
   def empty[N: Integral]: Diet[N] = Diet(TreeMap.empty[N, N])
 
+  // whether an interval starting at `s` overlaps or abuts one ending at `e`, without overflowing `e + 1`
+  private def reaches[N: Integral](s: N, e: N): Boolean = s <= e || s - `1` == e
+
+  private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
+    val merged = intervals
+      .filter(_.nonEmpty)
+      .toSeq
+      .sortBy(_.start)
+      .foldLeft(List.empty[(N, N)]) {
+        case ((s, e) :: rest, interval) if reaches(interval.start, e) => (s, e max interval.end) :: rest
+        case (acc, interval) => (interval.start, interval.end) :: acc
+      }
+    Diet((TreeMap.newBuilder[N, N] ++= merged).result())
+
   def apply[N: Integral](values: N*): Diet[N] = apply(values)
-  def apply[N: Integral](values: Iterable[N]): Diet[N] =
-    values.iterator.foldLeft(empty[N])(_ + _)
+  def apply[N: Integral](values: Iterable[N]): Diet[N] = build(values.iterator.map(v => Interval(v, v)))
 
   def apply(range: Range): Diet[Int] = empty[Int].add(range)
   def apply[N: Integral](range: NumericRange[N]): Diet[N] = empty[N].add(range)
   def apply[N: Integral](interval: Interval[N]): Diet[N] = empty[N].add(interval)
 
   @targetName("fromIntervals")
-  def apply[N: Integral](intervals: Iterable[Interval[N]]): Diet[N] =
-    intervals.iterator.foldLeft(empty[N])((diet, interval) => diet.add(interval._1, interval._2))
+  def apply[N: Integral](intervals: Iterable[Interval[N]]): Diet[N] = build(intervals.iterator)
 
   @targetName("fromIntervalPairs")
-  def apply[N: Integral](intervals: Iterable[(N, N)]): Diet[N] =
-    intervals.iterator.foldLeft(empty[N])((diet, interval) => diet.add(interval._1, interval._2))
+  def apply[N: Integral](intervals: Iterable[(N, N)]): Diet[N] = build(intervals.iterator.map(Interval(_, _)))
 
   @targetName("fromRanges")
-  def apply(ranges: Iterable[Range]): Diet[Int] = ranges.foldLeft(empty[Int])(_ + _)
+  def apply(ranges: Iterable[Range]): Diet[Int] = build(ranges.iterator.map(Interval[Int](_)))
 
   @targetName("fromNumericRanges")
-  def apply[N: Integral](ranges: Iterable[NumericRange[N]]): Diet[N] = ranges.foldLeft(empty[N])(_ + _)
+  def apply[N: Integral](ranges: Iterable[NumericRange[N]]): Diet[N] = build(ranges.iterator.map(Interval(_)))
 
 /** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
   *  as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
@@ -278,26 +289,23 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
   def add(start: N, end: N): Diet[N] =
     if start > end then this
     else
-      // whether an interval starting at `s` overlaps or touches one ending at `e`, without overflowing `e + 1`
-      def reaches(s: N, e: N) = s <= e || s - `1` == e
+      // merge with the interval before `start` when that interval reaches `start`
+      val (mergeStart, mergeEnd) = intervals.maxBefore(start) match
+        case Some((s, e)) if Diet.reaches(start, e) => (s, end max e)
+        case _ => (start, end)
 
-      // check if we can merge with an interval ending just before our start
-      val (mergeStart, mergeEnd, baseIntervals) = intervals.maxBefore(start) match
-        case Some((s, e)) if e >= start - `1` => (s, end max e, intervals.removed(s))
-        case _ => (start, end, intervals)
-
-      // find all intervals that our range covers or touches
-      val iter = baseIntervals.iteratorFrom(mergeStart)
-      iter.nextOption() match
-        case None => Diet(baseIntervals.updated(mergeStart, mergeEnd))
-        case Some((s, e)) if !reaches(s, mergeEnd) => Diet(baseIntervals.updated(mergeStart, mergeEnd))
-        case Some((s, e)) =>
-          // at least one overlap, collect the rest
-          val rest = iter.takeWhile((s2, _) => reaches(s2, mergeEnd max e)).toList
-          val absorbed = (s, e) :: rest
-          val finalEnd = absorbed.last._2 max mergeEnd
-          val finalIntervals = absorbed.foldLeft(baseIntervals)((m, kv) => m - kv._1)
-          Diet(finalIntervals.updated(mergeStart, finalEnd))
+      // find all intervals that `mergeStart..mergeEnd` overlaps or abuts
+      intervals.minAfter(start) match
+        case Some((s, e)) if Diet.reaches(s, mergeEnd) =>
+          if e >= mergeEnd then // single interval merge hot path
+            if s == mergeStart then this // `s..e` encloses `start..end`
+            else Diet(intervals.removed(s).updated(mergeStart, e))
+          else
+            // at least one overlap, collect the rest
+            val absorbed = intervals.iteratorFrom(start).takeWhile((s2, _) => Diet.reaches(s2, mergeEnd)).toList
+            val finalEnd = absorbed.last._2 max mergeEnd
+            Diet((intervals -- absorbed.iterator.map(_._1)).updated(mergeStart, finalEnd))
+        case _ => Diet(intervals.updated(mergeStart, mergeEnd))
 
   /** Adds a range to this diet. The range is converted to increasing, so `5 to 3 by -1` will still add `3 to 5`.
     *
@@ -371,7 +379,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
     */
   def union(rhs: Diet[N]): Diet[N] =
     val (big, small) = if intervals.size >= rhs.intervals.size then (this, rhs) else (rhs, this)
-    small.intervals.foldLeft(big)((diet, interval) => diet + (interval._1, interval._2))
+    small.intervals.foldLeft(big) { case (diet, (start, end)) => diet + (start, end) }
 
   def ++(rhs: Diet[N]): Diet[N] = union(rhs)
 
@@ -399,7 +407,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
     * @return a new diet containing values in this diet but not in other
     */
   def diff(rhs: Diet[N]): Diet[N] =
-    rhs.intervals.foldLeft(this)((diet, interval) => diet - (interval._1, interval._2))
+    rhs.intervals.foldLeft(this) { case (diet, (start, end)) => diet - (start, end) }
 
   def --(rhs: Diet[N]): Diet[N] = diff(rhs)
 
@@ -418,7 +426,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
     * @return an iterator over the gaps between this diet's intervals, in increasing order
     */
   def gaps: Iterator[Interval[N]] =
-    intervals.iterator.zip(intervals.iterator.drop(1)).map { case ((_, end), (nextStart, _)) =>
+    intervals.iterator.sliding2.map { case ((_, end), (nextStart, _)) =>
       Interval(end + `1`, nextStart - `1`)
     }
 

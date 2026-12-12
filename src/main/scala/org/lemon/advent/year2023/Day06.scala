@@ -24,7 +24,5 @@ private object Day06:
       .product
 
   def part2(input: String) =
-    val single = parse(input)
-      .map((t, d) => (t.toString, d.toString))
-      .reduce { case ((t1, d1), (t2, d2)) => (t1 + t2, d1 + d2) }
-    quadratic(single._1.toLong, single._2.toLong)
+    val (times, distances) = parse(input).unzip
+    quadratic(times.mkString.toLong, distances.mkString.toLong)

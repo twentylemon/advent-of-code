@@ -21,7 +21,7 @@ private object Day19:
 
   def part1(input: String) =
     val (towels, targets) = parse(input)
-    targets.map(countLayouts(towels, _)).count(_ > 0)
+    targets.count(countLayouts(towels, _) > 0)
 
   def part2(input: String) =
     val (towels, targets) = parse(input)
