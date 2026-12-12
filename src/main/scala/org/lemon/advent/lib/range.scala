@@ -355,7 +355,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
 
       Diet(finalIntervals)
 
-  /** Removes a range to this diet. The range is converted to increasing, so `5 to 3 by -1` will still remove `3 to 5`.
+  /** Removes a range from this diet. The range is converted to increasing, so `5 to 3 by -1` will still remove `3 to 5`.
     *
     * @param range the range to remove
     * @return a new diet with the range removed
@@ -384,7 +384,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
 
   /** Returns the intersection of this diet and another.
     *
-    * @param other the other diet
+    * @param rhs the other diet
     * @return a new diet containing only values present in both diets
     */
   def intersect(rhs: Diet[N]): Diet[N] =
@@ -400,10 +400,10 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
 
   def &(rhs: Diet[N]): Diet[N] = intersect(rhs)
 
-  /** Returns the difference of this diet and another (this - other).
+  /** Returns the difference of this diet and another (this - rhs).
     *
     * @param rhs the other diet
-    * @return a new diet containing values in this diet but not in other
+    * @return a new diet containing values in this diet but not in rhs
     */
   def diff(rhs: Diet[N]): Diet[N] =
     rhs.intervals.foldLeft(this) { case (diet, (start, end)) => diet - (start, end) }
@@ -414,7 +414,7 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
   def iterator: Iterator[Interval[N]] = intervals.iterator.map(_.toInterval)
 
   /** @return an iterator over all discrete values in this diet */
-  def valuesIterator: Iterator[N] = intervals.iterator.flatMap(Interval(_, _))
+  def valuesIterator: Iterator[N] = iterator.flatten
 
   /** Returns the missing values between consecutive intervals of this diet. Only gaps enclosed by
     * [min, max] are included: the values below `min` and above `max` are not gaps.
@@ -425,9 +425,6 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
     intervals.iterator.sliding2.map { case ((_, end), (nextStart, _)) =>
       Interval(end + `1`, nextStart - `1`)
     }
-
-  def toRanges: Seq[Range] = iterator.map(_.toRange).toSeq
-  def toNumericRanges: Seq[NumericRange[N]] = iterator.map(_.toNumericRange).toSeq
 
   def min: N = intervals.head._1
   def minOption: Option[N] = intervals.headOption.map(_._1)

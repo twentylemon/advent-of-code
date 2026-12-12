@@ -112,8 +112,6 @@ class DietTest extends UnitTest:
         Gen.const(MaxOption),
         Gen.const(IntervalsIterator),
         Gen.const(GapsMatchDiff),
-        Gen.const(ToRanges),
-        Gen.const(ToNumericRanges),
         Gen.const(Size),
       )
       val unitOnly = Seq(block.map(AddValue(_)), block.map(RemoveValue(_)), Gen.const(ValuesIterator))
@@ -169,8 +167,6 @@ class DietTest extends UnitTest:
             diet.gaps.toSeq == diet.minOption.toSeq.flatMap(min => (Diet(Interval(min, diet.max)) -- diet).iterator),
           _ => true,
         )
-    case object ToRanges extends Query(_.toRanges.map(r => (r.start, r.end)), runs)
-    case object ToNumericRanges extends Query(_.toNumericRanges.map(r => (r.start, r.end)), runs)
     case object ValuesIterator extends Query(_.valuesIterator.toSeq, _.toSeq.sorted)
     case object Size extends Query(_.size, _.size * blockSize)
 
