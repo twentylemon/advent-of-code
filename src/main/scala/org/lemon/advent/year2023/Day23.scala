@@ -37,13 +37,13 @@ private object Day23:
   def part1(input: String) =
     val grid = parse(input)
     val possibleSteps =
-      grid.map((coord, _) => (coord, neighbours(coord, grid).filter(c => grid.getOrElse(c, '#') != '#')))
-    scenicRoute(startOf(grid), endOf(grid), possibleSteps.view.mapValues(s => s.map((_, 1))).toMap)
+      grid.transform((coord, _) => neighbours(coord, grid).filter(c => grid.getOrElse(c, '#') != '#'))
+    scenicRoute(startOf(grid), endOf(grid), possibleSteps.transform((_, steps) => steps.map((_, 1))))
 
   def part2(input: String) =
     val grid = parse(input)
     val possibleSteps = grid
       .filter(_._2 != '#')
-      .map((coord, _) => (coord, coord.adjacent.filter(c => grid.getOrElse(c, '#') != '#')))
+      .transform((coord, _) => coord.adjacent.filter(c => grid.getOrElse(c, '#') != '#'))
     val nodes = junctions(possibleSteps) + startOf(grid) + endOf(grid)
     scenicRoute(startOf(grid), endOf(grid), compress(possibleSteps, nodes))
