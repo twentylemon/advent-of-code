@@ -12,11 +12,10 @@ private object Day11:
   def parseDarkEnergy(input: String) =
     def find(grid: Iterable[Iterable[Char]]) = grid
       .zipWithIndex
-      .filter(_._1.forall('.'.equals))
-      .map(_._2)
+      .collect { case (line, i) if line.forall(_ == '.') => i }
       .toSeq
     val lines = input.linesIterator.toSeq
-    DarkEnergy(xs = find(lines.transpose), ys = find(lines.map(_.toCharArray)))
+    DarkEnergy(xs = find(lines.transpose), ys = find(lines.map(_.toSeq)))
 
   def parse(input: String) = (parseGalaxies(input), parseDarkEnergy(input))
 

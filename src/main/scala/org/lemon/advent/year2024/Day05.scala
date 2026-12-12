@@ -2,8 +2,6 @@ package org.lemon.advent.year2024
 
 import org.lemon.advent.lib.*
 
-import scala.annotation.tailrec
-
 private object Day05:
 
   case class Rule(before: Int, after: Int)
@@ -14,15 +12,11 @@ private object Day05:
     val p = pages.linesIterator.map(_.csv.map(_.toInt)).toSeq
     (r, p)
 
-  @tailrec
-  def isOrdered(pages: Seq[Int], rules: Seq[Rule]): Boolean =
-    if rules.isEmpty then true
-    else
-      val rule = rules.head
-      val before = pages.indexOf(rule.before)
-      val after = pages.indexOf(rule.after)
-      if before < 0 || after < 0 || before < after then isOrdered(pages, rules.tail)
-      else false
+  def isOrdered(pages: Seq[Int], rules: Seq[Rule]): Boolean = rules.forall(rule =>
+    val before = pages.indexOf(rule.before)
+    val after = pages.indexOf(rule.after)
+    before < 0 || after < 0 || before < after
+  )
 
   def part1(input: String) =
     val (rules, pages) = parse(input)

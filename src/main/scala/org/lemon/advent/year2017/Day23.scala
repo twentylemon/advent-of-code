@@ -14,7 +14,7 @@ private object Day23:
       instructions: Seq[Instruction],
       registers: Map[String, Long],
       pointer: Int = 0,
-      executed: Map[Class[? <: Instruction], Int] = Map.empty.withDefaultValue(0),
+      executed: Map[Int, Int] = Map.empty.withDefaultValue(0),
   )
 
   def parse(input: String) = input.linesIterator.map {
@@ -36,7 +36,7 @@ private object Day23:
         case Mul(x, y) => step(x)(valueOf(x) * valueOf(y))
         case Jnz(x, offset) if valueOf(x) != 0 => state.copy(pointer = state.pointer + valueOf(offset).toInt)
         case _ => state.copy(pointer = state.pointer + 1)
-      next.copy(executed = next.executed.updated(instruction.getClass, next.executed(instruction.getClass) + 1))
+      next.copy(executed = next.executed.updated(state.pointer, next.executed(state.pointer) + 1))
     }
 
   def runUntilTerminated(state: State) =
@@ -50,7 +50,8 @@ private object Day23:
     State(instructions, Map("a" -> a).withDefaultValue(0L))
 
   def part1(input: String) =
-    runUntilTerminated(start(parse(input), 0)).executed(classOf[Mul])
+    val end = runUntilTerminated(start(parse(input), 0))
+    end.instructions.zipWithIndex.collect { case (_: Mul, i) => end.executed(i) }.sum
 
   def part2(input: String) =
     val instructions = parse(input)

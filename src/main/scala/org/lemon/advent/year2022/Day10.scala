@@ -24,8 +24,7 @@ private object Day10:
       .map(parse)
       .foldLeft(Seq.fill(2)(State(Map("x" -> 1))))((state, instruction) => state ++ execute(state.last, instruction))
       .zipWithIndex
-      .filter((_, cycle) => cycle % 40 == 20)
-      .map(signalStrength.tupled)
+      .collect { case (state, cycle) if cycle % 40 == 20 => signalStrength(state, cycle) }
       .sum
 
   def part2(input: String) =
@@ -33,11 +32,7 @@ private object Day10:
       .map(parse)
       .foldLeft(Seq.fill(1)(State(Map("x" -> 1))))((state, instruction) => state ++ execute(state.last, instruction))
       .zipWithIndex
-      .map((state, cycle) =>
-        cycle match
-          case x if (state.registers("x") - cycle % 40).abs < 2 => "#"
-          case _ => "."
-      )
+      .map((state, cycle) => if (state.registers("x") - cycle % 40).abs < 2 then "#" else ".")
       .dropRight(1)
       .grouped(40)
       .map(_.mkString)

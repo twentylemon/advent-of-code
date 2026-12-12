@@ -13,7 +13,7 @@ private object Day20:
     val diet = Diet(ineligible)
     diet.gaps.next().start
 
-  def part2(input: String, total: Long = math.pow(2, 32).toLong) =
+  def part2(input: String, total: Long = 1L << 32) =
     val ineligible = parse(input)
     val diet = Diet(ineligible)
     total - diet.size
