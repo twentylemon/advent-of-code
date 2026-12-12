@@ -210,23 +210,23 @@ object Diet:
     Diet((TreeMap.newBuilder[N, N] ++= merged).result())
 
   def apply[N: Integral](values: N*): Diet[N] = apply(values)
-  def apply[N: Integral](values: Iterable[N]): Diet[N] = build(values.iterator.map(v => Interval(v, v)))
+  def apply[N: Integral](values: IterableOnce[N]): Diet[N] = build(values.iterator.map(v => Interval(v, v)))
 
   def apply(range: Range): Diet[Int] = empty[Int].add(range)
   def apply[N: Integral](range: NumericRange[N]): Diet[N] = empty[N].add(range)
   def apply[N: Integral](interval: Interval[N]): Diet[N] = empty[N].add(interval)
 
   @targetName("fromIntervals")
-  def apply[N: Integral](intervals: Iterable[Interval[N]]): Diet[N] = build(intervals.iterator)
+  def apply[N: Integral](intervals: IterableOnce[Interval[N]]): Diet[N] = build(intervals.iterator)
 
   @targetName("fromIntervalPairs")
-  def apply[N: Integral](intervals: Iterable[(N, N)]): Diet[N] = build(intervals.iterator.map(Interval(_, _)))
+  def apply[N: Integral](intervals: IterableOnce[(N, N)]): Diet[N] = build(intervals.iterator.map(Interval(_, _)))
 
   @targetName("fromRanges")
-  def apply(ranges: Iterable[Range]): Diet[Int] = build(ranges.iterator.map(Interval[Int](_)))
+  def apply(ranges: IterableOnce[Range]): Diet[Int] = build(ranges.iterator.map(Interval[Int](_)))
 
   @targetName("fromNumericRanges")
-  def apply[N: Integral](ranges: Iterable[NumericRange[N]]): Diet[N] = build(ranges.iterator.map(Interval(_)))
+  def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): Diet[N] = build(ranges.iterator.map(Interval(_)))
 
 /** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
   *  as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
@@ -411,14 +411,14 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
 
   def --(rhs: Diet[N]): Diet[N] = diff(rhs)
 
+  /** @return an iterator over this diet's intervals, in increasing order.
+    */
+  def iterator: Iterator[Interval[N]] = intervals.iterator.map(_.toInterval)
+
   /** @return an iterator over all discrete values in this diet.
     */
-  def iterator: Iterator[N] =
+  def valuesIterator: Iterator[N] =
     intervals.iterator.flatMap((start, end) => Interval(start, end).iterator)
-
-  /** @return an iterator over all intervals in this diet as (start, end) pairs.
-    */
-  def intervalsIterator: Iterator[Interval[N]] = intervals.iterator.map(_.toInterval)
 
   /** Returns the missing values between consecutive intervals of this diet. Only gaps enclosed by
     * [min, max] are included: the values below `min` and above `max` are not gaps.
@@ -430,12 +430,8 @@ case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Bo
       Interval(end + `1`, nextStart - `1`)
     }
 
-  def toRanges: Seq[Range] = intervalsIterator.map(_.toRange).toSeq
-  def toNumericRanges: Seq[NumericRange[N]] = intervalsIterator.map(_.toNumericRange).toSeq
-  def toIntervals: Seq[Interval[N]] = intervalsIterator.toSeq
-
-  def toSeq: Seq[N] = iterator.toSeq
-  def toSet: Set[N] = iterator.toSet
+  def toRanges: Seq[Range] = iterator.map(_.toRange).toSeq
+  def toNumericRanges: Seq[NumericRange[N]] = iterator.map(_.toNumericRange).toSeq
 
   def min: N = intervals.head._1
   def minOption: Option[N] = intervals.headOption.map(_._1)
