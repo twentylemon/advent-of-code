@@ -2,11 +2,7 @@ package org.lemon.advent.year2022
 
 import org.lemon.advent.lib.geometry.*
 
-import scala.collection.mutable
-
 private object Day09:
-
-  type Rope = Seq[Coord]
 
   def drag(head: Coord, tail: Coord): Coord =
     if head.chessboard(tail) > 1 then
@@ -14,22 +10,11 @@ private object Day09:
       tail + (diff.x.sign, diff.y.sign)
     else tail
 
-  def update(rope: Rope, step: (Coord => Coord), n: Int, tailPos: mutable.Map[Coord, Int]): Rope =
-    val newRope = mutable.Seq(rope*)
-    for _ <- 1 to n do
-      newRope(0) = step(newRope(0))
-      for i <- 1 to rope.size - 1 do newRope(i) = drag(newRope(i - 1), newRope(i))
-      tailPos(newRope.last) += 1
-    newRope.toSeq
-
-  def move(move: String, rope: Rope, tailPos: mutable.Map[Coord, Int]) = move match
-    case s"$dir $n" => update(rope, _.move(Direction(dir)), n.toInt, tailPos)
-
-  def trackTail(input: String, numberOfKnots: Int) =
-    val tailPos = mutable.Map.empty[Coord, Int].withDefaultValue(0)
-    val rope = Seq.fill(numberOfKnots)(Coord.origin)
-    input.linesIterator.foldLeft(rope)((r, m) => move(m, r, tailPos))
-    tailPos
+  def trackTail(input: String, numberOfKnots: Int) = input.linesIterator
+    .flatMap { case s"$dir $n" => Iterator.fill(n.toInt)(Direction(dir)) }
+    .scanLeft(Seq.fill(numberOfKnots)(Coord.origin))((rope, dir) => rope.tail.scanLeft(rope.head.move(dir))(drag))
+    .map(_.last)
+    .toSet
 
   def part1(input: String) = trackTail(input, 2).size
 
