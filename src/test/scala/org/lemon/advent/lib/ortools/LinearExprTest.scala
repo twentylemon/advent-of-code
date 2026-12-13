@@ -77,7 +77,7 @@ class LinearExprTest extends UnitTest:
     yield a * x + b * y + c
 
   test("sumExpr of no variables is zero") {
-    Seq.empty[Var].sumExpr shouldBe LinearExpr.Zero
+    Seq.empty[Var].sumExpr shouldBe LinearExpr.zero
   }
 
   test("sumExpr of one variable is that variable") {
@@ -89,7 +89,7 @@ class LinearExprTest extends UnitTest:
   }
 
   test("sumExpr of no expressions is zero") {
-    Seq.empty[LinearExpr].sumExpr shouldBe LinearExpr.Zero
+    Seq.empty[LinearExpr].sumExpr shouldBe LinearExpr.zero
   }
 
   test("sumExpr of one expression is that expression") {
