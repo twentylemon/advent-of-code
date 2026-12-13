@@ -15,12 +15,11 @@ private object Day07:
 
   import Definition.*
 
-  def parse(input: String) = input.linesIterator.toSeq
-    .map {
-      case s"$name is at $x,$y" => name -> At(Coord(x.toInt, y.toInt))
-      case s"$name is $dx,$dy from $from" => name -> Offset(from, Coord(dx.toInt, dy.toInt))
-      case s"$name is between $lhs and $rhs" => name -> Between(lhs, rhs)
-    }
+  def parse(input: String) = input.linesIterator.map {
+    case s"$name is at $x,$y" => name -> At(Coord(x.toInt, y.toInt))
+    case s"$name is $dx,$dy from $from" => name -> Offset(from, Coord(dx.toInt, dy.toInt))
+    case s"$name is between $lhs and $rhs" => name -> Between(lhs, rhs)
+  }.toSeq
 
   def locate(definitions: Seq[(String, Definition)], target: String) =
     def solve(axis: Coord => Int) =
