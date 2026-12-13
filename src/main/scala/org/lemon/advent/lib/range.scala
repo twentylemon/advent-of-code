@@ -63,7 +63,7 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
 
   override def apply(idx: N): N =
     val result = start + idx
-    if !contains(result) then throw new IndexOutOfBoundsException(idx.toString)
+    if !contains(result) then throw IndexOutOfBoundsException(idx.toString)
     result
 
   override def head: N = if isEmpty then throw new NoSuchElementException("head of empty interval") else start
@@ -71,9 +71,9 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
   override def last: N = if isEmpty then throw new NoSuchElementException("last of empty interval") else end
   override def lastOption: Option[N] = Option.unless(isEmpty)(end)
 
-  def min: N = if isEmpty then throw new UnsupportedOperationException("min of empty interval") else start
+  def min: N = if isEmpty then throw UnsupportedOperationException("min of empty interval") else start
   def minOption: Option[N] = headOption
-  def max: N = if isEmpty then throw new UnsupportedOperationException("max of empty interval") else end
+  def max: N = if isEmpty then throw UnsupportedOperationException("max of empty interval") else end
   def maxOption: Option[N] = lastOption
 
   /** Returns the middle value of this interval. If the interval has an even length,
@@ -82,7 +82,7 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
     * @throws UnsupportedOperationException if this interval is empty
     */
   def midpoint: N =
-    if isEmpty then throw new UnsupportedOperationException("midpoint of empty interval")
+    if isEmpty then throw UnsupportedOperationException("midpoint of empty interval")
     else
       val two = fromInt[N](2)
       def floorHalf(n: N): N = (n - (n +% two)) / two
@@ -147,11 +147,11 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
   override def span(p: N => Boolean): (Interval[N], Interval[N]) = splitAt(segmentLength(p))
 
   override def tail: Interval[N] =
-    if isEmpty then throw new UnsupportedOperationException("tail of empty interval")
+    if isEmpty then throw UnsupportedOperationException("tail of empty interval")
     else drop(`1`)
 
   override def init: Interval[N] =
-    if isEmpty then throw new UnsupportedOperationException("init of empty interval")
+    if isEmpty then throw UnsupportedOperationException("init of empty interval")
     else dropRight(`1`)
 
   override def tails: Iterator[Interval[N]] = Interval(`0`, length).iterator.map(drop)
@@ -177,12 +177,12 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
 
   /** @return the value in this interval closest to `value` */
   def clamp(value: N): N =
-    if isEmpty then throw new UnsupportedOperationException("clamp of empty interval")
+    if isEmpty then throw UnsupportedOperationException("clamp of empty interval")
     else value max start min end
 
   /** @return where `value` lands when this interval repeats forever in both directions */
   def wrap(value: N): N =
-    if isEmpty then throw new UnsupportedOperationException("wrap of empty interval")
+    if isEmpty then throw UnsupportedOperationException("wrap of empty interval")
     else ((value - start) +% length) + start
 
   def toRange: Range = if isEmpty then 0 until 0 else start.toInt to end.toInt
