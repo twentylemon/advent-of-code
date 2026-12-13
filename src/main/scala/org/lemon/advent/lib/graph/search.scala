@@ -9,7 +9,7 @@ import scala.math.Ordering.Implicits.*
 
 /** Performs an A* search of the graph from any of the `starts`, returning
   * the shortest path from one of them to the closest end. When `heuristic` always returns zero,
-  * this is equivalent to dijkstra's search.
+  * this is equivalent to Dijkstra's search.
   *
   * @param adjacency function to return edges for a given node
   * @param heuristic function estimating the remaining cost from a node to the goal (must be admissible)
@@ -45,7 +45,7 @@ def pathFind[N, D: Numeric](
         }
         search(nextQueue, nextBest)
 
-  val zero = Numeric[D].zero
+  val zero = `0`
   val queue = starts.foldLeft(MinQueue.empty[D, (D, N)])((queue, start) =>
     queue.enqueue(heuristic(start), (zero, start))
   )
@@ -53,7 +53,7 @@ def pathFind[N, D: Numeric](
 
 /** Performs an A* search of the graph from `start`, returning
   * the shortest path to the closest end. When `heuristic` always returns zero,
-  * this is equivalent to dijkstra's search.
+  * this is equivalent to Dijkstra's search.
   *
   * @param adjacency function to return edges for a given node
   * @param heuristic function estimating the remaining cost from a node to the goal (must be admissible)
@@ -121,7 +121,7 @@ def pathFind[N](
 def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, end: N): Option[Path[N, Int]] =
   pathFind(adjacency, heuristic, start, end == _)
 
-/** Performs a dijkstra's search of the graph from `start`, returning
+/** Performs a Dijkstra's search of the graph from `start`, returning
   * the shortest path to the closest end.
   *
   * @param adjacency function to return edges for a given node
@@ -132,9 +132,9 @@ def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, 
   * @tparam D the distance type
   */
 def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends: N => Boolean): Option[Path[N, D]] =
-  pathFind(adjacency, _ => Numeric[D].zero, start, ends)
+  pathFind(adjacency, _ => `0`, start, ends)
 
-/** Performs a dijkstra's search of the graph from `start` to `end`, returning
+/** Performs a Dijkstra's search of the graph from `start` to `end`, returning
   * the shortest path between them.
   *
   * @param adjacency function to return edges for a given node
@@ -227,7 +227,7 @@ def allShortestPaths[N, D: Numeric](
           search(nextQueue, nextState)
       case _ => state
 
-  val zero = Numeric[D].zero
+  val zero = `0`
   val result = search(MinQueue(zero, start), Search(Map(start -> (zero, Set.empty)), None, Set.empty))
 
   @tailrec

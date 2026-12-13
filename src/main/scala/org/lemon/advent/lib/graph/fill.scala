@@ -20,8 +20,8 @@ def fill[N](adjacency: N => IterableOnce[N], start: N): Set[N] =
   def loop(stack: List[N], nodes: Set[N]): Set[N] = stack match
     case Nil => nodes
     case node :: rest =>
-      val (nextStack, nextNodes) = adjacency(node).iterator.foldLeft((rest, nodes)) { case ((stack, nodes), neigh) =>
-        if nodes(neigh) then (stack, nodes) else (neigh :: stack, nodes + neigh)
+      val (nextStack, nextNodes) = adjacency(node).iterator.foldLeft((rest, nodes)) {
+        case (acc @ (stack, nodes), next) => if nodes.contains(next) then acc else (next :: stack, nodes + next)
       }
       loop(nextStack, nextNodes)
 
@@ -48,14 +48,14 @@ private def distanceFrom[N, D: Numeric](
     case Some((node, rest)) =>
       val dist = distances(node)
       val (nextQueue, nextDistances) = adjacency(node).iterator.foldLeft((rest, distances)) {
-        case ((queue, distances), (neigh, d)) =>
-          if maxDistance.forall(dist + d <= _) && distances.get(neigh).forall(_ > dist + d) then
-            (queue.enqueue(neigh), distances.updated(neigh, dist + d))
-          else (queue, distances)
+        case (acc @ (queue, distances), (next, d)) =>
+          if maxDistance.forall(dist + d <= _) && distances.get(next).forall(_ > dist + d) then
+            (queue.enqueue(next), distances.updated(next, dist + d))
+          else acc
       }
       loop(nextQueue, nextDistances)
 
-  loop(Queue(start), Map(start -> Numeric[D].zero))
+  loop(Queue(start), Map(start -> `0`))
 
 /** Performs a breadth first fill of the graph from the starting node up to a maximum distance,
   * returning the distance to all reachable nodes within that limit.
@@ -85,7 +85,7 @@ def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N):
 /** Performs a breadth first fill of the graph from the starting node, returning
   * the distance to all reachable nodes. The distance between each node is assumed to be one.
   *
-  * @param adjacency function to return edges for a given node
+  * @param adjacency function to return edges for a given node, all with distance one
   * @param start the start node
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
@@ -97,7 +97,7 @@ def distanceFrom[N](adjacency: N => IterableOnce[N], start: N): Map[N, Int] =
   * returning the distance to all reachable nodes within that limit. The distance between
   * each node is assumed to be one.
   *
-  * @param adjacency function to return edges for a given node
+  * @param adjacency function to return edges for a given node, all with distance one
   * @param start the start node
   * @param maxDistance the maximum distance to explore
   * @return the map of reachable nodes to their distances from `start`
@@ -123,17 +123,17 @@ def allPaths[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends
   def loop(queue: Queue[Path[N, D]], paths: Set[Path[N, D]]): Set[Path[N, D]] = queue.dequeueOption match
     case None => paths
     case Some((path @ Path(nodes, distance), rest)) =>
-      val next = adjacency(path.at).iterator.map((neigh, dist) => Path(nodes :+ neigh, distance + dist))
+      val next = adjacency(path.at).iterator.map((next, dist) => Path(nodes :+ next, distance + dist))
       loop(rest ++ next, if ends(path.at) then paths + path else paths)
 
-  loop(Queue(Path(path = Vector(start), distance = Numeric[D].zero)), Set.empty)
+  loop(Queue(Path(path = Vector(start), distance = `0`)), Set.empty)
 
 /** Performs a breadth first fill of the graph from the starting node to the ending nodes, returning
   * all possible paths between them. The distance between each node is assumed to be one.
   *
   * Note that if `adjacency` can form loops, this function will not terminate.
   *
-  * @param adjacency function to return edges for a given node
+  * @param adjacency function to return edges for a given node, all with distance one
   * @param start the start node
   * @param ends function to check if a node is an ending node
   * @return the set of all paths from `start` to any of `ends`

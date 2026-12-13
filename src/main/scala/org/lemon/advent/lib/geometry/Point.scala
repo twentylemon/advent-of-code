@@ -6,15 +6,15 @@ import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 object Point:
-  given [T: Integral]: Conversion[(T, T), Point[T]] = (coord: (T, T)) => Point(x = coord._1, y = coord._2)
+  given [N: Integral]: Conversion[(N, N), Point[N]] = (coord: (N, N)) => Point(x = coord._1, y = coord._2)
 
-  given [T: Integral]: Ordering[Point[T]] = Ordering.by[Point[T], T](_.x).orElseBy(_.y)
+  given [N: Integral]: Ordering[Point[N]] = Ordering.by[Point[N], N](_.x).orElseBy(_.y)
 
-  def origin[T: Integral]: Point[T] = Point(`0`, `0`)
-  def unitUp[T: Integral]: Point[T] = origin[T].up
-  def unitDown[T: Integral]: Point[T] = origin[T].down
-  def unitLeft[T: Integral]: Point[T] = origin[T].left
-  def unitRight[T: Integral]: Point[T] = origin[T].right
+  def origin[N: Integral]: Point[N] = Point(`0`, `0`)
+  def unitUp[N: Integral]: Point[N] = origin[N].up
+  def unitDown[N: Integral]: Point[N] = origin[N].down
+  def unitLeft[N: Integral]: Point[N] = origin[N].left
+  def unitRight[N: Integral]: Point[N] = origin[N].right
 
 /** A 2d coordinate (or vector) with any integral values. More typical to use [[Coord]],
   * but sometimes you need a `Long`.

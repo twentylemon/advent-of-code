@@ -38,7 +38,7 @@ def compress[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], keepNodes: Set
           }
           search(nextQueue, nextBest, found)
 
-    val zero = Numeric[D].zero
+    val zero = `0`
     search(MinQueue(zero, start), Map(start -> zero), Map.empty)
 
   keepNodes.iterator.map(node => node -> edgesFrom(node)).toMap

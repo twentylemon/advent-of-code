@@ -17,7 +17,7 @@ object MipModel:
 
   private def createSolver(solverType: SolverType): MPSolver =
     MPSolver.createSolver(solverType.toString).tap(solver =>
-      require(solver != null, s"Could not create solver $solverType")
+      require(solver != null, s"could not create solver $solverType")
     )
 
 class MipModel(solverType: SolverType = SolverType.CBC) extends AutoCloseable:
@@ -69,7 +69,7 @@ class MipModel(solverType: SolverType = SolverType.CBC) extends AutoCloseable:
       objectiveValue = Some(solver.objective().value())
     status
 
-  def objective: Double = objectiveValue.getOrElse(throw IllegalStateException("No solution found"))
+  def objective: Double = objectiveValue.getOrElse(throw IllegalStateException("no solution found"))
 
   def getStatus: SolveStatus = status
 
