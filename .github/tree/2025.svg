@@ -3,7 +3,7 @@
 <path fill="#10172a" d="M0,0 Q0,0 0,0 H314 Q314,0 314,0 V28 Q314,28 314,28 H0 Q0,28 0,28 Z"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" text-anchor="middle" dominant-baseline="central">
 <text x="111.5" y="14.0" fill="#2ea043">&gt;</text>
-<text x="124.5" y="14.0" fill="#ff9f1c" font-weight="bold" filter="url(#glow)">o</text>
+<text x="124.5" y="14.0" fill="#2ea043">&gt;</text>
 <text x="137.5" y="14.0" fill="#f0f6fc" font-weight="bold">2</text>
 <text x="150.5" y="14.0" fill="#f0f6fc" font-weight="bold">0</text>
 <text x="163.5" y="14.0" fill="#f0f6fc" font-weight="bold">2</text>
