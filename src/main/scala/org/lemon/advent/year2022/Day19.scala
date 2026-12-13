@@ -28,7 +28,7 @@ private object Day19:
     )
 
   def optimize(blueprint: Blueprint, time: Int) = Using.resource(MipModel(SolverType.SAT)) { model =>
-    val expr = (0 until time).foldLeft(Map.empty[String, LinearExpr].withDefaultValue(LinearExpr.Zero))((expr, t) =>
+    val expr = (0 until time).foldLeft(Map.empty[String, LinearExpr].withDefaultValue(LinearExpr.zero))((expr, t) =>
       // whether we build a robit at time t
       val oreBuild = model.boolVar(s"ore_$t")
       val clayBuild = model.boolVar(s"clay_$t")
