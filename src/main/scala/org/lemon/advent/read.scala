@@ -1,10 +1,11 @@
 package org.lemon.advent
 
-import scala.io.Source
-import scala.util.Using
 import sttp.client4.*
+
 import java.nio.file.*
 import java.time.LocalDate
+import scala.io.Source
+import scala.util.Using
 
 def read(name: String): String =
   Using.resource(Source.fromResource(name))(source => source.mkString.stripLineEnd)

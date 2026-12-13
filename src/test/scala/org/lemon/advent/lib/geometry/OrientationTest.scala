@@ -2,8 +2,8 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.*
 import org.lemon.advent.lib.geometry.*
-import org.scalacheck.Prop.*
 import org.scalacheck.*
+import org.scalacheck.Prop.*
 
 class OrientationTest extends UnitTest:
 

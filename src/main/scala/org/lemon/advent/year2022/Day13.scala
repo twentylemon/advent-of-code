@@ -1,10 +1,10 @@
 package org.lemon.advent.year2022
 
+import io.circe.*
+import io.circe.parser.*
+import io.circe.syntax.*
 import org.lemon.advent.lib.*
 
-import io.circe.*
-import io.circe.syntax.*
-import io.circe.parser.*
 import scala.math.Ordering.Implicits.*
 
 private object Day13:

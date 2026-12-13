@@ -1,10 +1,10 @@
 package org.lemon.advent.lib
 
+import org.lemon.advent.*
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Gen.*
 import org.scalacheck.Prop.*
-import org.lemon.advent.*
 
 class CollectionsTest extends UnitTest:
 

@@ -2,7 +2,7 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
-import org.scalacheck.{Arbitrary, Shrink, Gen}
+import org.scalacheck.{Arbitrary, Gen, Shrink}
 import org.scalacheck.Shrink.*
 
 given Arbitrary[Coord] = Arbitrary(Gen.resultOf(Coord(_, _)))

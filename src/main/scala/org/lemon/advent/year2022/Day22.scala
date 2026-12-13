@@ -12,7 +12,8 @@ private object Day22:
     case TurnLeft, TurnRight
     case Walk(steps: Int)
 
-  import Direction.*, Action.*
+  import Action.*
+  import Direction.*
 
   type NetState = (Coord, Direction)
 

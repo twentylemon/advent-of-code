@@ -1,10 +1,10 @@
 package org.lemon.advent.lib
 
 import org.lemon.advent.*
-import org.scalacheck.{Arbitrary, Prop, Shrink, Gen}
+import org.scalacheck.{Arbitrary, Gen, Prop, Shrink}
+import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
 import org.scalacheck.Shrink.*
-import org.scalacheck.Arbitrary.*
 
 class RangeExtensionTest extends UnitTest:
   given Arbitrary[Range] = Arbitrary(for

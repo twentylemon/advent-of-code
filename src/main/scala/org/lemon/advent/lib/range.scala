@@ -1,10 +1,10 @@
 package org.lemon.advent.lib
 
-import scala.math.Ordering.Implicits.*
-import scala.math.Integral.Implicits.*
-import scala.collection.AbstractIterator
-import scala.collection.immutable.{TreeMap, NumericRange}
 import scala.annotation.targetName
+import scala.collection.AbstractIterator
+import scala.collection.immutable.{NumericRange, TreeMap}
+import scala.math.Integral.Implicits.*
+import scala.math.Ordering.Implicits.*
 
 extension (range: Range)
   def toNumericRange[N: Integral]: NumericRange[N] =

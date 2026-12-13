@@ -2,6 +2,7 @@ package org.lemon.advent.lib.ortools
 
 import com.google.ortools.Loader
 import com.google.ortools.linearsolver.{MPObjective, MPSolver}
+
 import scala.collection.mutable
 import scala.util.chaining.*
 

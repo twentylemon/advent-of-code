@@ -2,6 +2,7 @@ package org.lemon.advent.year2022
 
 import org.lemon.advent.*
 import org.lemon.advent.lib.*
+
 import scala.annotation.tailrec
 
 /** This was written after the fact, after seeing others get good runtimes in scala.
