@@ -5,7 +5,7 @@ https://adventofcode.com/
 Deal with it.
 
 <p align="center">
-<img src=".github/tree/top.svg" alt="*" align="top"><br>
+<img src=".github/tree/top.svg" alt="top" align="top"><br>
 <a href="src/main/scala/org/lemon/advent/year2026/"><img src=".github/tree/2026.svg" alt="2026" align="top"></a><br>
 <a href="src/main/scala/org/lemon/advent/year2025/"><img src=".github/tree/2025.svg" alt="2025" align="top"></a><br>
 <a href="src/main/scala/org/lemon/advent/year2024/"><img src=".github/tree/2024.svg" alt="2024" align="top"></a><br>
@@ -14,5 +14,5 @@ Deal with it.
 <a href="src/main/scala/org/lemon/advent/year2017/"><img src=".github/tree/2017.svg" alt="2017" align="top"></a><br>
 <a href="src/main/scala/org/lemon/advent/year2016/"><img src=".github/tree/2016.svg" alt="2016" align="top"></a><br>
 <a href="src/main/scala/org/lemon/advent/year2015/"><img src=".github/tree/2015.svg" alt="2015" align="top"></a><br>
-<img src=".github/tree/trunk.svg" alt="||" align="top">
+<img src=".github/tree/trunk.svg" alt="trunk" align="top">
 </p>

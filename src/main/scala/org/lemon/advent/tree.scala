@@ -24,24 +24,22 @@ def tree(seed: Long*) =
       else loop(col - 1, picked)
     loop(width - 2, Set.empty)
 
-  def side(width: Int, spots: Set[Int]) =
-    (0 until width).map(col => if spots(col) then pick("oO@*") else pick("><")).mkString
+  val ornaments = "oO@*"
+  def side(width: Int) =
+    val decorated = spots(width)
+    (0 until width).map(col => if decorated(col) then pick(ornaments) else pick("><")).mkString
 
   val solutions = "src/main/scala/org/lemon/advent"
   val years = Using.resource(Files.list(Paths.get(solutions)))(
-    _.iterator.asScala.map(_.getFileName.toString).filter(_.startsWith("year")).map(_.drop(4).toInt).toSeq
+    _.iterator.asScala.map(_.getFileName.toString).collect { case s"year$year" => year.toInt }.toSeq
   ).sorted.reverse
 
   val top = Seq("*", "><", ">><<")
-  val branches = years.zipWithIndex.map((year, i) =>
-    val left = spots(i)
-    val right = spots(i).map(i - 1 - _)
-    s">${side(i, left)}$year${side(i, right)}<"
-  )
+  val branches = years.zipWithIndex.map((year, i) => s">${side(i)}$year${side(i).reverse}<")
   val trunk = Seq("||")
 
   val (cellWidth, lineHeight, pad, radius) = (13, 28, 14, 10)
-  val cols = 2 * years.size + 6
+  val cols = branches.map(_.length).max + 2
   val width = cols * cellWidth + 2 * pad
   val colours = Map(
     '>' -> "#2ea043",
@@ -52,7 +50,6 @@ def tree(seed: Long*) =
     '@' -> "#ff4d4d",
     '*' -> "#ffd84d",
   ).withDefaultValue("#f0f6fc")
-  val ornaments = "oO@*"
 
   def svg(lines: Seq[String], first: Boolean, last: Boolean) =
     val (above, below) = (if first then pad else 0, if last then pad else 0)
@@ -88,15 +85,16 @@ def tree(seed: Long*) =
   )
   Files.writeString(dir.resolve("trunk.svg"), svg(trunk, first = false, last = true))
 
-  def img(name: String, alt: String) = s"""<img src=".github/tree/$name.svg" alt="$alt" align="top">"""
-  val links = years.map(year => s"""<a href="$solutions/year$year/">${img(s"$year", s"$year")}</a>""")
-  val block = (img("top", "*") +: links :+ img("trunk", "||")).mkString("<p align=\"center\">\n", "<br>\n", "\n</p>")
+  def img(name: String) = s"""<img src="$dir/$name.svg" alt="$name" align="top">"""
+  val links = years.map(year => s"""<a href="$solutions/year$year/">${img(s"$year")}</a>""")
+  val (opening, closing) = ("<p align=\"center\">", "</p>")
+  val block = (img("top") +: links :+ img("trunk")).mkString(s"$opening\n", "<br>\n", s"\n$closing")
 
   val readme = Paths.get("README.md")
   val text = Files.readString(readme)
-  val start = text.indexOf("<p align=\"center\">")
+  val start = text.indexOf(opening)
   require(start >= 0, "README.md has no tree to replace")
-  val end = text.indexOf("</p>", start) + "</p>".length
+  val end = text.indexOf(closing, start) + closing.length
   Files.writeString(readme, text.take(start) + block + text.drop(end))
 
   println(s"seed $chosen")
