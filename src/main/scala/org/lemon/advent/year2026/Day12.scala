@@ -18,11 +18,11 @@ private object Day12:
     }
     .toMap
 
-  def door(size: Int, direction: Direction) = direction match
-    case Direction.Up => Coord(size / 2, 0)
-    case Direction.Down => Coord(size / 2, size - 1)
-    case Direction.Left => Coord(0, size / 2)
-    case Direction.Right => Coord(size - 1, size / 2)
+  def door(area: Area, direction: Direction) = direction match
+    case Direction.Up => Coord(area.xRange.midpoint, area.top)
+    case Direction.Down => Coord(area.xRange.midpoint, area.bottom)
+    case Direction.Left => Coord(area.left, area.yRange.midpoint)
+    case Direction.Right => Coord(area.right, area.yRange.midpoint)
 
   def doorCosts[N](adjacency: N => Iterable[(N, Long)], door: Direction => N): Costs =
     (for
@@ -36,7 +36,7 @@ private object Day12:
   def mundane(grid: Seq[String]) =
     def adjacency(coord: Coord) =
       coord.adjacent.collect { case next if grid.isDefinedAt(next) && grid(next) == '.' => next -> 1L }
-    doorCosts(adjacency, door(grid.size, _))
+    doorCosts(adjacency, door(Area(grid), _))
 
   def adjacency(costs: Map[Char, Costs], grid: Seq[String])(node: (Coord, Direction)) =
     val (coord, direction) = node
@@ -46,7 +46,7 @@ private object Day12:
     through ++ across
 
   def recursive(costs: Map[Char, Costs], grid: Seq[String]) =
-    doorCosts(adjacency(costs, grid), direction => (door(grid.size, direction), direction))
+    doorCosts(adjacency(costs, grid), direction => (door(Area(grid), direction), direction))
 
   def part1(input: String) =
     val rooms = parse(input)
