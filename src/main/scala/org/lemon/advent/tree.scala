@@ -65,13 +65,13 @@ def tree(seed: Long*) =
       yield
         val x = pad + ((cols - line.length) / 2.0 + col + 0.5) * cellWidth
         val y = above + (row + 0.5) * lineHeight
-        val bold = if ch.isDigit || ornaments.contains(ch) then """ font-weight="bold"""" else ""
-        val glow = if ornaments.contains(ch) then """ filter="url(#glow)"""" else ""
+        val bold = if ch.isDigit || ornaments.contains(ch) then """font-weight="bold"""" else ""
+        val glow = if ornaments.contains(ch) then """filter="url(#glow)"""" else ""
         val text = ch match
           case '<' => "&lt;"
           case '>' => "&gt;"
           case _ => ch.toString
-        s"""<text x="$x" y="$y" fill="${colours(ch)}"$bold$glow>$text</text>"""
+        s"""<text x="$x" y="$y" fill="${colours(ch)}" $bold $glow>$text</text>"""
 
     s"""|<svg xmlns="http://www.w3.org/2000/svg" width="$width" height="$height" viewBox="0 0 $width $height">
         |<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
