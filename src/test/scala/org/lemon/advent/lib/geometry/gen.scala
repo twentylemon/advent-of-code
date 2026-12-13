@@ -2,6 +2,7 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
+
 import org.scalacheck.{Arbitrary, Gen, Shrink}
 import org.scalacheck.Shrink.*
 

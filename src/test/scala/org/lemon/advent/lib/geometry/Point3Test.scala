@@ -2,6 +2,7 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.*
 import org.lemon.advent.lib.*
+
 import org.scalacheck.*
 import org.scalacheck.Prop.*
 

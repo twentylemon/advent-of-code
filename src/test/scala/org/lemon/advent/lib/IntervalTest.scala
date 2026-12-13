@@ -1,6 +1,7 @@
 package org.lemon.advent.lib
 
 import org.lemon.advent.*
+
 import org.scalacheck.{Arbitrary, Gen, Prop, Shrink}
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*

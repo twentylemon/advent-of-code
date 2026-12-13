@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.ortools
 
 import org.lemon.advent.*
+
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
