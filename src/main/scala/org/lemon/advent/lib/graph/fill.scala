@@ -55,7 +55,7 @@ private def distanceFrom[N, D: Numeric](
       }
       loop(nextQueue, nextDistances)
 
-  loop(Queue(start), Map(start -> Numeric[D].zero))
+  loop(Queue(start), Map(start -> `0`))
 
 /** Performs a breadth first fill of the graph from the starting node up to a maximum distance,
   * returning the distance to all reachable nodes within that limit.
@@ -126,7 +126,7 @@ def allPaths[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends
       val next = adjacency(path.at).iterator.map((next, dist) => Path(nodes :+ next, distance + dist))
       loop(rest ++ next, if ends(path.at) then paths + path else paths)
 
-  loop(Queue(Path(path = Vector(start), distance = Numeric[D].zero)), Set.empty)
+  loop(Queue(Path(path = Vector(start), distance = `0`)), Set.empty)
 
 /** Performs a breadth first fill of the graph from the starting node to the ending nodes, returning
   * all possible paths between them. The distance between each node is assumed to be one.
