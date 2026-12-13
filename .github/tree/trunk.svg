@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="314" height="42" viewBox="0 0 314 42">
+<defs><filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path fill="#10172a" d="M0,0 Q0,0 0,0 H314 Q314,0 314,0 V32 Q314,42 304,42 H10 Q0,42 0,32 Z"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" text-anchor="middle" dominant-baseline="central">
+<text x="150.5" y="14.0" fill="#8b6b4a">|</text>
+<text x="163.5" y="14.0" fill="#8b6b4a">|</text>
+</g></svg>
