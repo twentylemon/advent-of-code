@@ -54,7 +54,7 @@ class MipModelTest extends UnitTest:
     test(s"a constant constraint that can't hold is Infeasible with $solverType") {
       val model = MipModel(solverType)
       val x = model.intVar("x", ub = 3)
-      model.subjectTo(LinearExpr.Zero + 5 <= 3)
+      model.subjectTo(LinearExpr.zero + 5 <= 3)
       model.maximize(x)
       model.solve() shouldBe SolveStatus.Infeasible
       model.close()
