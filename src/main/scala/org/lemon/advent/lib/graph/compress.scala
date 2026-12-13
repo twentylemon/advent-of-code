@@ -19,7 +19,7 @@ import scala.math.Ordering.Implicits.*
   * @tparam D the distance type
   */
 def compress[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], keepNodes: Set[N]): WeightedGraph[N, D] =
-  // one dijkstra per important node, which records but does not walk through the other important nodes
+  // one Dijkstra per important node, which records but does not walk through the other important nodes
   def edgesFrom(start: N): Map[N, D] =
     @tailrec
     def search(queue: MinQueue[D, N], best: Map[N, D], found: Map[N, D]): Map[N, D] =

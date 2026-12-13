@@ -7,9 +7,9 @@ extension [A](it: Iterator[A])
   /** Returns the nth element of the iterator.
     *
     * @param n the index of the element to return
+    * @return the nth element of the iterator
     * @throws IndexOutOfBoundsException if n is negative
     * @throws NoSuchElementException if there is no nth element
-    * @return the nth element of the iterator
     */
   def nth(n: Int): A =
     if n < 0 then throw IndexOutOfBoundsException(n.toString)

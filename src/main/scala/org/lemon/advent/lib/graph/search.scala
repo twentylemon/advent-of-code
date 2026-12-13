@@ -8,7 +8,7 @@ import scala.math.Ordering.Implicits.*
 
 /** Performs an A* search of the graph from any of the `starts`, returning
   * the shortest path from one of them to the closest end. When `heuristic` always returns zero,
-  * this is equivalent to dijkstra's search.
+  * this is equivalent to Dijkstra's search.
   *
   * @param adjacency function to return edges for a given node
   * @param heuristic function estimating the remaining cost from a node to the goal (must be admissible)
@@ -52,7 +52,7 @@ def pathFind[N, D: Numeric](
 
 /** Performs an A* search of the graph from `start`, returning
   * the shortest path to the closest end. When `heuristic` always returns zero,
-  * this is equivalent to dijkstra's search.
+  * this is equivalent to Dijkstra's search.
   *
   * @param adjacency function to return edges for a given node
   * @param heuristic function estimating the remaining cost from a node to the goal (must be admissible)
@@ -120,7 +120,7 @@ def pathFind[N](
 def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, end: N): Option[Path[N, Int]] =
   pathFind(adjacency, heuristic, start, end == _)
 
-/** Performs a dijkstra's search of the graph from `start`, returning
+/** Performs a Dijkstra's search of the graph from `start`, returning
   * the shortest path to the closest end.
   *
   * @param adjacency function to return edges for a given node
@@ -133,7 +133,7 @@ def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, 
 def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends: N => Boolean): Option[Path[N, D]] =
   pathFind(adjacency, _ => Numeric[D].zero, start, ends)
 
-/** Performs a dijkstra's search of the graph from `start` to `end`, returning
+/** Performs a Dijkstra's search of the graph from `start` to `end`, returning
   * the shortest path between them.
   *
   * @param adjacency function to return edges for a given node
@@ -203,7 +203,7 @@ def allShortestPaths[N, D: Numeric](
     start: N,
     ends: N => Boolean,
 ): Set[Path[N, D]] =
-  // dijkstra that remembers every equally cheap parent of each node, stopping once past the closest end
+  // Dijkstra that remembers every equally cheap parent of each node, stopping once past the closest end
   case class Search(best: Map[N, (D, Set[N])], shortest: Option[D], endsFound: Set[N])
 
   @tailrec
