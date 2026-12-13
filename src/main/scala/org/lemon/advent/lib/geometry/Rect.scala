@@ -7,8 +7,8 @@ import scala.math.Integral.Implicits.*
 object Rect:
   def apply[N: Integral](grid: Map[Point[N], ?]): Rect[N] = apply(grid.keySet)
 
-  def apply[N: Integral](coords: Iterable[Point[N]]): Rect[N] =
-    val (xs, ys) = (coords.map(_.x), coords.map(_.y))
+  def apply[N: Integral](points: Iterable[Point[N]]): Rect[N] =
+    val (xs, ys) = (points.map(_.x), points.map(_.y))
     Rect(xRange = Interval(xs.min, xs.max), yRange = Interval(ys.min, ys.max))
 
   def apply(grid: Seq[Seq[?]]): Rect[Int] =
@@ -54,8 +54,8 @@ case class Rect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
   def isEmpty: Boolean = xRange.isEmpty || yRange.isEmpty
   def nonEmpty: Boolean = xRange.nonEmpty && yRange.nonEmpty
 
-  def contains(coord: Point[N]): Boolean = xRange.contains(coord.x) && yRange.contains(coord.y)
-  def apply(coord: Point[N]): Boolean = contains(coord)
+  def contains(point: Point[N]): Boolean = xRange.contains(point.x) && yRange.contains(point.y)
+  def apply(point: Point[N]): Boolean = contains(point)
 
   /** @return all the points in the rectangle, row by row from the top left */
   def iterator: Iterator[Point[N]] = for y <- yRange.iterator; x <- xRange.iterator yield Point(x, y)
@@ -164,10 +164,10 @@ case class Rect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
 
   def --(rhs: Rect[N]): Seq[Rect[N]] = diff(rhs)
 
-  def clamp(coord: Point[N]): Point[N] = Point(xRange.clamp(coord.x), yRange.clamp(coord.y))
+  def clamp(point: Point[N]): Point[N] = Point(xRange.clamp(point.x), yRange.clamp(point.y))
 
-  def wrap(coord: Point[N]): Point[N] = Point(xRange.wrap(coord.x), yRange.wrap(coord.y))
+  def wrap(point: Point[N]): Point[N] = Point(xRange.wrap(point.x), yRange.wrap(point.y))
 
-  def show(coord2Char: Point[N] => Char): String = rows.map(_.map(coord2Char).mkString + "\n").mkString
+  def show(point2Char: Point[N] => Char): String = rows.map(_.map(point2Char).mkString + "\n").mkString
 
   override def hashCode: Int = xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##
