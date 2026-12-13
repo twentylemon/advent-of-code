@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.graph
 
 import org.lemon.advent.lib.*
+
 import scala.annotation.tailrec
 import scala.math.Numeric.Implicits.*
 import scala.math.Ordering.Implicits.*

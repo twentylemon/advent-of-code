@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.graph
 
 import org.lemon.advent.lib.*
+
 import org.scalacheck.*
 import org.scalacheck.Shrink.*
 

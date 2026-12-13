@@ -1,6 +1,7 @@
 package org.lemon.advent.lib
 
 import org.lemon.advent.*
+
 import org.scalacheck.{Gen, Prop}
 import org.scalacheck.Prop.*
 import org.scalacheck.commands.Commands

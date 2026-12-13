@@ -2,10 +2,11 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.*
 import org.lemon.advent.lib.*
-import org.lemon.advent.lib.geometry.Coord.*
 import org.lemon.advent.lib.geometry.*
-import org.scalacheck.Prop.*
+import org.lemon.advent.lib.geometry.Coord.*
+
 import org.scalacheck.*
+import org.scalacheck.Prop.*
 
 import scala.util.Try
 

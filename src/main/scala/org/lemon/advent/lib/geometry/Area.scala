@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
+
 import scala.annotation.targetName
 
 /** A 2d rectangular area with integer bounds. Integrates with [[Coord]] and [[Interval]].

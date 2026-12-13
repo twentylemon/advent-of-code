@@ -3,9 +3,10 @@ package org.lemon.advent.lib.geometry
 import org.lemon.advent.*
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
+
+import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
-import org.scalacheck.*
 
 class RectTest extends UnitTest:
   val emptyArea: Gen[Area] =

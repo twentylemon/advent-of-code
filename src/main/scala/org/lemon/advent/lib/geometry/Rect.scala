@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
+
 import scala.annotation.targetName
 import scala.math.Integral.Implicits.*
 

@@ -1,9 +1,10 @@
 package org.lemon.advent.lib
 
 import org.lemon.advent.*
-import org.scalacheck.Prop.*
+
 import org.scalacheck.*
 import org.scalacheck.Arbitrary.*
+import org.scalacheck.Prop.*
 
 import java.util.HexFormat
 import scala.collection.parallel.CollectionConverters.*
