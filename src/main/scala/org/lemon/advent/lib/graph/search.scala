@@ -44,7 +44,7 @@ def pathFind[N, D: Numeric](
         }
         search(nextQueue, nextBest)
 
-  val zero = Numeric[D].zero
+  val zero = `0`
   val queue = starts.foldLeft(MinQueue.empty[D, (D, N)])((queue, start) =>
     queue.enqueue(heuristic(start), (zero, start))
   )
@@ -131,7 +131,7 @@ def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, 
   * @tparam D the distance type
   */
 def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends: N => Boolean): Option[Path[N, D]] =
-  pathFind(adjacency, _ => Numeric[D].zero, start, ends)
+  pathFind(adjacency, _ => `0`, start, ends)
 
 /** Performs a dijkstra's search of the graph from `start` to `end`, returning
   * the shortest path between them.
@@ -226,7 +226,7 @@ def allShortestPaths[N, D: Numeric](
           search(nextQueue, nextState)
       case _ => state
 
-  val zero = Numeric[D].zero
+  val zero = `0`
   val result = search(MinQueue(zero, start), Search(Map(start -> (zero, Set.empty)), None, Set.empty))
 
   @tailrec

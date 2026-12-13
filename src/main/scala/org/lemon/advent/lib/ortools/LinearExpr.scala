@@ -3,9 +3,9 @@ package org.lemon.advent.lib.ortools
 import scala.math.Numeric.Implicits.*
 
 object LinearExpr:
-  val Zero: LinearExpr = LinearExpr(Map.empty, 0)
+  val zero: LinearExpr = LinearExpr(Map.empty)
 
-  def apply(v: Var): LinearExpr = LinearExpr(Map(v -> 1.0), 0)
+  def apply(v: Var): LinearExpr = LinearExpr(Map(v -> 1.0))
 
   given Conversion[Int, LinearExpr] = n => LinearExpr(Map.empty, n.toDouble)
   given Conversion[Long, LinearExpr] = n => LinearExpr(Map.empty, n.toDouble)
@@ -30,12 +30,12 @@ case class LinearExpr(terms: Map[Var, Double], constant: Double = 0):
 case class LinearConstraint(terms: Map[Var, Double], lb: Double, ub: Double)
 
 extension [N: Numeric](n: N)
-  def *[V <: Var](v: V): LinearExpr = LinearExpr(Map(v -> n.toDouble), 0)
+  def *[V <: Var](v: V): LinearExpr = LinearExpr(Map(v -> n.toDouble))
   def *(e: LinearExpr): LinearExpr = e * n.toDouble
 
 extension (vars: IterableOnce[Var])
-  def sumExpr: LinearExpr = vars.iterator.foldLeft(LinearExpr.Zero)((acc, v) => acc + LinearExpr(v))
+  def sumExpr: LinearExpr = vars.iterator.foldLeft(LinearExpr.zero)((acc, v) => acc + LinearExpr(v))
 
 extension (exprs: IterableOnce[LinearExpr])
   @scala.annotation.targetName("sumLinearExpr")
-  def sumExpr: LinearExpr = exprs.iterator.foldLeft(LinearExpr.Zero)(_ + _)
+  def sumExpr: LinearExpr = exprs.iterator.foldLeft(LinearExpr.zero)(_ + _)
