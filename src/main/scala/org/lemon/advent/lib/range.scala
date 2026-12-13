@@ -229,10 +229,10 @@ object Diet:
   def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): Diet[N] = build(ranges.iterator.map(Interval(_)))
 
 /** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
-  *  as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
+  * as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
   *
-  * @tparam N the numeric type of values stored
   * @param intervals the underlying interval storage, mapping each interval's start to its end (inclusive)
+  * @tparam N the numeric type of values stored
   */
 case class Diet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Boolean):
   /** Returns whether this tree contains the given value.
