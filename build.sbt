@@ -11,6 +11,7 @@ lazy val advent = (project in file("."))
     scalaVersion := "3.10.1",
     scalacOptions ++= Seq("-language:implicitConversions"),
     // scalacOptions ++= Seq("-rewrite", "-source:future-migration"),
+    Compile / run / mainClass := Some("org.lemon.advent.setup"),
     libraryDependencies += "org.scala-lang.modules" %% "scala-parallel-collections" % "1.3.0",
     libraryDependencies += "com.softwaremill.sttp.client4" %% "core" % "4.1.6",
     libraryDependencies ++= Seq(
