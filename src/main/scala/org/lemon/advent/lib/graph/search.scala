@@ -203,7 +203,7 @@ def allShortestPaths[N, D: Numeric](
     start: N,
     ends: N => Boolean,
 ): Set[Path[N, D]] =
-  // Dijkstra that remembers every equally cheap parent of each node, stopping once past the closest end
+  // dijkstra that remembers every equally cheap parent of each node, stopping once past the closest end
   case class Search(best: Map[N, (D, Set[N])], shortest: Option[D], endsFound: Set[N])
 
   @tailrec
