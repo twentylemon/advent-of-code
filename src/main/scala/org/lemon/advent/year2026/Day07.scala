@@ -8,28 +8,26 @@ import scala.math.Numeric.Implicits.*
 
 private object Day07:
 
-  case class Relative(operand: Expression[Coord], offset: Coord) extends UnaryOperation[Coord]:
-    override def apply(operand: Coord) = operand + offset
-    override def copy(operand: Expression[Coord]) = Relative(operand, offset)
+  enum Definition:
+    case At(coord: Coord)
+    case Offset(from: String, by: Coord)
+    case Between(lhs: String, rhs: String)
 
-  case class Between(lhs: Expression[Coord], rhs: Expression[Coord]) extends BinaryOperation[Coord]:
-    override def apply(left: Coord, right: Coord) = Coord((left.x + right.x) / 2, (left.y + right.y) / 2)
-    override def copy(lhs: Expression[Coord], rhs: Expression[Coord]) = Between(lhs, rhs)
+  import Definition.*
 
   def parse(input: String) = input.linesIterator.toSeq
-    .map[(String, Expression[Coord])] {
-      case s"$name is at $x,$y" => name -> Literal(Coord(x.toInt, y.toInt))
-      case s"$name is $dx,$dy from $from" => name -> Relative(Reference(from), Coord(dx.toInt, dy.toInt))
-      case s"$name is between $lhs and $rhs" => name -> Between(Reference(lhs), Reference(rhs))
+    .map {
+      case s"$name is at $x,$y" => name -> At(Coord(x.toInt, y.toInt))
+      case s"$name is $dx,$dy from $from" => name -> Offset(from, Coord(dx.toInt, dy.toInt))
+      case s"$name is between $lhs and $rhs" => name -> Between(lhs, rhs)
     }
 
-  def locate(definitions: Seq[(String, Expression[Coord])], target: String) =
+  def locate(definitions: Seq[(String, Definition)], target: String) =
     def solve(axis: Coord => Int) =
-      val equations = definitions.collect[(String, Expression[Frac[Int]])] {
-        case (name, Literal(coord)) => name -> Literal(axis(coord).toFrac)
-        case (name, Relative(Reference(from), offset)) => name -> Add(Reference(from), Literal(axis(offset).toFrac))
-        case (name, Between(Reference(lhs), Reference(rhs))) =>
-          name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(1 over 2))
+      val equations = definitions.map[(String, Expression[Frac[Int]])] {
+        case (name, At(coord)) => name -> Literal(axis(coord).toFrac)
+        case (name, Offset(from, by)) => name -> Add(Reference(from), Literal(axis(by).toFrac))
+        case (name, Between(lhs, rhs)) => name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(1 over 2))
       }
       Linear.solve(equations).flatMap(_.get(target)).get.toInt
     Coord(solve(_.x), solve(_.y))
