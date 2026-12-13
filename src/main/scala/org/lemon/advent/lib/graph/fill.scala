@@ -85,7 +85,7 @@ def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N):
 /** Performs a breadth first fill of the graph from the starting node, returning
   * the distance to all reachable nodes. The distance between each node is assumed to be one.
   *
-  * @param adjacency function to return edges for a given node
+  * @param adjacency function to return edges for a given node, all with distance one
   * @param start the start node
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
@@ -97,7 +97,7 @@ def distanceFrom[N](adjacency: N => IterableOnce[N], start: N): Map[N, Int] =
   * returning the distance to all reachable nodes within that limit. The distance between
   * each node is assumed to be one.
   *
-  * @param adjacency function to return edges for a given node
+  * @param adjacency function to return edges for a given node, all with distance one
   * @param start the start node
   * @param maxDistance the maximum distance to explore
   * @return the map of reachable nodes to their distances from `start`
@@ -133,7 +133,7 @@ def allPaths[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends
   *
   * Note that if `adjacency` can form loops, this function will not terminate.
   *
-  * @param adjacency function to return edges for a given node
+  * @param adjacency function to return edges for a given node, all with distance one
   * @param start the start node
   * @param ends function to check if a node is an ending node
   * @return the set of all paths from `start` to any of `ends`
