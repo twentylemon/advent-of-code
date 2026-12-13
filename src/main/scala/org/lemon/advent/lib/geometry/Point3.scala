@@ -6,18 +6,18 @@ import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 object Point3:
-  given [T: Integral]: Conversion[(T, T, T), Point3[T]] =
-    (coord: (T, T, T)) => Point3(x = coord._1, y = coord._2, z = coord._3)
+  given [N: Integral]: Conversion[(N, N, N), Point3[N]] =
+    (coord: (N, N, N)) => Point3(x = coord._1, y = coord._2, z = coord._3)
 
-  given [T: Integral]: Ordering[Point3[T]] = Ordering.by[Point3[T], T](_.x).orElseBy(_.y).orElseBy(_.z)
+  given [N: Integral]: Ordering[Point3[N]] = Ordering.by[Point3[N], N](_.x).orElseBy(_.y).orElseBy(_.z)
 
-  def origin[T: Integral]: Point3[T] = Point3(`0`, `0`, `0`)
-  def unitUp[T: Integral]: Point3[T] = origin[T].up
-  def unitDown[T: Integral]: Point3[T] = origin[T].down
-  def unitLeft[T: Integral]: Point3[T] = origin[T].left
-  def unitRight[T: Integral]: Point3[T] = origin[T].right
-  def unitIn[T: Integral]: Point3[T] = origin[T].in
-  def unitOut[T: Integral]: Point3[T] = origin[T].out
+  def origin[N: Integral]: Point3[N] = Point3(`0`, `0`, `0`)
+  def unitUp[N: Integral]: Point3[N] = origin[N].up
+  def unitDown[N: Integral]: Point3[N] = origin[N].down
+  def unitLeft[N: Integral]: Point3[N] = origin[N].left
+  def unitRight[N: Integral]: Point3[N] = origin[N].right
+  def unitIn[N: Integral]: Point3[N] = origin[N].in
+  def unitOut[N: Integral]: Point3[N] = origin[N].out
 
 /** A 3d coordinate (or vector) with any integral values.
   * @param x the x coordinate
