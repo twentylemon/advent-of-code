@@ -32,16 +32,10 @@ extension (str: String)
     */
   def chunks: Seq[String] = str.split("\n\n").filter(_.trim.nonEmpty).toSeq
 
-  /** Parses the string into a BigInt.
-    *
-    * @return the string as a BigInt
-    */
+  /** @return the string as a BigInt */
   def toBigInt: BigInt = BigInt(str.trim)
 
-  /** Hashes the string with MD5. Safe to call from parallel collections.
-    *
-    * @return the 16 byte MD5 digest of the string
-    */
+  /** @return the 16 byte MD5 digest of the string */
   def md5: IArray[Byte] = IArray.unsafeFromArray(md5Digest.get().digest(str.getBytes))
 
 extension (bytes: IArray[Byte])
