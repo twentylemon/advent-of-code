@@ -52,7 +52,7 @@ case class Rect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
   def perimeter: N = if isEmpty then `0` else fromInt[N](2) * (width + height)
 
   def isEmpty: Boolean = xRange.isEmpty || yRange.isEmpty
-  def nonEmpty: Boolean = xRange.nonEmpty && yRange.nonEmpty
+  def nonEmpty: Boolean = !isEmpty
 
   def contains(point: Point[N]): Boolean = xRange.contains(point.x) && yRange.contains(point.y)
   def apply(point: Point[N]): Boolean = contains(point)
