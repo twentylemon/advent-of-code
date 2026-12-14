@@ -12,6 +12,14 @@ import scala.util.Try
 
 class PointTest extends UnitTest:
 
+  val metricCoord: Gen[Coord] =
+    val n = Gen.chooseNum(Long.MinValue / 4, Long.MaxValue / 4)
+    Gen.zip(n, n).map(Coord(_, _))
+
+  val crossCoord: Gen[Coord] =
+    val n = Gen.chooseNum(-Int.MaxValue, Int.MaxValue)
+    Gen.zip(n, n).map(Coord(_, _))
+
   test("ordering matches tuple ordering") {
     check((points: List[Coord]) => points.sorted.map(p => (p.x, p.y)) == points.map(p => (p.x, p.y)).sorted)
   }
@@ -174,17 +182,13 @@ class PointTest extends UnitTest:
   }
 
   test("manhattan obeys the triangle inequality") {
-    check((a: Coord, b: Coord, c: Coord) =>
-      val (p, q, r) = (a.to[BigInt], b.to[BigInt], c.to[BigInt])
-      p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
-    )
+    check(forAll(metricCoord, metricCoord, metricCoord)((p, q, r) =>
+      BigInt(p.manhattan(r)) <= BigInt(p.manhattan(q)) + q.manhattan(r)
+    ))
   }
 
   test("chessboard is at most manhattan") {
-    check((a: Coord, b: Coord) =>
-      val (p, q) = (a.to[BigInt], b.to[BigInt])
-      p.chessboard(q) <= p.manhattan(q)
-    )
+    check(forAll(metricCoord, metricCoord)((p, q) => p.chessboard(q) <= p.manhattan(q)))
   }
 
   test("chessboard distance to self is 0") {
@@ -230,35 +234,35 @@ class PointTest extends UnitTest:
   }
 
   test("within distance 0 is just the coord") {
-    given Arbitrary[(Coord, Coord) => Int] = Arbitrary(Gen.oneOf(
+    given Arbitrary[(Coord, Coord) => Long] = Arbitrary(Gen.oneOf(
       Gen.const((a: Coord, b: Coord) => a.manhattan(b)),
       Gen.const((a: Coord, b: Coord) => a.chessboard(b))
     ))
-    check((coord: Coord, metric: (Coord, Coord) => Int) => coord.within(0, metric).toSeq == Seq(coord))
+    check((coord: Coord, metric: (Coord, Coord) => Long) => coord.within(0, metric).toSeq == Seq(coord))
   }
 
   test("within contains the coord") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(0, 10))
-    given Arbitrary[(Coord, Coord) => Int] = Arbitrary(Gen.oneOf(
+    given Arbitrary[(Coord, Coord) => Long] = Arbitrary(Gen.oneOf(
       Gen.const((a: Coord, b: Coord) => a.manhattan(b)),
       Gen.const((a: Coord, b: Coord) => a.chessboard(b))
     ))
-    check((coord: Coord, d: Int, metric: (Coord, Coord) => Int) => coord.within(d, metric).contains(coord))
+    check((coord: Coord, d: Int, metric: (Coord, Coord) => Long) => coord.within(d, metric).contains(coord))
   }
 
   test("within distance d has correct bounds") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(1, 10))
-    given Arbitrary[(Coord, Coord) => Int] = Arbitrary(Gen.oneOf(
+    given Arbitrary[(Coord, Coord) => Long] = Arbitrary(Gen.oneOf(
       Gen.const((a: Coord, b: Coord) => a.manhattan(b)),
       Gen.const((a: Coord, b: Coord) => a.chessboard(b))
     ))
-    check((coord: Coord, d: Int, metric: (Coord, Coord) => Int) =>
+    check((coord: Coord, d: Int, metric: (Coord, Coord) => Long) =>
       coord.within(d, metric).forall(c => metric(coord, c) <= d)
     )
   }
 
   test("within is every point in the surrounding square that is within distance") {
-    val metrics = Map[String, (Coord, Coord) => Int](
+    val metrics = Map[String, (Coord, Coord) => Long](
       "manhattan" -> (_ `manhattan` _),
       "chessboard" -> (_ `chessboard` _),
       "euclidean" -> (_ `euclidean` _),
@@ -365,17 +369,11 @@ class PointTest extends UnitTest:
   }
 
   test("cross with the rotateRight is positive") {
-    check((coord: Coord) =>
-      val big = coord.to[BigInt]
-      coord != Coord.origin ==> (big.cross(big.rotateRight) > 0)
-    )
+    check(forAll(crossCoord)(coord => coord != Coord.origin ==> (coord.cross(coord.rotateRight) > 0)))
   }
 
   test("cross with the rotateLeft is negative") {
-    check((coord: Coord) =>
-      val big = coord.to[BigInt]
-      coord != Coord.origin ==> (big.cross(big.rotateLeft) < 0)
-    )
+    check(forAll(crossCoord)(coord => coord != Coord.origin ==> (coord.cross(coord.rotateLeft) < 0)))
   }
 
   test("cross with the turnRight is 1") {
@@ -421,18 +419,6 @@ class PointTest extends UnitTest:
     Coord(Int.MinValue, 6).reduce shouldBe Coord(Int.MinValue / 2, 3)
   }
 
-  test("to[Int] is identity") {
-    check((coord: Coord) => coord.to[Int] == coord)
-  }
-
-  test("to[Long] and back is identity") {
-    check((coord: Coord) => coord.to[Long].to[Int] == coord)
-  }
-
-  test("to[Long] preserves coordinates") {
-    check((coord: Coord) => coord.to[Long] == Point[Long](coord.x.toLong, coord.y.toLong))
-  }
-
   test("isDefinedAt is true exactly when the grid has a value at coord") {
     check(forAll(Gen.listOf(Gen.listOf(Gen.const(0))), Gen.choose(-1, 10), Gen.choose(-1, 10)) { (grid, x, y) =>
       grid.isDefinedAt(Coord(x, y)) == Try(grid(Coord(x, y))).isSuccess
@@ -451,6 +437,10 @@ class PointTest extends UnitTest:
       y <- Gen.choose(0, grid.size - 1)
       x <- Gen.choose(0, grid(y).size - 1)
     yield (grid, Coord(x, y))
+
+  test("apply with a Long row is the row at that index") {
+    check(forAll(gridAndCoord) { case (grid, coord) => grid(coord.row) == grid(coord.row.toInt) })
+  }
 
   test("updated grid has the value at coord") {
     check(forAll(gridAndCoord, Arbitrary.arbitrary[Int]) { case ((grid, coord), value) =>
@@ -471,11 +461,4 @@ class PointTest extends UnitTest:
       val grid = Coord.gridToMap(lines.mkString("\n"))
       grid.forall((coord, c) => lines(coord) == c) && grid.size == lines.map(_.length).sum
     })
-  }
-
-  test("points equal across numeric types hash equally") {
-    check((x: Int, y: Int) =>
-      val (int, long) = (Point(x, y), Point(x.toLong, y.toLong))
-      int == long && int.## == long.##
-    )
   }

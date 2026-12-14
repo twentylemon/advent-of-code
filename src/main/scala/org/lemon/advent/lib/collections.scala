@@ -1,6 +1,6 @@
 package org.lemon.advent.lib
 
-import scala.collection.{AbstractIterator, SeqOps}
+import scala.collection.{AbstractIterator, IterableOnceOps, SeqOps}
 import scala.util.NotGiven
 
 extension [A](it: Iterator[A])
@@ -164,3 +164,18 @@ extension [A, CC[X] <: SeqOps[X, CC, CC[X]]](seq: CC[A])(using NotGiven[A =:= Ch
       parts += part.result()
       val all = parts.result()
       factory.from(all.take(all.lastIndexWhere(_.nonEmpty) + 1))
+
+extension [A, CC[_], C](it: IterableOnceOps[A, CC, C])(using NotGiven[A =:= Char])
+  /** Takes the first `n` elements, where `n` fits in an `Int`.
+    *
+    * @param n the number of elements to take
+    * @return the first `n` elements
+    */
+  def take(n: Long): C = it.take(n.toInt)
+
+  /** Drops the first `n` elements, where `n` fits in an `Int`.
+    *
+    * @param n the number of elements to drop
+    * @return the elements after the first `n`
+    */
+  def drop(n: Long): C = it.drop(n.toInt)

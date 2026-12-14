@@ -32,7 +32,7 @@ private object Day17:
     val end = Coord(3, 3)
     pathFind(
       adjacency = adjacency(input),
-      heuristic = _._1.manhattan(end),
+      heuristic = _._1.manhattan(end).toInt,
       start = (Coord.origin, List.empty[Direction]),
       ends = _._1 == end,
     ).map(p => pathToString(p.at._2)).get
