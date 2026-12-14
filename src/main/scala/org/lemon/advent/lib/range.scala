@@ -2,9 +2,12 @@ package org.lemon.advent.lib
 
 import scala.annotation.targetName
 import scala.collection.AbstractIterator
-import scala.collection.immutable.TreeMap
+import scala.collection.immutable.{NumericRange, TreeMap}
 
 extension (range: Range)
+  def toInterval: Interval = Interval(range)
+
+extension (range: NumericRange[Long])
   def toInterval: Interval = Interval(range)
 
 extension (tuple: (Long, Long))
@@ -19,9 +22,17 @@ object Interval:
       require(range.step == 1 || range.step == -1, "range must have step 1 or -1")
       Interval(range.min, range.max)
 
+  def apply(range: NumericRange[Long]): Interval =
+    if range.isEmpty then empty
+    else
+      require(range.step == 1 || range.step == -1, "range must have step 1 or -1")
+      val last = if range.isInclusive then range.end else range.end - range.step
+      Interval(range.start min last, range.start max last)
+
   given Ordering[Interval] = Ordering.by[Interval, Long](_.start).orElseBy(_.end)
 
   given Conversion[Range, Interval] = _.toInterval
+  given Conversion[NumericRange[Long], Interval] = _.toInterval
   given Conversion[(Long, Long), Interval] = _.toInterval
 
 /** A discrete range of values between `start` and `end` inclusive.

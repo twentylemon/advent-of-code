@@ -226,6 +226,17 @@ class IntervalTest extends UnitTest:
     Interval(5 until 5).isEmpty shouldBe true
   }
 
+  test("Interval from a NumericRange has its bounds, in either direction") {
+    check(forAll(intervalGen) { (a, b) =>
+      Interval(a to b) == interval(a, b) && Interval(b to a by -1L) == interval(a, b) &&
+      (a == b || Interval(a until b) == interval(a, b - 1) && Interval(b until a by -1L) == interval(a + 1, b))
+    })
+  }
+
+  test("Interval from empty NumericRange is empty") {
+    Interval(5L until 5L).isEmpty shouldBe true
+  }
+
   test("Interval from descending Range normalizes to ascending") {
     val interval = Interval(10 to 5 by -1)
     interval.start shouldBe 5
@@ -235,6 +246,13 @@ class IntervalTest extends UnitTest:
   test("Interval rejects Range with step != 1 or -1") {
     check(forAll(arbitrary[Range], Gen.choose(2, 100)) { (range, k) =>
       Prop.throws(classOf[IllegalArgumentException])(Interval(range by range.step * k))
+    })
+  }
+
+  test("Interval rejects NumericRange with step != 1 or -1") {
+    check(forAll(intervalGen, Gen.choose(2L, 100L)) { case ((a, b), k) =>
+      Prop.throws(classOf[IllegalArgumentException])(Interval(a to b by k)) &&
+      Prop.throws(classOf[IllegalArgumentException])(Interval(b to a by -k))
     })
   }
 

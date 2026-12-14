@@ -15,8 +15,8 @@ private object Day15:
   def coverage(sensor: Sensor, row: Int) =
     val diff = (sensor.sensor.y - row).abs
     if diff <= sensor.distance then
-      Interval(sensor.sensor.x - sensor.distance + diff, sensor.sensor.x + sensor.distance - diff)
-    else Interval.empty
+      (sensor.sensor.x - sensor.distance + diff) to (sensor.sensor.x + sensor.distance - diff)
+    else 0L until 0L
 
   def coverageTree(sensors: Seq[Sensor], row: Int) =
     sensors.foldLeft(Diet.empty)((diet, sensor) => diet + coverage(sensor, row))
