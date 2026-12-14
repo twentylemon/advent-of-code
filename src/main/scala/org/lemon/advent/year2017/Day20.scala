@@ -8,7 +8,7 @@ import scala.math.Ordering.Implicits.seqOrdering
 
 private object Day20:
 
-  case class Particle(p: Point3[Long], v: Point3[Long], a: Point3[Long]):
+  case class Particle(p: Point3, v: Point3, a: Point3):
     def position(t: Long) = p + v * t + a * (t * (t + 1) / 2)
 
     def -(rhs: Particle) = Particle(p - rhs.p, v - rhs.v, a - rhs.a)

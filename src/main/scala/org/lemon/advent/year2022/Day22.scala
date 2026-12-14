@@ -58,14 +58,14 @@ private object Day22:
     val (at, facing) = actions.foldLeft(start(board))(walk(board))
     1000 * (at.y + 1) + 4 * (at.x + 1) + facingValue(facing)
 
-  type CubeState = (Point3[Int], Orientation)
+  type CubeState = (Point3, Orientation)
 
-  def step(cube: Cuboid[Int])(state: CubeState): CubeState =
+  def step(cube: Cuboid)(state: CubeState): CubeState =
     val (at, facing) = state
     val next = at + facing
     if cube.contains(next - facing.up) then (next, facing) else (next - facing.up, facing.turnDown)
 
-  def fold(net: Map[Coord, Char], cube: Cuboid[Int]): Map[NetState, CubeState] =
+  def fold(net: Map[Coord, Char], cube: Cuboid): Map[NetState, CubeState] =
     def adjacency(state: (NetState, CubeState)) =
       val ((coord, dir), (at, facing)) = state
       val turns = Seq((coord, dir.turnLeft) -> (at, facing.turnLeft), (coord, dir.turnRight) -> (at, facing.turnRight))
@@ -74,7 +74,7 @@ private object Day22:
     val corner = net.keys.filter(_.y == 0).minBy(_.x)
     fill(adjacency, (corner, Right) -> (cube.topLeftFront.out, Orientation.RightOut)).toMap
 
-  def walkCube(cube: Cuboid[Int], surface: Map[Point3[Int], Char])(state: CubeState, action: Action): CubeState =
+  def walkCube(cube: Cuboid, surface: Map[Point3, Char])(state: CubeState, action: Action): CubeState =
     val (at, facing) = state
     action match
       case TurnLeft => (at, facing.turnLeft)

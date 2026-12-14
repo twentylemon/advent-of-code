@@ -7,7 +7,7 @@ import scala.collection.immutable.Queue
 
 private object Day22:
 
-  type Brick = Cuboid[Int]
+  type Brick = Cuboid
 
   def parse(input: String) = input.linesIterator.map {
     case s"$x1,$y1,$z1~$x2,$y2,$z2" => Cuboid(x1.toInt to x2.toInt, y1.toInt to y2.toInt, z1.toInt to z2.toInt)
@@ -18,7 +18,7 @@ private object Day22:
       .filter(below => brick.xy.overlaps(below.xy))
       .map(_.back + 1)
       .maxOption
-      .getOrElse(1)
+      .getOrElse(1L)
     brick.translate(Point3(0, 0, supportHeight - brick.front))
 
   def fall(bricks: Seq[Brick]): Seq[Brick] =
