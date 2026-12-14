@@ -16,21 +16,6 @@ class RangeExtensionTest extends UnitTest:
     if i != j
   yield i to j by (j - i).sign)
 
-  test("toNumericRange handles empty range") {
-    (0 until 0).toNumericRange[Int].isEmpty shouldBe true
-  }
-
-  test("toNumericRange converts inclusive Range to NumericRange") {
-    check((range: Range) => range.toSet == range.toNumericRange[Int].toSet)
-  }
-
-  test("toNumericRange converts exclusive Range to NumericRange") {
-    check((range: Range) =>
-      val exclusive = range.start until range.end by range.step
-      exclusive.toSet == exclusive.toNumericRange[Int].toSet
-    )
-  }
-
   test("toInterval converts Range to Interval") {
     check((range: Range) => range.min == range.toInterval.min && range.max == range.toInterval.max)
   }
@@ -186,10 +171,6 @@ class EmptyIntervalTest extends UnitTest:
     Interval.empty.toRange.isEmpty shouldBe true
   }
 
-  test("toNumericRange is empty") {
-    Interval.empty.toNumericRange.isEmpty shouldBe true
-  }
-
   test("toString is Interval.empty") {
     Interval.empty.toString shouldBe "Interval.empty"
   }
@@ -245,21 +226,6 @@ class IntervalTest extends UnitTest:
     Interval(5 until 5).isEmpty shouldBe true
   }
 
-  test("Interval from NumericRange preserves values") {
-    check((range: Range) => Interval(range.toNumericRange[Long]).toRange == (range.min to range.max))
-  }
-
-  test("Interval from a NumericRange has its bounds, in either direction") {
-    check(forAll(intervalGen) { (a, b) =>
-      Interval(a to b) == interval(a, b) && Interval(b to a by -1L) == interval(a, b) &&
-      (a == b || Interval(a until b) == interval(a, b - 1) && Interval(b until a by -1L) == interval(a + 1, b))
-    })
-  }
-
-  test("Interval from empty NumericRange is empty") {
-    Interval((5 until 5).toNumericRange[Long]).isEmpty shouldBe true
-  }
-
   test("Interval from descending Range normalizes to ascending") {
     val interval = Interval(10 to 5 by -1)
     interval.start shouldBe 5
@@ -269,12 +235,6 @@ class IntervalTest extends UnitTest:
   test("Interval rejects Range with step != 1 or -1") {
     check(forAll(arbitrary[Range], Gen.choose(2, 100)) { (range, k) =>
       Prop.throws(classOf[IllegalArgumentException])(Interval(range by range.step * k))
-    })
-  }
-
-  test("Interval rejects NumericRange with step != 1 or -1") {
-    check(forAll(arbitrary[Range], Gen.choose(2, 100)) { (range, k) =>
-      Prop.throws(classOf[IllegalArgumentException])(Interval((range by range.step * k).toNumericRange[Long]))
     })
   }
 
@@ -547,13 +507,13 @@ class IntervalTest extends UnitTest:
 
   test("tails matches NumericRange") {
     check(forAll(shortIntervalGen) { (a, b) =>
-      interval(a, b).tails.map(_.toNumericRange).toSeq == range(a, b).tails.toSeq
+      interval(a, b).tails.map(i => range(i.start, i.end)).toSeq == range(a, b).tails.toSeq
     })
   }
 
   test("inits matches NumericRange") {
     check(forAll(shortIntervalGen) { (a, b) =>
-      interval(a, b).inits.map(_.toNumericRange).toSeq == range(a, b).inits.toSeq
+      interval(a, b).inits.map(i => range(i.start, i.end)).toSeq == range(a, b).inits.toSeq
     })
   }
 
@@ -583,10 +543,6 @@ class IntervalTest extends UnitTest:
         b <- Gen.chooseNum(a, Int.MaxValue)
       yield (a, b)
     check(forAll(gen) { (a, b) => Interval(a, b).toRange == (a to b) })
-  }
-
-  test("toNumericRange roundtrips") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).toNumericRange == range(a, b) })
   }
 
   test("isInclusive is always true") {

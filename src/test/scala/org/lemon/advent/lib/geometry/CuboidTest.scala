@@ -210,9 +210,9 @@ class CuboidTest extends UnitTest:
   test("cuboid not enclosed by disjoint cuboid") {
     check((cuboid: Cuboid) =>
       val disjoint = Cuboid(
-        cuboid.right + 1 to cuboid.right + 2,
-        cuboid.top - 2 to cuboid.top - 1,
-        cuboid.front - 2 to cuboid.front - 1,
+        Interval(cuboid.right + 1, cuboid.right + 2),
+        Interval(cuboid.top - 2, cuboid.top - 1),
+        Interval(cuboid.front - 2, cuboid.front - 1),
       )
       !cuboid.encloses(disjoint)
     )
@@ -233,7 +233,11 @@ class CuboidTest extends UnitTest:
   test("cuboid does not overlap disjoint cuboid") {
     check((cuboid: Cuboid) =>
       val disjoint =
-        Cuboid(cuboid.right + 1 to cuboid.right + 2, cuboid.top to cuboid.bottom, cuboid.front to cuboid.back)
+        Cuboid(
+          Interval(cuboid.right + 1, cuboid.right + 2),
+          Interval(cuboid.top, cuboid.bottom),
+          Interval(cuboid.front, cuboid.back)
+        )
       !cuboid.overlaps(disjoint)
     )
   }
@@ -255,7 +259,11 @@ class CuboidTest extends UnitTest:
   test("intersect of disjoint cuboids is empty") {
     check((cuboid: Cuboid) =>
       val disjoint =
-        Cuboid(cuboid.right + 1 to cuboid.right + 2, cuboid.top to cuboid.bottom, cuboid.front to cuboid.back)
+        Cuboid(
+          Interval(cuboid.right + 1, cuboid.right + 2),
+          Interval(cuboid.top, cuboid.bottom),
+          Interval(cuboid.front, cuboid.back)
+        )
       cuboid.intersect(disjoint).isEmpty
     )
   }

@@ -276,7 +276,7 @@ class PointTest extends UnitTest:
 
     check(forAll(gen) { (coord: Coord, d: Int, name: String) =>
       val metric = metrics(name)
-      val square = Area(coord.x - d to coord.x + d, coord.y - d to coord.y + d)
+      val square = Area(Interval(coord.x - d, coord.x + d), Interval(coord.y - d, coord.y + d))
       val within = coord.within(d, metric).toSeq
       within.distinct == within && within.toSet == square.filter(metric(coord, _) <= d).toSet
     })

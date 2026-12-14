@@ -66,9 +66,7 @@ class DietTest extends UnitTest:
     def first(b: Long) = b * blockSize
     def last(b: Long) = first(b + 1) - 1
     def values(blocks: NumericRange[Long]) =
-      if blocks.isEmpty then blocks
-      else if blocks.step > 0 then first(blocks.min) to last(blocks.max)
-      else last(blocks.max) to first(blocks.min) by -1L
+      if blocks.isEmpty then Interval.empty else Interval(first(blocks.min), last(blocks.max))
     def runs(state: State): Seq[(Long, Long)] =
       state.toSeq.sorted
         .foldLeft(List.empty[(Long, Long)]) {
@@ -90,7 +88,7 @@ class DietTest extends UnitTest:
       for
         a <- value
         b <- value
-        range <- Gen.oneOf((a min b) to (a max b), (a max b) to (a min b) by -1L, a until a)
+        range <- Gen.oneOf((a min b, a max b), (1L, 0L))
       yield range
 
     override def canCreateNewSut(newState: State, initSuts: Iterable[State], runningSuts: Iterable[Sut]) = true
@@ -107,7 +105,7 @@ class DietTest extends UnitTest:
         Gen.listOf(blocks).map(Intersect(_)),
         Gen.listOf(blocks).map(Diff(_)),
         value.map(Contains(_)),
-        valueRange.map(ContainsRange(_)),
+        valueRange.map(ContainsRange(_, _)),
         Gen.const(IsEmpty),
         Gen.const(NonEmpty),
         Gen.const(Min),
@@ -150,14 +148,11 @@ class DietTest extends UnitTest:
       override def postCondition(state: State, result: Try[R]): Prop = result.toOption == Try(model(state)).toOption
 
     case class Contains(n: Long) extends Query(_.contains(n), _.contains(Math.floorDiv(n, blockSize)))
-    class ContainsRange(range: NumericRange[Long]) extends Query(
-          _.contains(range),
+    case class ContainsRange(start: Long, end: Long) extends Query(
+          _.contains(start, end),
           state =>
-            val values = Interval(range)
-            values.isEmpty ||
-            Interval(Math.floorDiv(values.start, blockSize), Math.floorDiv(values.end, blockSize)).forall(state),
-        ):
-      override def toString = s"ContainsRange(${range.start}, ${range.end}, ${range.step}, ${range.isInclusive})"
+            start > end || Interval(Math.floorDiv(start, blockSize), Math.floorDiv(end, blockSize)).forall(state),
+        )
     case object IsEmpty extends Query(_.isEmpty, _.isEmpty)
     case object NonEmpty extends Query(_.nonEmpty, _.nonEmpty)
     case object Min extends Query(_.min, state => first(state.min))

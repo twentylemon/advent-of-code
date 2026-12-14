@@ -304,7 +304,9 @@ class RectTest extends UnitTest:
   }
 
   test("area not enclosed by disjoint area") {
-    check((area: Area) => !area.encloses(Area(area.right + 1 to area.right + 2, area.top - 2 to area.top - 1)))
+    check((area: Area) =>
+      !area.encloses(Area(Interval(area.right + 1, area.right + 2), Interval(area.top - 2, area.top - 1)))
+    )
   }
 
   test("area encloses another exactly when it contains all of its points") {
@@ -320,7 +322,9 @@ class RectTest extends UnitTest:
   }
 
   test("area does not overlap disjoint area") {
-    check((area: Area) => !area.overlaps(Area(area.right + 1 to area.right + 2, area.top to area.bottom)))
+    check((area: Area) =>
+      !area.overlaps(Area(Interval(area.right + 1, area.right + 2), Interval(area.top, area.bottom)))
+    )
   }
 
   test("empty area overlaps nothing") {
@@ -336,7 +340,9 @@ class RectTest extends UnitTest:
   }
 
   test("intersect of disjoint areas is empty") {
-    check((area: Area) => area.intersect(Area(area.right + 1 to area.right + 2, area.top to area.bottom)).isEmpty)
+    check((area: Area) =>
+      area.intersect(Area(Interval(area.right + 1, area.right + 2), Interval(area.top, area.bottom))).isEmpty
+    )
   }
 
   test("intersect is enclosed by both areas") {

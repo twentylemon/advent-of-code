@@ -2,16 +2,9 @@ package org.lemon.advent.lib
 
 import scala.annotation.targetName
 import scala.collection.AbstractIterator
-import scala.collection.immutable.{NumericRange, TreeMap}
+import scala.collection.immutable.TreeMap
 
 extension (range: Range)
-  def toNumericRange[N: Integral]: NumericRange[N] =
-    if range.isInclusive then NumericRange.inclusive(fromInt(range.start), fromInt(range.end), fromInt(range.step))
-    else NumericRange(fromInt(range.start), fromInt(range.end), fromInt(range.step))
-
-  def toInterval: Interval = Interval(range)
-
-extension (range: NumericRange[Long])
   def toInterval: Interval = Interval(range)
 
 extension (tuple: (Long, Long))
@@ -26,17 +19,9 @@ object Interval:
       require(range.step == 1 || range.step == -1, "range must have step 1 or -1")
       Interval(range.min, range.max)
 
-  def apply(range: NumericRange[Long]): Interval =
-    if range.isEmpty then empty
-    else
-      require(range.step == 1 || range.step == -1, "range must have step 1 or -1")
-      val last = if range.isInclusive then range.end else range.end - range.step
-      Interval(range.start min last, range.start max last)
-
   given Ordering[Interval] = Ordering.by[Interval, Long](_.start).orElseBy(_.end)
 
   given Conversion[Range, Interval] = _.toInterval
-  given Conversion[NumericRange[Long], Interval] = _.toInterval
   given Conversion[(Long, Long), Interval] = _.toInterval
 
 /** A discrete range of values between `start` and `end` inclusive.
@@ -189,7 +174,6 @@ case class Interval(start: Long, end: Long) extends Iterable[Long] with PartialF
     else ((value - start) +% length) + start
 
   def toRange: Range = if isEmpty then 0 until 0 else start.toInt to end.toInt
-  def toNumericRange: NumericRange[Long] = NumericRange.inclusive(start, end, 1)
 
   override def toString: String = if isEmpty then "Interval.empty" else s"Interval($start..$end)"
 
@@ -216,7 +200,6 @@ object Diet:
   def apply(values: IterableOnce[Long]): Diet = build(values.iterator.map(v => Interval(v, v)))
 
   def apply(range: Range): Diet = empty.add(range)
-  def apply(range: NumericRange[Long]): Diet = empty.add(range)
   def apply(interval: Interval): Diet = empty.add(interval)
 
   @targetName("fromIntervals")
@@ -227,9 +210,6 @@ object Diet:
 
   @targetName("fromRanges")
   def apply(ranges: IterableOnce[Range]): Diet = build(ranges.iterator.map(Interval(_)))
-
-  @targetName("fromNumericRanges")
-  def apply(ranges: IterableOnce[NumericRange[Long]]): Diet = build(ranges.iterator.map(Interval(_)))
 
 /** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
   * as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
@@ -259,13 +239,11 @@ case class Diet private (intervals: TreeMap[Long, Long]) extends (Long => Boolea
       floor.exists((s, e) => start >= s && end <= e)
 
   def contains(range: Range): Boolean = contains(Interval(range))
-  def contains(range: NumericRange[Long]): Boolean = contains(Interval(range))
   def contains(interval: Interval): Boolean = contains(interval.start, interval.end)
 
   override def apply(value: Long): Boolean = contains(value)
   def apply(start: Long, end: Long): Boolean = contains(start, end)
   def apply(range: Range): Boolean = contains(range)
-  def apply(range: NumericRange[Long]): Boolean = contains(range)
   def apply(interval: Interval): Boolean = contains(interval)
 
   def isEmpty: Boolean = intervals.isEmpty
@@ -315,13 +293,11 @@ case class Diet private (intervals: TreeMap[Long, Long]) extends (Long => Boolea
     * @throws IllegalArgumentException if the range has a step other than 1
     */
   def add(range: Range): Diet = add(Interval(range))
-  def add(range: NumericRange[Long]): Diet = add(Interval(range))
   def add(interval: Interval): Diet = add(interval.start, interval.end)
 
   def +(value: Long): Diet = add(value)
   def +(start: Long, end: Long): Diet = add(start, end)
   def +(range: Range): Diet = add(range)
-  def +(range: NumericRange[Long]): Diet = add(range)
   def +(interval: Interval): Diet = add(interval)
 
   /** Removes a single value from the tree.
@@ -364,13 +340,11 @@ case class Diet private (intervals: TreeMap[Long, Long]) extends (Long => Boolea
     * @throws IllegalArgumentException if the range has a step other than 1
     */
   def remove(range: Range): Diet = remove(Interval(range))
-  def remove(range: NumericRange[Long]): Diet = remove(Interval(range))
   def remove(interval: Interval): Diet = remove(interval.start, interval.end)
 
   def -(value: Long): Diet = remove(value)
   def -(start: Long, end: Long): Diet = remove(start, end)
   def -(range: Range): Diet = remove(range)
-  def -(range: NumericRange[Long]): Diet = remove(range)
   def -(interval: Interval): Diet = remove(interval)
 
   /** Returns the union of this diet and another.
