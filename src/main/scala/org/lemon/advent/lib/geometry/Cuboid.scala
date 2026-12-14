@@ -2,47 +2,44 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
 
-import scala.math.Integral.Implicits.*
-
 object Cuboid:
   /** @return the smallest cuboid enclosing all the points */
-  def apply[N: Integral](points: Iterable[Point3[N]]): Cuboid[N] =
+  def apply(points: Iterable[Point3]): Cuboid =
     val (xs, ys, zs) = (points.map(_.x), points.map(_.y), points.map(_.z))
     Cuboid(Interval(xs.min, xs.max), Interval(ys.min, ys.max), Interval(zs.min, zs.max))
 
-  def apply(xRange: Range, yRange: Range, zRange: Range): Cuboid[Int] =
-    Cuboid(xRange.toInterval, yRange.toInterval, zRange.toInterval)
+  def apply(xRange: Range, yRange: Range, zRange: Range): Cuboid =
+    Cuboid(Interval[Long](xRange), Interval[Long](yRange), Interval[Long](zRange))
 
   /** @return a cuboid of the given size, starting at the origin */
-  def apply[N: Integral](width: N, height: N, depth: N): Cuboid[N] =
-    Cuboid(Interval(`0`, width - `1`), Interval(`0`, height - `1`), Interval(`0`, depth - `1`))
+  def apply(width: Long, height: Long, depth: Long): Cuboid =
+    Cuboid(Interval(0L, width - 1), Interval(0L, height - 1), Interval(0L, depth - 1))
 
-  given [N]: Conversion[Cuboid[N], Iterator[Point3[N]]] = _.iterator
+  given Conversion[Cuboid, Iterator[Point3]] = _.iterator
 
-/** A 3d cuboid with generic integral bounds.
+/** A 3d cuboid.
   * @param xRange the x bounds of the cuboid
   * @param yRange the y bounds of the cuboid
   * @param zRange the z bounds of the cuboid
-  * @tparam N the numeric type for coordinates
   */
-case class Cuboid[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange: Interval[N]):
-  def left: N = xRange.min
-  def right: N = xRange.max
-  def top: N = yRange.min
-  def bottom: N = yRange.max
-  def front: N = zRange.min
-  def back: N = zRange.max
+case class Cuboid(xRange: Interval[Long], yRange: Interval[Long], zRange: Interval[Long]):
+  def left: Long = xRange.min
+  def right: Long = xRange.max
+  def top: Long = yRange.min
+  def bottom: Long = yRange.max
+  def front: Long = zRange.min
+  def back: Long = zRange.max
 
-  def topLeftFront: Point3[N] = Point3(left, top, front)
-  def topRightFront: Point3[N] = Point3(right, top, front)
-  def bottomLeftFront: Point3[N] = Point3(left, bottom, front)
-  def bottomRightFront: Point3[N] = Point3(right, bottom, front)
-  def topLeftBack: Point3[N] = Point3(left, top, back)
-  def topRightBack: Point3[N] = Point3(right, top, back)
-  def bottomLeftBack: Point3[N] = Point3(left, bottom, back)
-  def bottomRightBack: Point3[N] = Point3(right, bottom, back)
+  def topLeftFront: Point3 = Point3(left, top, front)
+  def topRightFront: Point3 = Point3(right, top, front)
+  def bottomLeftFront: Point3 = Point3(left, bottom, front)
+  def bottomRightFront: Point3 = Point3(right, bottom, front)
+  def topLeftBack: Point3 = Point3(left, top, back)
+  def topRightBack: Point3 = Point3(right, top, back)
+  def bottomLeftBack: Point3 = Point3(left, bottom, back)
+  def bottomRightBack: Point3 = Point3(right, bottom, back)
 
-  def corners: Seq[Point3[N]] = Seq(
+  def corners: Seq[Point3] = Seq(
     topLeftFront,
     topRightFront,
     bottomRightFront,
@@ -53,65 +50,65 @@ case class Cuboid[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange:
     bottomLeftBack,
   )
 
-  def width: N = xRange.length
-  def height: N = yRange.length
-  def depth: N = zRange.length
+  def width: Long = xRange.length
+  def height: Long = yRange.length
+  def depth: Long = zRange.length
 
-  def size: N = width * height * depth
+  def size: Long = width * height * depth
 
   /** @return the total area of the cuboid's faces */
-  def surfaceArea: N =
-    if isEmpty then `0` else fromInt[N](2) * (width * height + height * depth + width * depth)
+  def surfaceArea: Long =
+    if isEmpty then 0 else 2 * (width * height + height * depth + width * depth)
 
   def isEmpty: Boolean = xRange.isEmpty || yRange.isEmpty || zRange.isEmpty
   def nonEmpty: Boolean = !isEmpty
 
-  def contains(point: Point3[N]): Boolean =
+  def contains(point: Point3): Boolean =
     xRange.contains(point.x) && yRange.contains(point.y) && zRange.contains(point.z)
-  def apply(point: Point3[N]): Boolean = contains(point)
+  def apply(point: Point3): Boolean = contains(point)
 
   /** @return all the points in the cuboid, by z, then y, then x */
-  def iterator: Iterator[Point3[N]] =
+  def iterator: Iterator[Point3] =
     for z <- zRange.iterator; y <- yRange.iterator; x <- xRange.iterator yield Point3(x, y, z)
 
-  def leftFace: Cuboid[N] = copy(xRange = Interval(left, left))
-  def rightFace: Cuboid[N] = copy(xRange = Interval(right, right))
-  def topFace: Cuboid[N] = copy(yRange = Interval(top, top))
-  def bottomFace: Cuboid[N] = copy(yRange = Interval(bottom, bottom))
-  def frontFace: Cuboid[N] = copy(zRange = Interval(front, front))
-  def backFace: Cuboid[N] = copy(zRange = Interval(back, back))
+  def leftFace: Cuboid = copy(xRange = Interval(left, left))
+  def rightFace: Cuboid = copy(xRange = Interval(right, right))
+  def topFace: Cuboid = copy(yRange = Interval(top, top))
+  def bottomFace: Cuboid = copy(yRange = Interval(bottom, bottom))
+  def frontFace: Cuboid = copy(zRange = Interval(front, front))
+  def backFace: Cuboid = copy(zRange = Interval(back, back))
 
   /** @return the 6 faces, each a cuboid one wide along its axis */
-  def faces: Seq[Cuboid[N]] = Seq(leftFace, rightFace, topFace, bottomFace, frontFace, backFace)
+  def faces: Seq[Cuboid] = Seq(leftFace, rightFace, topFace, bottomFace, frontFace, backFace)
 
   /** Returns the octants of this cuboid. If the cuboid has an odd length along an axis,
     * the middle slice is in the left, top, or front octants.
     * @return the non-empty octants of this cuboid
     */
-  def octants: Seq[Cuboid[N]] = for x <- xRange.halves; y <- yRange.halves; z <- zRange.halves yield Cuboid(x, y, z)
+  def octants: Seq[Cuboid] = for x <- xRange.halves; y <- yRange.halves; z <- zRange.halves yield Cuboid(x, y, z)
 
-  def expand(n: N): Cuboid[N] = Cuboid(xRange.expand(n), yRange.expand(n), zRange.expand(n))
-  def contract(n: N): Cuboid[N] = Cuboid(xRange.contract(n), yRange.contract(n), zRange.contract(n))
+  def expand(n: Long): Cuboid = Cuboid(xRange.expand(n), yRange.expand(n), zRange.expand(n))
+  def contract(n: Long): Cuboid = Cuboid(xRange.contract(n), yRange.contract(n), zRange.contract(n))
 
-  def translate(offset: Point3[N]): Cuboid[N] =
+  def translate(offset: Point3): Cuboid =
     Cuboid(xRange.shift(offset.x), yRange.shift(offset.y), zRange.shift(offset.z))
 
-  def encloses(rhs: Cuboid[N]): Boolean =
+  def encloses(rhs: Cuboid): Boolean =
     rhs.isEmpty ||
       xRange.containsSlice(rhs.xRange) && yRange.containsSlice(rhs.yRange) && zRange.containsSlice(rhs.zRange)
 
-  def overlaps(rhs: Cuboid[N]): Boolean =
+  def overlaps(rhs: Cuboid): Boolean =
     xRange.intersects(rhs.xRange) && yRange.intersects(rhs.yRange) && zRange.intersects(rhs.zRange)
-  def intersects(rhs: Cuboid[N]): Boolean = overlaps(rhs)
+  def intersects(rhs: Cuboid): Boolean = overlaps(rhs)
 
-  def intersect(rhs: Cuboid[N]): Cuboid[N] = Cuboid(xRange & rhs.xRange, yRange & rhs.yRange, zRange & rhs.zRange)
-  def &(rhs: Cuboid[N]): Cuboid[N] = intersect(rhs)
+  def intersect(rhs: Cuboid): Cuboid = Cuboid(xRange & rhs.xRange, yRange & rhs.yRange, zRange & rhs.zRange)
+  def &(rhs: Cuboid): Cuboid = intersect(rhs)
 
   /** Returns the points in this cuboid that are not in `rhs`, as disjoint cuboids.
     * @param rhs the cuboid to remove
     * @return the disjoint cuboids
     */
-  def diff(rhs: Cuboid[N]): Seq[Cuboid[N]] =
+  def diff(rhs: Cuboid): Seq[Cuboid] =
     val common = intersect(rhs)
     if isEmpty then Seq.empty
     else if common.isEmpty then Seq(this)
@@ -120,18 +117,15 @@ case class Cuboid[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange:
         (Diet(yRange) - common.yRange).iterator.map(y => Cuboid(common.xRange, y, zRange)) ++
         (Diet(zRange) - common.zRange).iterator.map(z => Cuboid(common.xRange, common.yRange, z))
 
-  def --(rhs: Cuboid[N]): Seq[Cuboid[N]] = diff(rhs)
+  def --(rhs: Cuboid): Seq[Cuboid] = diff(rhs)
 
-  def clamp(point: Point3[N]): Point3[N] = Point3(xRange.clamp(point.x), yRange.clamp(point.y), zRange.clamp(point.z))
+  def clamp(point: Point3): Point3 = Point3(xRange.clamp(point.x), yRange.clamp(point.y), zRange.clamp(point.z))
 
-  def wrap(point: Point3[N]): Point3[N] = Point3(xRange.wrap(point.x), yRange.wrap(point.y), zRange.wrap(point.z))
+  def wrap(point: Point3): Point3 = Point3(xRange.wrap(point.x), yRange.wrap(point.y), zRange.wrap(point.z))
 
-  def xy: Rect =
-    Rect(Interval(xRange.start.toLong, xRange.end.toLong), Interval(yRange.start.toLong, yRange.end.toLong))
-  def xz: Rect =
-    Rect(Interval(xRange.start.toLong, xRange.end.toLong), Interval(zRange.start.toLong, zRange.end.toLong))
-  def yz: Rect =
-    Rect(Interval(yRange.start.toLong, yRange.end.toLong), Interval(zRange.start.toLong, zRange.end.toLong))
+  def xy: Rect = Rect(xRange, yRange)
+  def xz: Rect = Rect(xRange, zRange)
+  def yz: Rect = Rect(yRange, zRange)
 
   override def hashCode: Int =
     (xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##) * (0x9e3779b9 * 0x9e3779b9) + zRange.##

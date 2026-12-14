@@ -6,7 +6,7 @@ import org.lemon.advent.lib.graph.*
 
 private object Day08:
 
-  type Coord = Point3[Long]
+  type Coord = Point3
 
   def parse(input: String) =
     input.linesIterator.map(line =>

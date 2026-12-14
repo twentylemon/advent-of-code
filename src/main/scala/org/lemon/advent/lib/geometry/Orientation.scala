@@ -3,7 +3,7 @@ package org.lemon.advent.lib.geometry
 import Point3.*
 
 object Orientation:
-  private def of(facing: Point3[Int], up: Point3[Int]) = values.find(o => o.facing == facing && o.up == up).get
+  private def of(facing: Point3, up: Point3) = values.find(o => o.facing == facing && o.up == up).get
 
   private val lefts = values.map(o => of(o.up.cross(o.facing), o.up))
   private val rights = values.map(o => of(o.facing.cross(o.up), o.up))
@@ -15,7 +15,7 @@ object Orientation:
   * @param facing the unit vector the orientation faces
   * @param up the unit vector pointing up, perpendicular to `facing`
   */
-enum Orientation(val facing: Point3[Int], val up: Point3[Int]):
+enum Orientation(val facing: Point3, val up: Point3):
   case UpLeft extends Orientation(unitUp, unitLeft)
   case UpRight extends Orientation(unitUp, unitRight)
   case UpIn extends Orientation(unitUp, unitIn)

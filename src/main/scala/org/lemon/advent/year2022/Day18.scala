@@ -15,5 +15,5 @@ private object Day18:
   def part2(input: String) =
     val cubes = input.linesIterator.map(parseCube).toSet
     val box = Cuboid(cubes).expand(1)
-    val air = fill((coord: Point3[Int]) => coord.adjacent.filter(box.contains).filterNot(cubes), box.topLeftFront)
+    val air = fill((coord: Point3) => coord.adjacent.filter(box.contains).filterNot(cubes), box.topLeftFront)
     cubes.toSeq.map(_.adjacent.count(air)).sum

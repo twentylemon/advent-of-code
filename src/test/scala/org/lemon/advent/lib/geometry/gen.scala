@@ -9,8 +9,8 @@ import org.scalacheck.Shrink.*
 given Arbitrary[Coord] = Arbitrary(Gen.resultOf(Coord(_, _)))
 given Shrink[Coord] = Shrink { case Coord(x, y) => shrink((x, y)).map(Coord(_, _)) }
 
-given Arbitrary[Point3[Int]] = Arbitrary(Gen.resultOf(Point3.apply[Int]))
-given Shrink[Point3[Int]] = Shrink { case Point3(x, y, z) => shrink((x, y, z)).map(Point3.apply[Int]) }
+given Arbitrary[Point3] = Arbitrary(Gen.resultOf(Point3.apply))
+given Shrink[Point3] = Shrink { case Point3(x, y, z) => shrink((x, y, z)).map(Point3.apply) }
 
 given Arbitrary[Direction] = Arbitrary(Gen.oneOf(Direction.values.toSeq))
 
@@ -31,12 +31,12 @@ given Shrink[Area] = Shrink { case Area(xRange, yRange) =>
   shrink((xRange, yRange)).map(Area.apply.tupled)
 }
 
-given Arbitrary[Cuboid[Int]] =
-  val bound = Gen.choose(-12, 12)
+given Arbitrary[Cuboid] =
+  val bound = Gen.choose(-12L, 12L)
   val interval = for a <- bound; b <- bound yield Interval(a min b, a max b)
   Arbitrary(Gen.zip(interval, interval, interval).map((x, y, z) => Cuboid(x, y, z)))
 
-given Shrink[Cuboid[Int]] = Shrink { case Cuboid(x, y, z) =>
+given Shrink[Cuboid] = Shrink { case Cuboid(x, y, z) =>
   shrink((x.start, x.end, y.start, y.end, z.start, z.end))
     .filter((x1, x2, y1, y2, z1, z2) => x1 <= x2 && y1 <= y2 && z1 <= z2)
     .map((x1, x2, y1, y2, z1, z2) => Cuboid(Interval(x1, x2), Interval(y1, y2), Interval(z1, z2)))
