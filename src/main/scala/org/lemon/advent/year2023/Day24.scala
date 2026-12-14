@@ -64,7 +64,7 @@ private object Day24:
     def cross(lhs: Hail, rhs: Hail): BigInt =
       val tl = t(lhs, intersection)
       val tr = t(rhs, intersection)
-      (tl * lhs.velocity.z + lhs.position.z - (tr * rhs.velocity.z + rhs.position.z)) / (tl - tr)
+      (lhs.position.z + tl * lhs.velocity.z - (rhs.position.z + tr * rhs.velocity.z)) / (tl - tr)
 
     val (first, second) = (stones.head, stones.tail.head)
     val at = cross(first, second)
@@ -82,6 +82,6 @@ private object Day24:
         for
           at <- chuck(stones)
           vz <- z(stones, at)
-        yield at._1 + at._2 + t(stones.head, at) * (BigInt(stones.head.velocity.z) - vz) + stones.head.position.z
+        yield at._1 + at._2 + t(stones.head, at) * (stones.head.velocity.z - vz) + stones.head.position.z
       )
       .head
