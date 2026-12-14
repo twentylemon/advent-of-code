@@ -10,7 +10,7 @@ import org.scalacheck.Prop.*
 
 class RectTest extends UnitTest:
   val emptyArea: Gen[Area] =
-    def emptied(range: Interval[Long]) = Gen.oneOf(range, Interval(range.start, range.start - 1))
+    def emptied(range: Interval) = Gen.oneOf(range, Interval(range.start, range.start - 1))
     for
       area <- arbitrary[Area]
       x <- emptied(area.xRange)

@@ -12,11 +12,11 @@ object Rect:
     Rect(xRange = Interval(xs.min, xs.max), yRange = Interval(ys.min, ys.max))
 
   def apply(grid: Seq[Seq[?]]): Rect =
-    Rect(yRange = Interval[Long](grid.indices), xRange = Interval[Long](grid.head.indices))
+    Rect(yRange = Interval(grid.indices), xRange = Interval(grid.head.indices))
 
   @targetName("fromLines")
   def apply(lines: Seq[String]): Rect =
-    Rect(yRange = Interval[Long](lines.indices), xRange = Interval[Long](lines.head.indices))
+    Rect(yRange = Interval(lines.indices), xRange = Interval(lines.head.indices))
 
   def apply(left: Long, right: Long, top: Long, bottom: Long): Rect =
     Rect(Interval(left, right), Interval(top, bottom))
@@ -30,7 +30,7 @@ object Rect:
   * @param xRange the x bounds of the rectangle
   * @param yRange the y bounds of the rectangle
   */
-case class Rect(xRange: Interval[Long], yRange: Interval[Long]):
+case class Rect(xRange: Interval, yRange: Interval):
   def left: Long = xRange.min
   def right: Long = xRange.max
   def top: Long = yRange.min

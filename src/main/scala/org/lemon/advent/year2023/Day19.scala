@@ -43,7 +43,7 @@ private object Day19:
       .flatMap(_.values)
       .sum
 
-  def countAccepted(flow: Seq[Flow], ranges: Map[Char, Interval[Int]], workflows: Map[String, Seq[Flow]]): Long =
+  def countAccepted(flow: Seq[Flow], ranges: Map[Char, Interval], workflows: Map[String, Seq[Flow]]): Long =
     val Flow(v, op, lit, dest) = flow.head
     val (good, bad) = op match
       case '>' => ranges(v).span(_ <= lit).swap

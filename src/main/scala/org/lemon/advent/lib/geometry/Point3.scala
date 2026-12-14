@@ -61,9 +61,9 @@ case class Point3(x: Long, y: Long, z: Long):
     val (dx, dy, dz) = (x - rhs.x, y - rhs.y, z - rhs.z)
     dx * dx + dy * dy + dz * dz
 
-  def xInterval(rhs: Point3): Interval[Long] = Interval(x min rhs.x, x max rhs.x)
-  def yInterval(rhs: Point3): Interval[Long] = Interval(y min rhs.y, y max rhs.y)
-  def zInterval(rhs: Point3): Interval[Long] = Interval(z min rhs.z, z max rhs.z)
+  def xInterval(rhs: Point3): Interval = Interval(x min rhs.x, x max rhs.x)
+  def yInterval(rhs: Point3): Interval = Interval(y min rhs.y, y max rhs.y)
+  def zInterval(rhs: Point3): Interval = Interval(z min rhs.z, z max rhs.z)
   def bounding(rhs: Point3): Cuboid =
     Cuboid(xRange = xInterval(rhs), yRange = yInterval(rhs), zRange = zInterval(rhs))
 

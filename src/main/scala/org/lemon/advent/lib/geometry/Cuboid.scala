@@ -9,11 +9,11 @@ object Cuboid:
     Cuboid(Interval(xs.min, xs.max), Interval(ys.min, ys.max), Interval(zs.min, zs.max))
 
   def apply(xRange: Range, yRange: Range, zRange: Range): Cuboid =
-    Cuboid(Interval[Long](xRange), Interval[Long](yRange), Interval[Long](zRange))
+    Cuboid(Interval(xRange), Interval(yRange), Interval(zRange))
 
   /** @return a cuboid of the given size, starting at the origin */
   def apply(width: Long, height: Long, depth: Long): Cuboid =
-    Cuboid(Interval(0L, width - 1), Interval(0L, height - 1), Interval(0L, depth - 1))
+    Cuboid(Interval(0, width - 1), Interval(0, height - 1), Interval(0, depth - 1))
 
   given Conversion[Cuboid, Iterator[Point3]] = _.iterator
 
@@ -22,7 +22,7 @@ object Cuboid:
   * @param yRange the y bounds of the cuboid
   * @param zRange the z bounds of the cuboid
   */
-case class Cuboid(xRange: Interval[Long], yRange: Interval[Long], zRange: Interval[Long]):
+case class Cuboid(xRange: Interval, yRange: Interval, zRange: Interval):
   def left: Long = xRange.min
   def right: Long = xRange.max
   def top: Long = yRange.min

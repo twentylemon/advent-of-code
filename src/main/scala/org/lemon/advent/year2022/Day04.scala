@@ -4,11 +4,11 @@ import org.lemon.advent.lib.*
 
 private object Day04:
 
-  private def parseRange(in: String): Interval[Int] =
+  private def parseRange(in: String): Interval =
     val bounds = in.split('-')
     bounds(0).toInt to bounds(1).toInt
 
-  private def contains(lhs: Interval[Int], rhs: Interval[Int]) =
+  private def contains(lhs: Interval, rhs: Interval) =
     lhs.containsSlice(rhs) || rhs.containsSlice(lhs)
 
   def part1(input: String) = input.linesIterator
