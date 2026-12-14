@@ -8,7 +8,7 @@ private object Day16:
 
   def parse = Coord.gridToMap
 
-  def adjacency(grid: Map[Coord, Char])(reindeer: (Coord, Direction)): Seq[((Coord, Direction), Int)] =
+  def adjacency(grid: Map[Coord, Char])(reindeer: (Coord, Direction)): Seq[((Coord, Direction), Long)] =
     val (coord, dir) = reindeer
     val step = coord + dir
     if grid(step) == '#' then

@@ -13,7 +13,7 @@ private object Day16:
     case s"Valve $id has flow rate=$rate; $_ $_ to $_ $tunnels" =>
       Valve(id = id, rate = rate.toInt, tunnels = tunnels.csv)
 
-  def maxFlow(startValve: String, timeLimit: Int, turnsRemaining: Int, allValves: Seq[Valve]): Int =
+  def maxFlow(startValve: String, timeLimit: Int, turnsRemaining: Int, allValves: Seq[Valve]): Long =
     val valveByName = allValves.map(v => v.id -> v).toMap
     val flowValves = allValves.filter(_.rate > 0)
     val flowValveIndex = flowValves.zipWithIndex.toMap
@@ -25,7 +25,7 @@ private object Day16:
       (to, distance) <- distanceFrom(adjacency, from)
     yield (from, to) -> distance).toMap
 
-    lazy val compute: (String, Int, BitSet, Int) => Int = memoize { (valve, timeLeft, openValves, turnsLeft) =>
+    lazy val compute: (String, Long, BitSet, Int) => Long = memoize { (valve, timeLeft, openValves, turnsLeft) =>
       val best = flowValveIndex
         .filterNot((_, idx) => openValves(idx))
         .flatMap((target, idx) =>
@@ -37,7 +37,7 @@ private object Day16:
             )
         )
         .maxOption
-        .getOrElse(0)
+        .getOrElse(0L)
 
       // elebro takes over
       if turnsLeft > 0 then best.max(compute(startValve, timeLimit, openValves, turnsLeft - 1))
@@ -46,10 +46,10 @@ private object Day16:
 
     compute(startValve, timeLimit, BitSet.empty, turnsRemaining)
 
-  def part1(input: String): Int =
+  def part1(input: String): Long =
     val allValves = input.linesIterator.map(parseValve).toSeq
     maxFlow("AA", 30, 0, allValves)
 
-  def part2(input: String): Int =
+  def part2(input: String): Long =
     val allValves = input.linesIterator.map(parseValve).toSeq
     maxFlow("AA", 26, 1, allValves)

@@ -43,7 +43,7 @@ private object Day24:
         .filterNot(blizzards)
         .map(Step(_, time))
 
-    pathFind(adjacency, _.at.manhattan(maze.end).toInt, start, _.at == maze.end).get.at
+    pathFind(adjacency, _.at.manhattan(maze.end), start, _.at == maze.end).get.at
 
   def part1(input: String) =
     val maze = parseBoard(input)

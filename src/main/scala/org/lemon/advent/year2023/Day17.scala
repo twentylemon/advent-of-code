@@ -24,10 +24,10 @@ private object Day17:
 
       (turns ++ forward)
         .filter(s => grid.isDefinedAt(s.at))
-        .map(s => s -> grid(s.at))
+        .map(s => s -> grid(s.at).toLong)
 
     val starts = Seq(State(Coord.origin, Direction.Right, 0), State(Coord.origin, Direction.Down, 0))
-    pathFind(adjacency, _.at.manhattan(end).toInt, starts, _.at == end).get.distance
+    pathFind(adjacency, _.at.manhattan(end), starts, _.at == end).get.distance
 
   def part1(input: String) = solve(parse(input), 1, 3)
 

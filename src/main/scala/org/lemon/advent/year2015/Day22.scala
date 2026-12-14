@@ -34,7 +34,7 @@ private object Day22:
   def adjacency(boss: Guy)(state: State) =
     val adobe = effects(state).copy(hp = state.hp - state.dying)
     if adobe.hp <= 0 then Seq.empty
-    else if adobe.bossHp <= 0 then Seq(adobe -> 0)
+    else if adobe.bossHp <= 0 then Seq(adobe -> 0L)
     else
       for
         spell <- spells
@@ -46,12 +46,12 @@ private object Day22:
           if bossEffects.bossHp <= 0 then bossEffects
           else bossEffects.copy(hp = bossEffects.hp - (boss.damage - (if bossEffects.shield > 0 then 7 else 0)).max(1))
         if afterBoss.bossHp <= 0 || afterBoss.hp > 0
-      yield (afterBoss, spell.manaCost)
+      yield (afterBoss, spell.manaCost.toLong)
 
   def bossHpAfterDot(state: State): Int =
     Iterator.iterate(state)(effects).find(s => s.shield <= 0 && s.poison <= 0 && s.recharge <= 0).get.bossHp
 
-  def manaToKill(cost: Int, dealt: Int)(state: State): Int =
+  def manaToKill(cost: Int, dealt: Int)(state: State): Long =
     bossHpAfterDot(state).max(0) * cost / dealt
 
   def cheapestDamage: (Int, Int) =

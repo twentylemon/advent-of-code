@@ -32,7 +32,7 @@ class FillTest extends UnitTest:
     val gen =
       for
         query <- queryGen(minEdgeWeight = 0)
-        max <- Gen.choose(0, query.graph.distancesFrom(query.start).values.max)
+        max <- Gen.choose(0L, query.graph.distancesFrom(query.start).values.max)
       yield (query, max)
     check(forAll(gen) { case (Query(graph, start, _), max) =>
       distanceFrom(graph.adjacency, start, max) == graph.distancesFrom(start).filter(_._2 <= max)
@@ -49,7 +49,7 @@ class FillTest extends UnitTest:
     val gen =
       for
         query <- queryGen(maxEdgeWeight = 1)
-        max <- Gen.choose(0, query.graph.size - 1)
+        max <- Gen.choose(0L, query.graph.size - 1L)
       yield (query, max)
     check(forAll(gen) { case (Query(graph, start, _), max) =>
       distanceFrom(graph.unitAdjacency, start, max) == graph.distancesFrom(start).filter(_._2 <= max)

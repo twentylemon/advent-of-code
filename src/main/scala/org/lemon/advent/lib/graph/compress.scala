@@ -2,9 +2,7 @@ package org.lemon.advent.lib.graph
 
 import org.lemon.advent.lib.*
 
-import scala.annotation.tailrec
-import scala.math.Numeric.Implicits.*
-import scala.math.Ordering.Implicits.*
+import scala.annotation.{tailrec, targetName}
 
 /** Compresses a graph by keeping only the specified important nodes and computing
   * shortest path distances between them. Only nodes that are directly connected
@@ -17,13 +15,12 @@ import scala.math.Ordering.Implicits.*
   * @param keepNodes the important nodes to keep in the compressed graph
   * @return a weighted graph containing only the important nodes with edges weighted by shortest path distances
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def compress[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], keepNodes: Set[N]): WeightedGraph[N, D] =
+def compress[N](adjacency: N => IterableOnce[(N, Long)], keepNodes: Set[N]): WeightedGraph[N] =
   // one dijkstra per important node, which records but does not walk through the other important nodes
-  def edgesFrom(start: N): Map[N, D] =
+  def edgesFrom(start: N): Map[N, Long] =
     @tailrec
-    def search(queue: MinQueue[D, N], best: Map[N, D], found: Map[N, D]): Map[N, D] =
+    def search(queue: MinQueue[Long, N], best: Map[N, Long], found: Map[N, Long]): Map[N, Long] =
       queue.dequeue match
         case None => found
         case Some((cost, node, rest)) if cost > best(node) => search(rest, best, found)
@@ -38,8 +35,7 @@ def compress[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], keepNodes: Set
           }
           search(nextQueue, nextBest, found)
 
-    val zero = `0`
-    search(MinQueue(zero, start), Map(start -> zero), Map.empty)
+    search(MinQueue(0L, start), Map(start -> 0L), Map.empty)
 
   keepNodes.iterator.map(node => node -> edgesFrom(node)).toMap
 
@@ -53,7 +49,8 @@ def compress[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], keepNodes: Set
   * @return a weighted graph containing only the important nodes with edges weighted by shortest path distances
   * @tparam N the node type
   */
-def compress[N](adjacency: N => IterableOnce[N], keepNodes: Set[N]): WeightedGraph[N, Int] =
+@targetName("unitCompress")
+def compress[N](adjacency: N => IterableOnce[N], keepNodes: Set[N]): WeightedGraph[N] =
   compress(unitAdjacency(adjacency), keepNodes)
 
 /** Finds junction nodes in the graph - nodes with more than two connections.

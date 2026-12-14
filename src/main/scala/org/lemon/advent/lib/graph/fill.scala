@@ -2,10 +2,8 @@ package org.lemon.advent.lib.graph
 
 import org.lemon.advent.lib.*
 
-import scala.annotation.tailrec
+import scala.annotation.{tailrec, targetName}
 import scala.collection.immutable.Queue
-import scala.math.Numeric.Implicits.*
-import scala.math.Ordering.Implicits.*
 
 /** Performs a fill of the graph from the starting node, returning
   * the set of all reachable nodes.
@@ -35,15 +33,14 @@ def fill[N](adjacency: N => IterableOnce[N], start: N): Set[N] =
   * @param maxDistance the maximum distance to explore, or `None` to explore every reachable node
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
-  * @tparam D the distance type
   */
-private def distanceFrom[N, D: Numeric](
-    adjacency: N => IterableOnce[(N, D)],
+private def distanceFrom[N](
+    adjacency: N => IterableOnce[(N, Long)],
     start: N,
-    maxDistance: Option[D],
-): Map[N, D] =
+    maxDistance: Option[Long],
+): Map[N, Long] =
   @tailrec
-  def loop(queue: Queue[N], distances: Map[N, D]): Map[N, D] = queue.dequeueOption match
+  def loop(queue: Queue[N], distances: Map[N, Long]): Map[N, Long] = queue.dequeueOption match
     case None => distances
     case Some((node, rest)) =>
       val dist = distances(node)
@@ -55,7 +52,7 @@ private def distanceFrom[N, D: Numeric](
       }
       loop(nextQueue, nextDistances)
 
-  loop(Queue(start), Map(start -> `0`))
+  loop(Queue(start), Map(start -> 0L))
 
 /** Performs a breadth first fill of the graph from the starting node up to a maximum distance,
   * returning the distance to all reachable nodes within that limit.
@@ -65,9 +62,8 @@ private def distanceFrom[N, D: Numeric](
   * @param maxDistance the maximum distance to explore
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, maxDistance: D): Map[N, D] =
+def distanceFrom[N](adjacency: N => IterableOnce[(N, Long)], start: N, maxDistance: Long): Map[N, Long] =
   distanceFrom(adjacency, start, Some(maxDistance))
 
 /** Performs a breadth first fill of the graph from the starting node, returning
@@ -77,9 +73,8 @@ def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, 
   * @param start the start node
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N): Map[N, D] =
+def distanceFrom[N](adjacency: N => IterableOnce[(N, Long)], start: N): Map[N, Long] =
   distanceFrom(adjacency, start, None)
 
 /** Performs a breadth first fill of the graph from the starting node, returning
@@ -90,7 +85,8 @@ def distanceFrom[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N):
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
   */
-def distanceFrom[N](adjacency: N => IterableOnce[N], start: N): Map[N, Int] =
+@targetName("unitDistanceFrom")
+def distanceFrom[N](adjacency: N => IterableOnce[N], start: N): Map[N, Long] =
   distanceFrom(unitAdjacency(adjacency), start)
 
 /** Performs a breadth first fill of the graph from the starting node up to a maximum distance,
@@ -103,7 +99,8 @@ def distanceFrom[N](adjacency: N => IterableOnce[N], start: N): Map[N, Int] =
   * @return the map of reachable nodes to their distances from `start`
   * @tparam N the node type
   */
-def distanceFrom[N](adjacency: N => IterableOnce[N], start: N, maxDistance: Int): Map[N, Int] =
+@targetName("unitDistanceFrom")
+def distanceFrom[N](adjacency: N => IterableOnce[N], start: N, maxDistance: Long): Map[N, Long] =
   distanceFrom(unitAdjacency(adjacency), start, maxDistance)
 
 /** Performs a breadth first fill of the graph from the starting node to the ending nodes, returning
@@ -116,17 +113,16 @@ def distanceFrom[N](adjacency: N => IterableOnce[N], start: N, maxDistance: Int)
   * @param ends function to check if a node is an ending node
   * @return the set of all paths from `start` to any of `ends`
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def allPaths[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends: N => Boolean): Set[Path[N, D]] =
+def allPaths[N](adjacency: N => IterableOnce[(N, Long)], start: N, ends: N => Boolean): Set[Path[N]] =
   @tailrec
-  def loop(queue: Queue[Path[N, D]], paths: Set[Path[N, D]]): Set[Path[N, D]] = queue.dequeueOption match
+  def loop(queue: Queue[Path[N]], paths: Set[Path[N]]): Set[Path[N]] = queue.dequeueOption match
     case None => paths
     case Some((path @ Path(nodes, distance), rest)) =>
       val next = adjacency(path.at).iterator.map((next, dist) => Path(nodes :+ next, distance + dist))
       loop(rest ++ next, if ends(path.at) then paths + path else paths)
 
-  loop(Queue(Path(path = Vector(start), distance = `0`)), Set.empty)
+  loop(Queue(Path(path = Vector(start), distance = 0L)), Set.empty)
 
 /** Performs a breadth first fill of the graph from the starting node to the ending nodes, returning
   * all possible paths between them. The distance between each node is assumed to be one.
@@ -139,7 +135,8 @@ def allPaths[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends
   * @return the set of all paths from `start` to any of `ends`
   * @tparam N the node type
   */
-def allPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Set[Path[N, Int]] =
+@targetName("unitAllPaths")
+def allPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Set[Path[N]] =
   allPaths(unitAdjacency(adjacency), start, ends)
 
 /** Counts the paths from the starting node to the ending nodes, the same as `allPaths(adjacency, start, ends).size`
