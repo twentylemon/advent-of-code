@@ -10,7 +10,7 @@ import org.scalacheck.Prop.*
 
 class RectTest extends UnitTest:
   val emptyArea: Gen[Area] =
-    def emptied(range: Interval[Int]) = Gen.oneOf(range, Interval(range.start, range.start - 1))
+    def emptied(range: Interval[Long]) = Gen.oneOf(range, Interval(range.start, range.start - 1))
     for
       area <- arbitrary[Area]
       x <- emptied(area.xRange)
@@ -18,10 +18,10 @@ class RectTest extends UnitTest:
       if x.isEmpty || y.isEmpty
     yield Rect(x, y)
 
-  val growableArea: Gen[(Area, Int)] =
+  val growableArea: Gen[(Area, Long)] =
     for
       area <- arbitrary[Area]
-      n <- Gen.chooseNum(0, Int.MaxValue - Seq(area.left, area.right, area.top, area.bottom).map(_.abs).max)
+      n <- Gen.chooseNum(0L, Long.MaxValue - Seq(area.left, area.right, area.top, area.bottom).map(_.abs).max)
     yield (area, n)
 
   test("area contains all enclosed points") {

@@ -27,7 +27,7 @@ private object Day17:
         .map(s => s -> grid(s.at))
 
     val starts = Seq(State(Coord.origin, Direction.Right, 0), State(Coord.origin, Direction.Down, 0))
-    pathFind(adjacency, _.at.manhattan(end), starts, _.at == end).get.distance
+    pathFind(adjacency, _.at.manhattan(end).toInt, starts, _.at == end).get.distance
 
   def part1(input: String) = solve(parse(input), 1, 3)
 

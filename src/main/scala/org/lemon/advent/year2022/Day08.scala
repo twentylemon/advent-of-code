@@ -1,5 +1,6 @@
 package org.lemon.advent.year2022
 
+import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 
 private object Day08:

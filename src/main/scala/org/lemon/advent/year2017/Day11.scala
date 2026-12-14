@@ -16,7 +16,7 @@ private object Day11:
 
   def parse(input: String) = input.csv.map(moves)
 
-  def fewestSteps(end: Coord): Int =
+  def fewestSteps(end: Coord): Long =
     val points = Seq(-end.y, end.x, 0)
     points.max - points.min
 

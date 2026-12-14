@@ -29,7 +29,7 @@ private object Day07:
         case (name, Between(lhs, rhs)) => name -> Multiply(Add(Reference(lhs), Reference(rhs)), Literal(1 over 2))
       }
       Linear.solve(equations).flatMap(_.get(target)).get.toInt
-    Coord(solve(_.x), solve(_.y))
+    Coord(solve(_.x.toInt), solve(_.y.toInt))
 
   def part1(input: String) =
     val shovel = locate(parse(input), "SHOVEL")

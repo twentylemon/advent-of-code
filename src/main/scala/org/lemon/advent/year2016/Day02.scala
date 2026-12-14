@@ -9,7 +9,7 @@ private object Day02:
   def part1(input: String) =
     val directions = parse(input)
     val area = Area(3, 3)
-    directions.foldLeft((0, Coord(1, 1))) { case ((code, at), line) =>
+    directions.foldLeft((0L, Coord(1, 1))) { case ((code, at), line) =>
       val end = line.foldLeft(at)((pos, dir) => area.clamp(pos + dir))
       (10 * code + 3 * end.y + end.x + 1, end)
     }._1

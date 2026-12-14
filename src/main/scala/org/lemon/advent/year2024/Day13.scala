@@ -5,7 +5,7 @@ import org.lemon.advent.lib.geometry.*
 
 private object Day13:
 
-  type Coord = Point[Long]
+  type Coord = Point
 
   def parse(input: String): Seq[(Coord, Coord, Coord)] = input.chunks.map(_.linesIterator.toSeq).map {
     case Seq(

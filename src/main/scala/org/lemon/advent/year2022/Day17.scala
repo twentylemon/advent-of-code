@@ -5,7 +5,7 @@ import org.lemon.advent.lib.geometry.*
 
 private object Day17:
 
-  case class BoardState(board: Set[Coord], wind: String, cycle: Int, rock: Int, maxHeight: Int)
+  case class BoardState(board: Set[Coord], wind: String, cycle: Int, rock: Int, maxHeight: Long)
 
   val rocks: Seq[Seq[Coord]] = Seq(
     (0 to 3).map(Coord(_, 0)), // wide boy
@@ -28,7 +28,7 @@ private object Day17:
     if fall.exists(occupied(_, board)) then (afterWind, nextCycle) else trickle(board, fall, wind, nextCycle)
 
   def dropRock(state: BoardState) =
-    val nextRock = rocks(state.rock).translate((3, state.maxHeight + 4))
+    val nextRock = rocks(state.rock).translate((3L, state.maxHeight + 4))
     val (rest, cycle) = trickle(state.board, nextRock, state.wind, state.cycle)
     state.copy(
       board = state.board ++ rest,
@@ -45,7 +45,7 @@ private object Day17:
     rocksFallEveryoneDies(input).nth(2022).maxHeight
 
   def part2(input: String) =
-    def topProfile(s: BoardState): Seq[Int] =
+    def topProfile(s: BoardState): Seq[Long] =
       (1 to 7).map(x => s.maxHeight - s.board.filter(_.x == x).map(_.y).max)
 
     def sameState(s1: BoardState, s2: BoardState) =

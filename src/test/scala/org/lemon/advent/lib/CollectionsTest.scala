@@ -109,3 +109,11 @@ class CollectionsTest extends UnitTest:
       actual == expected
     })
   }
+
+  test("take(Long) matches take(Int)") {
+    check((xs: List[Int], n: Int) => xs.take(n.toLong) == xs.take(n))
+  }
+
+  test("drop(Long) matches drop(Int)") {
+    check((xs: List[Int], n: Int) => xs.drop(n.toLong) == xs.drop(n))
+  }

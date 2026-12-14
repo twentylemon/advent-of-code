@@ -16,10 +16,10 @@ private object Day15:
     val diff = (sensor.sensor.y - row).abs
     if diff <= sensor.distance then
       (sensor.sensor.x - sensor.distance + diff) to (sensor.sensor.x + sensor.distance - diff)
-    else 0 until 0
+    else 0L until 0L
 
   def coverageTree(sensors: Seq[Sensor], row: Int) =
-    sensors.foldLeft(Diet.empty[Int])((diet, sensor) => diet + coverage(sensor, row))
+    sensors.foldLeft(Diet.empty[Long])((diet, sensor) => diet + coverage(sensor, row))
 
   def part1(input: String, row: Int) =
     val sensors = input.linesIterator.map(parseSensor).toSeq

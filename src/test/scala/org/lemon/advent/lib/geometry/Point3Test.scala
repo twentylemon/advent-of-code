@@ -229,17 +229,19 @@ class Point3Test extends UnitTest:
   }
 
   test("projections are linear") {
-    val projections = Gen.oneOf[Point3[Int] => Point[Int]](_.xy, _.xz, _.yz)
-    check(forAll(Arbitrary.arbitrary[Point3[Int]], Arbitrary.arbitrary[Point3[Int]], projections) {
+    val point = Gen.resultOf(Point3.apply[Long])
+    val projections = Gen.oneOf[Point3[Long] => Point](_.xy, _.xz, _.yz)
+    check(forAll(point, point, projections) {
       (a, b, project) => project(a + b) == project(a) + project(b)
     })
   }
 
   test("the cross products of the projections are the components of the cross product") {
-    check((a: Point3[Int], b: Point3[Int]) =>
+    val point = Gen.resultOf(Point3.apply[Long])
+    check(forAll(point, point) { (a, b) =>
       val cross = a.cross(b)
       a.yz.cross(b.yz) == cross.x && a.xz.cross(b.xz) == -cross.y && a.xy.cross(b.xy) == cross.z
-    )
+    })
   }
 
   test("to[Int] is identity") {
