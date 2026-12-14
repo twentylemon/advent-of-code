@@ -63,9 +63,9 @@ case class Point[N: Integral](x: N, y: N):
   def within(distance: N, metric: (Point[N], Point[N]) => N): Iterator[Point[N]] =
     for
       dy <- Interval(-distance, distance).iterator
-      max <- Interval(`0`, distance).reverseIterator
+      max = Interval(`0`, distance).reverseIterator
         .find(dx => metric(this, Point(x + dx, y + dy)) <= distance)
-        .iterator
+        .getOrElse(`-1`)
       dx <- Interval(-max, max).iterator
     yield Point(x + dx, y + dy)
 
