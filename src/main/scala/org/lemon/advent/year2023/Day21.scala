@@ -10,7 +10,7 @@ private object Day21:
 
   def count(grid: Map[Coord, Char], start: Coord)(depth: Long): Long =
     def adjacency(coord: Coord) = coord.adjacent.filter(c => grid.getOrElse(c, '#') != '#')
-    distanceFrom(adjacency, start, depth.toInt).count((_, dist) => dist % 2 == depth % 2)
+    distanceFrom(adjacency, start, depth).count((_, dist) => dist % 2 == depth % 2)
 
   def part1(input: String, depth: Int = 64) =
     val grid = parse(input)

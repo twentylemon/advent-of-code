@@ -21,7 +21,7 @@ private object Day10:
 
   def startOf(grid: Map[Coord, Pipe]) = grid.values.find(_.char == 'S').get
 
-  def loopDistances(start: Coord, grid: Map[Coord, Pipe]): Map[Pipe, Int] =
+  def loopDistances(start: Coord, grid: Map[Coord, Pipe]): Map[Pipe, Long] =
     def adjacency(coord: Coord) = grid(coord).connections
       .filter(grid.contains)
       .filter(neigh => grid(neigh).connections.contains(coord))

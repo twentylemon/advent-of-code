@@ -10,7 +10,7 @@ class AllShortestPathsTest extends UnitTest:
   test("allShortestPaths finds exactly the shortest paths") {
     check(forAll(queryGen(maxSize = 7, maxEdgesPerNode = 3)) { case Query(graph, start, end) =>
       val all = graph.simplePaths(start, end)
-      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0)).toSet
+      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0L)).toSet
       allShortestPaths(graph.adjacency, start, _ == end) == shortest
     })
   }
@@ -18,7 +18,7 @@ class AllShortestPathsTest extends UnitTest:
   test("allShortestPaths with unit adjacency finds exactly the shortest paths") {
     check(forAll(queryGen(maxSize = 7, maxEdgesPerNode = 3, maxEdgeWeight = 1)) { case Query(graph, start, end) =>
       val all = graph.simplePaths(start, end)
-      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0)).toSet
+      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0L)).toSet
       allShortestPaths(graph.unitAdjacency, start, end) == shortest
     })
   }
@@ -31,7 +31,7 @@ class AllShortestPathsTest extends UnitTest:
       yield (query, ends.toSet)
     check(forAll(gen) { case (Query(graph, start, _), ends) =>
       val all = ends.toSeq.flatMap(graph.simplePaths(start, _))
-      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0)).toSet
+      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0L)).toSet
       allShortestPaths(graph.adjacency, start, ends) == shortest
     })
   }
@@ -44,7 +44,7 @@ class AllShortestPathsTest extends UnitTest:
       yield (query, ends.toSet)
     check(forAll(gen) { case (Query(graph, start, _), ends) =>
       val all = ends.toSeq.flatMap(graph.simplePaths(start, _))
-      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0)).toSet
+      val shortest = all.filter(_.distance == all.map(_.distance).minOption.getOrElse(0L)).toSet
       allShortestPaths(graph.unitAdjacency, start, ends) == shortest
     })
   }

@@ -17,13 +17,13 @@ private object Day23:
     case Direction(d) => Seq(from.move(d))
     case _ => from.adjacent
 
-  def scenicRoute(start: Coord, end: Coord, edges: WeightedGraph[Coord, Int]) =
+  def scenicRoute(start: Coord, end: Coord, edges: WeightedGraph[Coord]) =
     val nodes = edges.keys.toIndexedSeq
     val index = nodes.zipWithIndex.toMap
     val neighbours = nodes.map(node => edges(node).map((neigh, dist) => (index(neigh), dist)).toIndexedSeq)
     val target = index(end)
-    val paths = mutable.Buffer.empty[Int]
-    val queue = mutable.Queue((BitSet(index(start)), index(start), 0))
+    val paths = mutable.Buffer.empty[Long]
+    val queue = mutable.Queue((BitSet(index(start)), index(start), 0L))
     while queue.nonEmpty do
       val (path, cell, steps) = queue.dequeue()
       if cell == target then paths += steps
@@ -38,7 +38,7 @@ private object Day23:
     val grid = parse(input)
     val possibleSteps =
       grid.transform((coord, _) => neighbours(coord, grid).filter(c => grid.getOrElse(c, '#') != '#'))
-    scenicRoute(startOf(grid), endOf(grid), possibleSteps.transform((_, steps) => steps.map((_, 1))))
+    scenicRoute(startOf(grid), endOf(grid), possibleSteps.transform((_, steps) => steps.map((_, 1L))))
 
   def part2(input: String) =
     val grid = parse(input)

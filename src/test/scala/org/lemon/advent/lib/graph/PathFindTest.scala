@@ -10,7 +10,7 @@ class PathFindTest extends UnitTest:
   // scaling down the true remaining distance never overestimates, so it is admissible (but maybe not consistent)
   def admissible(graph: Graph, end: Int, scales: Seq[Double]) =
     val toEnd = graph.reversed.distancesFrom(end)
-    (node: Int) => toEnd.get(node).map(d => (d * scales(node)).toInt).getOrElse(0)
+    (node: Int) => toEnd.get(node).map(d => (d * scales(node)).toLong).getOrElse(0L)
 
   test("pathFind finds the shortest distance") {
     check(forAll(queryGen(minEdgeWeight = 0)) { case Query(graph, start, end) =>
@@ -34,7 +34,7 @@ class PathFindTest extends UnitTest:
     // direct edge first
     val detour =
       for
-        weights <- Gen.listOfN(4, Gen.choose(0, 20))
+        weights <- Gen.listOfN(4, Gen.choose(0L, 20L))
         rest <- graphGen(maxSize = 4, maxEdgesPerNode = 1, minEdgeWeight = 0)
       yield Query(
         Graph(4, List((0, 1, weights(0)), (1, 2, weights(1)), (0, 2, weights(2)), (2, 3, weights(3))) ++ rest.edges),

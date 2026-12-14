@@ -7,13 +7,13 @@ import org.scalacheck.*
 import org.scalacheck.Prop.*
 
 class CompressTest extends UnitTest:
-  def gen(minEdgeWeight: Int = 1, maxEdgeWeight: Int = 20) =
+  def gen(minEdgeWeight: Long = 1, maxEdgeWeight: Long = 20) =
     for
       graph <- graphGen(maxSize = 8, maxEdgesPerNode = 3, minEdgeWeight, maxEdgeWeight)
       important <- Gen.someOf(graph.nodes)
     yield (graph, important.toSet)
 
-  def corridorDistances(graph: Graph, important: Set[Int]): Map[Int, Set[(Int, Int)]] =
+  def corridorDistances(graph: Graph, important: Set[Int]): Map[Int, Set[(Int, Long)]] =
     important.map { from =>
       // can leave `from` and pass through unimportant nodes, but stops at the first other important node
       val corridors = graph.copy(edges = graph.edges.filter((f, t, _) => (f == from || !important(f)) && t != from))

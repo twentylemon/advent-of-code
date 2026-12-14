@@ -23,7 +23,7 @@ private object Day24:
       ids.filter(_ != from).map(to => (from, to) -> distances(invert(to)))
     ).toMap
 
-  def shortestRoute(route: Seq[Char], distances: Map[(Char, Char), Int]) =
+  def shortestRoute(route: Seq[Char], distances: Map[(Char, Char), Long]) =
     route.sliding2.map(distances).sum
 
   def part1(input: String) =

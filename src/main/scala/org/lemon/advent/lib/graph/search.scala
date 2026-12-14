@@ -2,10 +2,8 @@ package org.lemon.advent.lib.graph
 
 import org.lemon.advent.lib.*
 
-import scala.annotation.tailrec
+import scala.annotation.{tailrec, targetName}
 import scala.collection.immutable.Queue
-import scala.math.Numeric.Implicits.*
-import scala.math.Ordering.Implicits.*
 
 /** Performs an A* search of the graph from any of the `starts`, returning
   * the shortest path from one of them to the closest end. When `heuristic` always returns zero,
@@ -17,21 +15,20 @@ import scala.math.Ordering.Implicits.*
   * @param ends function to check if a node is an ending node
   * @return the shortest path from any start to the closest end, or empty if no end is reachable
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def pathFind[N, D: Numeric](
-    adjacency: N => IterableOnce[(N, D)],
-    heuristic: N => D,
+def pathFind[N](
+    adjacency: N => IterableOnce[(N, Long)],
+    heuristic: N => Long,
     starts: Iterable[N],
     ends: N => Boolean,
-): Option[Path[N, D]] =
+): Option[Path[N]] =
   @tailrec
-  def unwind(best: Map[N, (D, N)], node: N, path: List[N]): Vector[N] =
+  def unwind(best: Map[N, (Long, N)], node: N, path: List[N]): Vector[N] =
     val parent = best(node)._2
     if parent == node then (node :: path).toVector else unwind(best, parent, node :: path)
 
   @tailrec
-  def search(queue: MinQueue[D, (D, N)], best: Map[N, (D, N)]): Option[Path[N, D]] =
+  def search(queue: MinQueue[Long, (Long, N)], best: Map[N, (Long, N)]): Option[Path[N]] =
     queue.dequeue match
       case None => None
       case Some((_, (cost, node), rest)) if cost > best(node)._1 => search(rest, best)
@@ -45,11 +42,10 @@ def pathFind[N, D: Numeric](
         }
         search(nextQueue, nextBest)
 
-  val zero = `0`
-  val queue = starts.foldLeft(MinQueue.empty[D, (D, N)])((queue, start) =>
-    queue.enqueue(heuristic(start), (zero, start))
+  val queue = starts.foldLeft(MinQueue.empty[Long, (Long, N)])((queue, start) =>
+    queue.enqueue(heuristic(start), (0L, start))
   )
-  search(queue, starts.iterator.map(start => start -> (zero, start)).toMap)
+  search(queue, starts.iterator.map(start => start -> (0L, start)).toMap)
 
 /** Performs an A* search of the graph from `start`, returning
   * the shortest path to the closest end. When `heuristic` always returns zero,
@@ -61,14 +57,13 @@ def pathFind[N, D: Numeric](
   * @param ends function to check if a node is an ending node
   * @return the shortest path from `start` to the closest end, or empty if no end is reachable
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def pathFind[N, D: Numeric](
-    adjacency: N => IterableOnce[(N, D)],
-    heuristic: N => D,
+def pathFind[N](
+    adjacency: N => IterableOnce[(N, Long)],
+    heuristic: N => Long,
     start: N,
     ends: N => Boolean,
-): Option[Path[N, D]] =
+): Option[Path[N]] =
   pathFind(adjacency, heuristic, Seq(start), ends)
 
 /** Performs an A* search of the graph from `start` to `end`, returning
@@ -80,14 +75,13 @@ def pathFind[N, D: Numeric](
   * @param end the end node
   * @return the shortest path between `start` and `end`, or empty if no path exists
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def pathFind[N, D: Numeric](
-    adjacency: N => IterableOnce[(N, D)],
-    heuristic: N => D,
+def pathFind[N](
+    adjacency: N => IterableOnce[(N, Long)],
+    heuristic: N => Long,
     start: N,
     end: N,
-): Option[Path[N, D]] =
+): Option[Path[N]] =
   pathFind(adjacency, heuristic, start, end == _)
 
 /** Performs an A* search of the graph from `start`, returning
@@ -100,12 +94,13 @@ def pathFind[N, D: Numeric](
   * @return the shortest path from `start` to the closest end, or empty if no end is reachable
   * @tparam N the node type
   */
+@targetName("unitPathFind")
 def pathFind[N](
     adjacency: N => IterableOnce[N],
-    heuristic: N => Int,
+    heuristic: N => Long,
     start: N,
     ends: N => Boolean,
-): Option[Path[N, Int]] =
+): Option[Path[N]] =
   pathFind(unitAdjacency(adjacency), heuristic, start, ends)
 
 /** Performs an A* search of the graph from `start` to `end`, returning
@@ -118,7 +113,8 @@ def pathFind[N](
   * @return the shortest path between `start` and `end`, or empty if no path exists
   * @tparam N the node type
   */
-def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, end: N): Option[Path[N, Int]] =
+@targetName("unitPathFind")
+def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Long, start: N, end: N): Option[Path[N]] =
   pathFind(adjacency, heuristic, start, end == _)
 
 /** Performs a Dijkstra's search of the graph from `start`, returning
@@ -129,10 +125,9 @@ def pathFind[N](adjacency: N => IterableOnce[N], heuristic: N => Int, start: N, 
   * @param ends function to check if a node is an ending node
   * @return the shortest path from `start` to the closest end, or empty if no end is reachable
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends: N => Boolean): Option[Path[N, D]] =
-  pathFind(adjacency, _ => `0`, start, ends)
+def pathFind[N](adjacency: N => IterableOnce[(N, Long)], start: N, ends: N => Boolean): Option[Path[N]] =
+  pathFind(adjacency, _ => 0L, start, ends)
 
 /** Performs a Dijkstra's search of the graph from `start` to `end`, returning
   * the shortest path between them.
@@ -142,9 +137,8 @@ def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, ends
   * @param end the end node
   * @return the shortest path between `start` and `end`, or empty if no path exists
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, end: N): Option[Path[N, D]] =
+def pathFind[N](adjacency: N => IterableOnce[(N, Long)], start: N, end: N): Option[Path[N]] =
   pathFind(adjacency, start, end == _)
 
 /** Performs a breadth first search of the graph from `start`, returning
@@ -156,14 +150,15 @@ def pathFind[N, D: Numeric](adjacency: N => IterableOnce[(N, D)], start: N, end:
   * @return the shortest path from `start` to the closest end, or empty if no end is reachable
   * @tparam N the node type
   */
-def pathFind[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Option[Path[N, Int]] =
+@targetName("unitPathFind")
+def pathFind[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Option[Path[N]] =
   @tailrec
   def unwind(parents: Map[N, N], node: N, path: List[N]): Vector[N] =
     val parent = parents(node)
     if parent == node then (node :: path).toVector else unwind(parents, parent, node :: path)
 
   @tailrec
-  def search(queue: Queue[N], parents: Map[N, N]): Option[Path[N, Int]] =
+  def search(queue: Queue[N], parents: Map[N, N]): Option[Path[N]] =
     queue.dequeueOption match
       case None => None
       case Some((node, _)) if ends(node) =>
@@ -187,7 +182,8 @@ def pathFind[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): 
   * @return the shortest path between `start` and `end`, or empty if no path exists
   * @tparam N the node type
   */
-def pathFind[N](adjacency: N => IterableOnce[N], start: N, end: N): Option[Path[N, Int]] =
+@targetName("unitPathFind")
+def pathFind[N](adjacency: N => IterableOnce[N], start: N, end: N): Option[Path[N]] =
   pathFind(adjacency, start, end == _)
 
 /** Finds all shortest paths in the graph from `start` to the closest ends. Edge weights must be positive.
@@ -197,18 +193,17 @@ def pathFind[N](adjacency: N => IterableOnce[N], start: N, end: N): Option[Path[
   * @param ends function to check if a node is an ending node
   * @return every shortest path from `start` to an end at the shortest distance
   * @tparam N the node type
-  * @tparam D the distance type
   */
-def allShortestPaths[N, D: Numeric](
-    adjacency: N => IterableOnce[(N, D)],
+def allShortestPaths[N](
+    adjacency: N => IterableOnce[(N, Long)],
     start: N,
     ends: N => Boolean,
-): Set[Path[N, D]] =
+): Set[Path[N]] =
   // dijkstra that remembers every equally cheap parent of each node, stopping once past the closest end
-  case class Search(best: Map[N, (D, Set[N])], shortest: Option[D], endsFound: Set[N])
+  case class Search(best: Map[N, (Long, Set[N])], shortest: Option[Long], endsFound: Set[N])
 
   @tailrec
-  def search(queue: MinQueue[D, N], state: Search): Search =
+  def search(queue: MinQueue[Long, N], state: Search): Search =
     queue.dequeue match
       case Some((cost, node, rest)) if state.shortest.forall(cost <= _) =>
         if cost > state.best(node)._1 then search(rest, state)
@@ -227,8 +222,7 @@ def allShortestPaths[N, D: Numeric](
           search(nextQueue, nextState)
       case _ => state
 
-  val zero = `0`
-  val result = search(MinQueue(zero, start), Search(Map(start -> (zero, Set.empty)), None, Set.empty))
+  val result = search(MinQueue(0L, start), Search(Map(start -> (0L, Set.empty)), None, Set.empty))
 
   @tailrec
   def unwindAll(stack: List[(N, List[N])], paths: Set[Vector[N]]): Set[Vector[N]] = stack match
@@ -250,7 +244,8 @@ def allShortestPaths[N, D: Numeric](
   * @return every shortest path from `start` to an end at the shortest distance
   * @tparam N the node type
   */
-def allShortestPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Set[Path[N, Int]] =
+@targetName("unitAllShortestPaths")
+def allShortestPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Boolean): Set[Path[N]] =
   allShortestPaths(unitAdjacency(adjacency), start, ends)
 
 /** Finds all shortest paths in the graph from `start` to `end`.
@@ -262,5 +257,6 @@ def allShortestPaths[N](adjacency: N => IterableOnce[N], start: N, ends: N => Bo
   * @return every shortest path from `start` to `end`
   * @tparam N the node type
   */
-def allShortestPaths[N](adjacency: N => IterableOnce[N], start: N, end: N): Set[Path[N, Int]] =
+@targetName("unitAllShortestPaths")
+def allShortestPaths[N](adjacency: N => IterableOnce[N], start: N, end: N): Set[Path[N]] =
   allShortestPaths(adjacency, start, end == _)
