@@ -38,14 +38,14 @@ private object Day11:
   def part1(input: String) =
     parse(input).foldLeft(2026L)(run)
 
-  def unrun(range: Interval[Long], instruction: Instruction) =
+  def unrun(range: Interval, instruction: Instruction) =
     val (condition, before) = instruction match
       case Add(x, condition) => (condition, range.shift(-x))
       case Subtract(x, condition) => (condition, Interval(x - range.end, x - range.start))
     val (runs, skips) = condition match
       case Greater(y) => (Interval(y + 1, Long.MaxValue), Interval(Long.MinValue, y))
       case Lesser(y) => (Interval(Long.MinValue, y - 1), Interval(y, Long.MaxValue))
-      case Always => (Interval(Long.MinValue, Long.MaxValue), Interval.empty[Long])
+      case Always => (Interval(Long.MinValue, Long.MaxValue), Interval.empty)
     Seq(before & runs, range & skips)
 
   def part2(input: String) =

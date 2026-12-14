@@ -60,14 +60,14 @@ case class Point(x: Long, y: Long):
   def within(distance: Long, metric: (Point, Point) => Long): Iterator[Point] =
     for
       dy <- Interval(-distance, distance).iterator
-      max = Interval(0L, distance).reverseIterator
+      max = Interval(0, distance).reverseIterator
         .find(dx => metric(this, Point(x + dx, y + dy)) <= distance)
         .getOrElse(-1L)
       dx <- Interval(-max, max).iterator
     yield Point(x + dx, y + dy)
 
-  def xInterval(rhs: Point): Interval[Long] = Interval(x min rhs.x, x max rhs.x)
-  def yInterval(rhs: Point): Interval[Long] = Interval(y min rhs.y, y max rhs.y)
+  def xInterval(rhs: Point): Interval = Interval(x min rhs.x, x max rhs.x)
+  def yInterval(rhs: Point): Interval = Interval(y min rhs.y, y max rhs.y)
   def bounding(rhs: Point): Rect = Rect(xRange = xInterval(rhs), yRange = yInterval(rhs))
 
   def flip: Point = Point(x = y, y = x)
