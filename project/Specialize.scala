@@ -119,7 +119,7 @@ object Specialize {
 
     val pkg = source.collect { case p: Pkg => p.ref.syntax }.head
     val imports = source
-      .collect { case p: Pkg => p.stats.collect { case imp: scala.meta.Import => text(imp, template) } }
+      .collect { case p: Pkg => p.body.stats.collect { case imp: scala.meta.Import => text(imp, template) } }
       .flatten
       .filterNot(imp => implicitImports.exists(imp.endsWith))
       .distinct
@@ -178,8 +178,8 @@ object Specialize {
       "",
       s"/** The members of [[$name]] that are available for any `N`. */",
       s"trait ${name}Ops[N] extends ${parents.mkString(" with ")}:",
-    ) ++ (fieldDecls ++ methodDecls) ++ Seq("", s"object ${name}Ops:") ++
-      (if (implicits.isEmpty) Seq("  ()") else implicits)
+    ) ++ (fieldDecls ++ methodDecls) ++
+      (if (implicits.isEmpty) Nil else Seq("", s"object ${name}Ops:") ++ implicits)
     lines.mkString("", "\n", "\n")
   }
 

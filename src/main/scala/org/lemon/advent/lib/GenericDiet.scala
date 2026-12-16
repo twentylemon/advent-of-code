@@ -191,7 +191,7 @@ private case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) e
     * @return a new diet containing all values from both diets
     */
   def union(rhs: Diet[N]): Diet[N] =
-    val (big, small): (Diet[N], Diet[N]) = if intervals.size >= rhs.intervals.size then (this, rhs) else (rhs, this)
+    val (big, small) = if intervals.size >= rhs.intervals.size then (this: Diet[N], rhs) else (rhs, this: Diet[N])
     small.intervals.foldLeft(big) { case (diet, (start, end)) => diet + (start, end) }
 
   def ++(rhs: Diet[N]): Diet[N] = union(rhs)
@@ -202,7 +202,7 @@ private case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) e
     * @return a new diet containing only values present in both diets
     */
   def intersect(rhs: Diet[N]): Diet[N] =
-    val (big, small): (Diet[N], Diet[N]) = if intervals.size >= rhs.intervals.size then (this, rhs) else (rhs, this)
+    val (big, small) = if intervals.size >= rhs.intervals.size then (this: Diet[N], rhs) else (rhs, this: Diet[N])
     def overlaps(start: N, end: N): Iterator[(N, N)] =
       val scanFrom = big.intervals.maxBefore(start).filter((_, e) => e >= start).fold(start)(_._1)
       big.intervals

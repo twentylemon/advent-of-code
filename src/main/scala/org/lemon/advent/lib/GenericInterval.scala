@@ -1,5 +1,6 @@
 package org.lemon.advent.lib
 
+import scala.annotation.nowarn
 import scala.collection.AbstractIterator
 import scala.collection.immutable.NumericRange
 import scala.math.Integral.Implicits.*
@@ -37,6 +38,7 @@ private case class GenericInterval[N: Integral](start: N, end: N) extends Iterab
   override def isEmpty: Boolean = start > end
 
   @deprecated("use length instead")
+  @nowarn("msg=overrides concrete, non-deprecated")
   override def size: Int = length.toInt
   def length: N = if isEmpty then `0` else end - start + `1`
   override def knownSize: Int =

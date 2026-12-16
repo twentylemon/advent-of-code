@@ -112,7 +112,7 @@ private case class GenericPoint[N: Integral](x: N, y: N) extends PointOps[N]:
       if gcd < `0` then -reduced else reduced
 
   def directionTo(rhs: Point[N]): Option[Direction] =
-    val GenericPoint(dx, dy) = rhs - this
+    val GenericPoint(dx, dy) = (rhs - this).runtimeChecked
     if dx == `0` && dy < `0` then Some(Direction.Up)
     else if dx == `0` && dy > `0` then Some(Direction.Down)
     else if dx < `0` && dy == `0` then Some(Direction.Left)
