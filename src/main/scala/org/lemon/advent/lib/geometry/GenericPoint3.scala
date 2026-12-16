@@ -19,8 +19,7 @@ object GenericPoint3:
   def unitIn[N: Integral]: GenericPoint3[N] = origin[N].in
   def unitOut[N: Integral]: GenericPoint3[N] = origin[N].out
 
-/** A 3d coordinate (or vector) with any integral values.
-  * @param x the x coordinate
+/** @param x the x coordinate
   * @param y the y coordinate
   * @param z the z coordinate
   */

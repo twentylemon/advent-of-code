@@ -1,7 +1,7 @@
 package org.lemon.advent.lib.geometry
 
-/** A 2d coordinate (or vector). `Int` and `Long` points are the generated [[IntPoint]] and [[LongPoint]],
-  * with primitive fields. Any other integral type is a [[GenericPoint]].
+/** A 2d coordinate (or vector) with any integral values. More typical to use [[Coord]],
+  * but sometimes you need a `Long`.
   */
 type Point[N] = N match
   case Int => IntPoint
@@ -9,10 +9,10 @@ type Point[N] = N match
   case _ => GenericPoint[N]
 
 object Point:
-  def apply(x: Int, y: Int): IntPoint = IntPoint(x, y)
-  def apply(x: Long, y: Long): LongPoint = LongPoint(x, y)
+  def apply(x: Int, y: Int): Point[Int] = IntPoint(x, y)
+  def apply(x: Long, y: Long): Point[Long] = LongPoint(x, y)
   def apply[N: Integral](x: N, y: N): GenericPoint[N] = GenericPoint(x, y)
 
-  def unapply(point: IntPoint): IntPoint = point
-  def unapply(point: LongPoint): LongPoint = point
+  def unapply(point: Point[Int]): Point[Int] = point
+  def unapply(point: Point[Long]): Point[Long] = point
   def unapply[N](point: GenericPoint[N]): GenericPoint[N] = point

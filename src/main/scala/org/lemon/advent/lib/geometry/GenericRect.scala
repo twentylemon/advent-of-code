@@ -19,10 +19,8 @@ object GenericRect:
 
   given [N]: Conversion[GenericRect[N], Iterator[GenericPoint[N]]] = _.iterator
 
-/** A 2d rectangle with generic integral bounds.
-  * @param xRange the x bounds of the rectangle
+/** @param xRange the x bounds of the rectangle
   * @param yRange the y bounds of the rectangle
-  * @tparam N the numeric type for coordinates
   */
 case class GenericRect[N: Integral](xRange: GenericInterval[N], yRange: GenericInterval[N]):
   def left: N = xRange.min

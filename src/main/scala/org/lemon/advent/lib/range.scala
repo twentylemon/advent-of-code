@@ -33,8 +33,11 @@ extension (tuple: (Long, Long))
 extension [N: Integral](tuple: (N, N))
   def toInterval: GenericInterval[N] = GenericInterval(tuple._1, tuple._2)
 
-/** A discrete range of values between `start` and `end` inclusive. `Int` and `Long` intervals are the generated
-  * [[IntInterval]] and [[LongInterval]], with primitive bounds. Any other integral type is a [[GenericInterval]].
+/** A discrete range of values between `start` and `end` inclusive.
+  * Differs from a Range in that it is always inclusive and has a fixed step of 1.
+  * An interval is empty when `start > end`.
+  *
+  * @tparam N the numeric type of values stored
   */
 type Interval[N] = N match
   case Int => IntInterval
@@ -42,15 +45,15 @@ type Interval[N] = N match
   case _ => GenericInterval[N]
 
 object Interval:
-  def apply(start: Int, end: Int): IntInterval = IntInterval(start, end)
-  def apply(start: Long, end: Long): LongInterval = LongInterval(start, end)
+  def apply(start: Int, end: Int): Interval[Int] = IntInterval(start, end)
+  def apply(start: Long, end: Long): Interval[Long] = LongInterval(start, end)
   def apply[N: Integral](start: N, end: N): GenericInterval[N] = GenericInterval(start, end)
 
-  def apply(range: Range): IntInterval = IntInterval(range)
+  def apply(range: Range): Interval[Int] = IntInterval(range)
   @targetName("fromIntRange")
-  def apply(range: NumericRange[Int]): IntInterval = IntInterval(range)
+  def apply(range: NumericRange[Int]): Interval[Int] = IntInterval(range)
   @targetName("fromLongRange")
-  def apply(range: NumericRange[Long]): LongInterval = LongInterval(range)
+  def apply(range: NumericRange[Long]): Interval[Long] = LongInterval(range)
   def apply[N: Integral](range: NumericRange[N]): GenericInterval[N] = GenericInterval(range)
 
   transparent inline def empty[N] = inline erasedValue[N] match
@@ -58,12 +61,14 @@ object Interval:
     case _: Long => LongInterval.empty
     case _ => GenericInterval.empty[N](using summonInline[Integral[N]])
 
-  def unapply(interval: IntInterval): IntInterval = interval
-  def unapply(interval: LongInterval): LongInterval = interval
+  def unapply(interval: Interval[Int]): Interval[Int] = interval
+  def unapply(interval: Interval[Long]): Interval[Long] = interval
   def unapply[N](interval: GenericInterval[N]): GenericInterval[N] = interval
 
-/** A set of integral values, stored as disjoint intervals. `Int` and `Long` diets are the generated
-  * [[IntDiet]] and [[LongDiet]]. Any other integral type is a [[GenericDiet]].
+/** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
+  * as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
+  *
+  * @tparam N the numeric type of values stored
   */
 type Diet[N] = N match
   case Int => IntDiet
@@ -76,48 +81,48 @@ object Diet:
     case _: Long => LongDiet.empty
     case _ => GenericDiet.empty[N](using summonInline[Integral[N]])
 
-  def apply(values: Int*): IntDiet = IntDiet(values)
+  def apply(values: Int*): Diet[Int] = IntDiet(values)
   @targetName("ofLongs")
-  def apply(values: Long*): LongDiet = LongDiet(values)
+  def apply(values: Long*): Diet[Long] = LongDiet(values)
   def apply[N: Integral](values: N*): GenericDiet[N] = GenericDiet(values)
 
   @targetName("fromInts")
-  def apply(values: IterableOnce[Int]): IntDiet = IntDiet(values)
+  def apply(values: IterableOnce[Int]): Diet[Int] = IntDiet(values)
   @targetName("fromLongs")
-  def apply(values: IterableOnce[Long]): LongDiet = LongDiet(values)
+  def apply(values: IterableOnce[Long]): Diet[Long] = LongDiet(values)
   def apply[N: Integral](values: IterableOnce[N]): GenericDiet[N] = GenericDiet(values)
 
-  def apply(range: Range): IntDiet = IntDiet(range)
+  def apply(range: Range): Diet[Int] = IntDiet(range)
   @targetName("fromIntRange")
-  def apply(range: NumericRange[Int]): IntDiet = IntDiet(range)
+  def apply(range: NumericRange[Int]): Diet[Int] = IntDiet(range)
   @targetName("fromLongRange")
-  def apply(range: NumericRange[Long]): LongDiet = LongDiet(range)
+  def apply(range: NumericRange[Long]): Diet[Long] = LongDiet(range)
   def apply[N: Integral](range: NumericRange[N]): GenericDiet[N] = GenericDiet(range)
 
-  def apply(interval: IntInterval): IntDiet = IntDiet(interval)
-  def apply(interval: LongInterval): LongDiet = LongDiet(interval)
+  def apply(interval: Interval[Int]): Diet[Int] = IntDiet(interval)
+  def apply(interval: Interval[Long]): Diet[Long] = LongDiet(interval)
   def apply[N: Integral](interval: GenericInterval[N]): GenericDiet[N] = GenericDiet(interval)
 
   @targetName("fromIntIntervals")
-  def apply(intervals: IterableOnce[IntInterval]): IntDiet = IntDiet(intervals)
+  def apply(intervals: IterableOnce[Interval[Int]]): Diet[Int] = IntDiet(intervals)
   @targetName("fromLongIntervals")
-  def apply(intervals: IterableOnce[LongInterval]): LongDiet = LongDiet(intervals)
+  def apply(intervals: IterableOnce[Interval[Long]]): Diet[Long] = LongDiet(intervals)
   @targetName("fromIntervals")
   def apply[N: Integral](intervals: IterableOnce[GenericInterval[N]]): GenericDiet[N] = GenericDiet(intervals)
 
   @targetName("fromIntPairs")
-  def apply(intervals: IterableOnce[(Int, Int)]): IntDiet = IntDiet(intervals)
+  def apply(intervals: IterableOnce[(Int, Int)]): Diet[Int] = IntDiet(intervals)
   @targetName("fromLongPairs")
-  def apply(intervals: IterableOnce[(Long, Long)]): LongDiet = LongDiet(intervals)
+  def apply(intervals: IterableOnce[(Long, Long)]): Diet[Long] = LongDiet(intervals)
   @targetName("fromIntervalPairs")
   def apply[N: Integral](intervals: IterableOnce[(N, N)]): GenericDiet[N] = GenericDiet(intervals)
 
   @targetName("fromRanges")
-  def apply(ranges: IterableOnce[Range]): IntDiet = IntDiet(ranges)
+  def apply(ranges: IterableOnce[Range]): Diet[Int] = IntDiet(ranges)
 
   @targetName("fromIntNumericRanges")
-  def apply(ranges: IterableOnce[NumericRange[Int]]): IntDiet = IntDiet(ranges)
+  def apply(ranges: IterableOnce[NumericRange[Int]]): Diet[Int] = IntDiet(ranges)
   @targetName("fromLongNumericRanges")
-  def apply(ranges: IterableOnce[NumericRange[Long]]): LongDiet = LongDiet(ranges)
+  def apply(ranges: IterableOnce[NumericRange[Long]]): Diet[Long] = LongDiet(ranges)
   @targetName("fromNumericRanges")
   def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): GenericDiet[N] = GenericDiet(ranges)

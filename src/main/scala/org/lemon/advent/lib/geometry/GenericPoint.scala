@@ -22,9 +22,7 @@ object GenericPoint:
       */
     def shoelaceArea: N = (vertices.iterator ++ vertices.headOption).sliding2.map(_ `cross` _).sum.abs / fromInt[N](2)
 
-/** A 2d coordinate (or vector) with any integral values. More typical to use [[Coord]],
-  * but sometimes you need a `Long`.
-  * @param x the x coordinate
+/** @param x the x coordinate
   * @param y the y coordinate
   */
 case class GenericPoint[N: Integral](x: N, y: N):

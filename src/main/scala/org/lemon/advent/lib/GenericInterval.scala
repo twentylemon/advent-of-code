@@ -26,13 +26,8 @@ object GenericInterval:
   given [N: Integral]: Conversion[NumericRange[N], GenericInterval[N]] = GenericInterval(_)
   given [N: Integral]: Conversion[(N, N), GenericInterval[N]] = (tuple: (N, N)) => GenericInterval(tuple._1, tuple._2)
 
-/** A discrete range of values between `start` and `end` inclusive.
-  * Differs from a Range in that it is always inclusive and has a fixed step of 1.
-  * An interval is empty when `start > end`.
-  *
-  * @param start the start of the interval (inclusive)
+/** @param start the start of the interval (inclusive)
   * @param end the end of the interval (inclusive)
-  * @tparam N the numeric type of values stored
   */
 case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] with PartialFunction[N, N]:
   def isInclusive: Boolean = true

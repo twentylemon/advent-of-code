@@ -45,12 +45,7 @@ object GenericDiet:
   def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): GenericDiet[N] =
     build(ranges.iterator.map(GenericInterval(_)))
 
-/** A Discrete GenericInterval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
-  * as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
-  *
-  * @param intervals the underlying interval storage, mapping each interval's start to its end (inclusive)
-  * @tparam N the numeric type of values stored
-  */
+/** @param intervals the underlying interval storage, mapping each interval's start to its end (inclusive) */
 case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Boolean):
   /** Returns whether this tree contains the given value.
     *

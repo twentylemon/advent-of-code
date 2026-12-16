@@ -23,11 +23,9 @@ object GenericCuboid:
 
   given [N]: Conversion[GenericCuboid[N], Iterator[GenericPoint3[N]]] = _.iterator
 
-/** A 3d cuboid with generic integral bounds.
-  * @param xRange the x bounds of the cuboid
+/** @param xRange the x bounds of the cuboid
   * @param yRange the y bounds of the cuboid
   * @param zRange the z bounds of the cuboid
-  * @tparam N the numeric type for coordinates
   */
 case class GenericCuboid[N: Integral](
     xRange: GenericInterval[N],
