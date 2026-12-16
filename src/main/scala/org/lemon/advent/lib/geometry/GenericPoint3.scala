@@ -25,7 +25,7 @@ private object GenericPoint3:
   * @param y the y coordinate
   * @param z the z coordinate
   */
-private case class GenericPoint3[N: Integral](x: N, y: N, z: N) extends Point3Ops[N]:
+private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N, z: N) extends Point3Ops[N]:
   def up: Point3[N] = shiftUp(`1`)
   def down: Point3[N] = shiftDown(`1`)
   def left: Point3[N] = shiftLeft(`1`)

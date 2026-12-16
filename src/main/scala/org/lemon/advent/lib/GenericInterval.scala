@@ -33,7 +33,8 @@ private object GenericInterval:
 /** @param start the start of the interval (inclusive)
   * @param end the end of the interval (inclusive)
   */
-private case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] with PartialFunction[N, N]
+private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N, end: N) extends Iterable[N]
+    with PartialFunction[N, N]
     with IntervalOps[N]:
   def isInclusive: Boolean = true
   override def isEmpty: Boolean = start > end

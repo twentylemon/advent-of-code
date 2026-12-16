@@ -27,7 +27,7 @@ private object GenericPoint:
 /** @param x the x coordinate
   * @param y the y coordinate
   */
-private case class GenericPoint[N: Integral](x: N, y: N) extends PointOps[N]:
+private case class GenericPoint[@specialize(Int, Long) N: Integral](x: N, y: N) extends PointOps[N]:
   def row: N = y
   def col: N = x
 

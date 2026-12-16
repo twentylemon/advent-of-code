@@ -48,7 +48,8 @@ private object GenericDiet:
     build(ranges.iterator.map(GenericInterval(_)))
 
 /** @param intervals the underlying interval storage, mapping each interval's start to its end (inclusive) */
-private case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Boolean) with DietOps[N]:
+private case class GenericDiet[@specialize(Int, Long) N: Integral] private (intervals: TreeMap[N, N])
+    extends (N => Boolean) with DietOps[N]:
   /** Returns whether this tree contains the given value.
     *
     * @param value the value to check

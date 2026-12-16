@@ -35,7 +35,7 @@ private object GenericCuboid:
   * @param yRange the y bounds of the cuboid
   * @param zRange the z bounds of the cuboid
   */
-private case class GenericCuboid[N: Integral](
+private case class GenericCuboid[@specialize(Int, Long) N: Integral](
     xRange: Interval[N],
     yRange: Interval[N],
     zRange: Interval[N]

@@ -25,7 +25,8 @@ private object GenericRect:
 /** @param xRange the x bounds of the rectangle
   * @param yRange the y bounds of the rectangle
   */
-private case class GenericRect[N: Integral](xRange: Interval[N], yRange: Interval[N]) extends RectOps[N]:
+private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Interval[N], yRange: Interval[N])
+    extends RectOps[N]:
   def left: N = xRange.min
   def right: N = xRange.max
   def top: N = yRange.min
