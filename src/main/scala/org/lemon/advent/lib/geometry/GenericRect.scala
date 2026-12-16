@@ -9,10 +9,10 @@ object GenericRect:
 
   def apply[N: Integral](points: Iterable[GenericPoint[N]]): GenericRect[N] =
     val (xs, ys) = (points.map(_.x), points.map(_.y))
-    GenericRect(xRange = Interval(xs.min, xs.max), yRange = Interval(ys.min, ys.max))
+    GenericRect(xRange = GenericInterval(xs.min, xs.max), yRange = GenericInterval(ys.min, ys.max))
 
   def apply[N: Integral](left: N, right: N, top: N, bottom: N): GenericRect[N] =
-    GenericRect(Interval(left, right), Interval(top, bottom))
+    GenericRect(GenericInterval(left, right), GenericInterval(top, bottom))
 
   def apply[N: Integral](width: N, height: N): GenericRect[N] =
     apply(`0`, width - `1`, `0`, height - `1`)
@@ -24,7 +24,7 @@ object GenericRect:
   * @param yRange the y bounds of the rectangle
   * @tparam N the numeric type for coordinates
   */
-case class GenericRect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
+case class GenericRect[N: Integral](xRange: GenericInterval[N], yRange: GenericInterval[N]):
   def left: N = xRange.min
   def right: N = xRange.max
   def top: N = yRange.min
@@ -55,7 +55,7 @@ case class GenericRect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
 
   def col(x: N): GenericRect[N] =
     require(xRange.contains(x), s"$this does not contain column $x")
-    copy(xRange = Interval(x, x))
+    copy(xRange = GenericInterval(x, x))
 
   def reverseCol(x: N): Iterator[GenericPoint[N]] =
     require(xRange.contains(x), s"$this does not contain column $x")
@@ -66,7 +66,7 @@ case class GenericRect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
 
   def row(y: N): GenericRect[N] =
     require(yRange.contains(y), s"$this does not contain row $y")
-    copy(yRange = Interval(y, y))
+    copy(yRange = GenericInterval(y, y))
 
   def reverseRow(y: N): Iterator[GenericPoint[N]] =
     require(yRange.contains(y), s"$this does not contain row $y")
@@ -111,7 +111,7 @@ case class GenericRect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
     for
       startX <- xRange.take(this.width - width + `1`).iterator
       startY <- yRange.take(this.height - height + `1`).iterator
-    yield GenericRect(Interval(startX, startX + width - `1`), Interval(startY, startY + height - `1`))
+    yield GenericRect(GenericInterval(startX, startX + width - `1`), GenericInterval(startY, startY + height - `1`))
 
   /** Returns the quadrants of this rectangle. If the rectangle has an odd width or height,
     * the middle column or row is in the left or top quadrants.
@@ -152,8 +152,8 @@ case class GenericRect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
     if isEmpty then Seq.empty
     else if common.isEmpty then Seq(this)
     else
-      (Diet(xRange) - common.xRange).iterator.map(x => GenericRect(x, yRange)).toSeq ++
-        (Diet(yRange) - common.yRange).iterator.map(y => GenericRect(common.xRange, y))
+      (GenericDiet(xRange) - common.xRange).iterator.map(x => GenericRect(x, yRange)).toSeq ++
+        (GenericDiet(yRange) - common.yRange).iterator.map(y => GenericRect(common.xRange, y))
 
   def --(rhs: GenericRect[N]): Seq[GenericRect[N]] = diff(rhs)
 

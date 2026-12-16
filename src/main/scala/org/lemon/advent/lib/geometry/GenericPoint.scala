@@ -68,15 +68,15 @@ case class GenericPoint[N: Integral](x: N, y: N):
     */
   def within(distance: N, metric: (GenericPoint[N], GenericPoint[N]) => N): Iterator[GenericPoint[N]] =
     for
-      dy <- Interval(-distance, distance).iterator
-      max = Interval(`0`, distance).reverseIterator
+      dy <- GenericInterval(-distance, distance).iterator
+      max = GenericInterval(`0`, distance).reverseIterator
         .find(dx => metric(this, GenericPoint(x + dx, y + dy)) <= distance)
         .getOrElse(`-1`)
-      dx <- Interval(-max, max).iterator
+      dx <- GenericInterval(-max, max).iterator
     yield GenericPoint(x + dx, y + dy)
 
-  def xInterval(rhs: GenericPoint[N]): Interval[N] = Interval(x min rhs.x, x max rhs.x)
-  def yInterval(rhs: GenericPoint[N]): Interval[N] = Interval(y min rhs.y, y max rhs.y)
+  def xInterval(rhs: GenericPoint[N]): GenericInterval[N] = GenericInterval(x min rhs.x, x max rhs.x)
+  def yInterval(rhs: GenericPoint[N]): GenericInterval[N] = GenericInterval(y min rhs.y, y max rhs.y)
   def bounding(rhs: GenericPoint[N]): GenericRect[N] = GenericRect(xRange = xInterval(rhs), yRange = yInterval(rhs))
 
   def flip: GenericPoint[N] = GenericPoint(x = y, y = x)

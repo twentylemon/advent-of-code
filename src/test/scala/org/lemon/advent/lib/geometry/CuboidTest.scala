@@ -58,7 +58,7 @@ class CuboidTest extends UnitTest:
     check(forAll(size, size, size) { (width, height, depth) =>
       val cuboid = Cuboid(width, height, depth)
       val sizes = (cuboid.width, cuboid.height, cuboid.depth)
-      cuboid.topLeftFront == Point3.origin[Int] && sizes == (width, height, depth)
+      cuboid.topLeftFront == IntPoint3.origin && sizes == (width, height, depth)
     })
   }
 
