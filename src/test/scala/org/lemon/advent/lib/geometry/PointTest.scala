@@ -416,6 +416,10 @@ class PointTest extends UnitTest:
     )
   }
 
+  test("Point with an abstract numeric type does not compile") {
+    "def point[N: Integral](n: N) = Point(n, n)" shouldNot compile
+  }
+
   test("reduce at the min value keeps the direction") {
     Coord(Int.MinValue, Int.MinValue).reduce shouldBe Coord(-1, -1)
     Coord(Int.MinValue, 0).reduce shouldBe Coord(-1, 0)

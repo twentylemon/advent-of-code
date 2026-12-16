@@ -5,13 +5,15 @@ import scala.collection.immutable.{NumericRange, TreeMap}
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-object GenericDiet:
-  def empty[N: Integral]: GenericDiet[N] = GenericDiet(TreeMap.empty[N, N])
+private object GenericDiet:
+  given [N]: Conversion[GenericDiet[N], Diet[N]] = _.asInstanceOf[Diet[N]] // specialize template
+
+  def empty[N: Integral]: Diet[N] = GenericDiet(TreeMap.empty[N, N])
 
   // whether an interval starting at `s` overlaps or abuts one ending at `e`, without overflowing `e + 1`
   private def reaches[N: Integral](s: N, e: N): Boolean = s <= e || s - `1` == e
 
-  private def build[N: Integral](intervals: Iterator[GenericInterval[N]]): GenericDiet[N] =
+  private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
     val merged = intervals
       .filter(_.nonEmpty)
       .toSeq
@@ -22,31 +24,31 @@ object GenericDiet:
       }
     GenericDiet((TreeMap.newBuilder[N, N] ++= merged).result())
 
-  def apply[N: Integral](values: N*): GenericDiet[N] = apply(values)
-  def apply[N: Integral](values: IterableOnce[N]): GenericDiet[N] =
+  def apply[N: Integral](values: N*): Diet[N] = apply(values)
+  def apply[N: Integral](values: IterableOnce[N]): Diet[N] =
     build(values.iterator.map(v => GenericInterval(v, v)))
 
-  def apply[N: Integral](range: Range): GenericDiet[N] = empty[N].add(range)
-  def apply[N: Integral](range: NumericRange[N]): GenericDiet[N] = empty[N].add(range)
-  def apply[N: Integral](interval: GenericInterval[N]): GenericDiet[N] = empty[N].add(interval)
+  def apply[N: Integral](range: Range): Diet[N] = empty[N].add(range)
+  def apply[N: Integral](range: NumericRange[N]): Diet[N] = empty[N].add(range)
+  def apply[N: Integral](interval: Interval[N]): Diet[N] = empty[N].add(interval)
 
   @targetName("fromIntervals")
-  def apply[N: Integral](intervals: IterableOnce[GenericInterval[N]]): GenericDiet[N] = build(intervals.iterator)
+  def apply[N: Integral](intervals: IterableOnce[Interval[N]]): Diet[N] = build(intervals.iterator)
 
   @targetName("fromIntervalPairs")
-  def apply[N: Integral](intervals: IterableOnce[(N, N)]): GenericDiet[N] =
+  def apply[N: Integral](intervals: IterableOnce[(N, N)]): Diet[N] =
     build(intervals.iterator.map(GenericInterval(_, _)))
 
   @targetName("fromRanges")
-  def apply[N: Integral](ranges: IterableOnce[Range]): GenericDiet[N] =
+  def apply[N: Integral](ranges: IterableOnce[Range]): Diet[N] =
     build(ranges.iterator.map(GenericInterval[N](_)))
 
   @targetName("fromNumericRanges")
-  def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): GenericDiet[N] =
+  def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): Diet[N] =
     build(ranges.iterator.map(GenericInterval(_)))
 
 /** @param intervals the underlying interval storage, mapping each interval's start to its end (inclusive) */
-case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Boolean):
+private case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (N => Boolean) with DietOps[N]:
   /** Returns whether this tree contains the given value.
     *
     * @param value the value to check
@@ -70,13 +72,13 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
 
   def contains(range: Range): Boolean = contains(GenericInterval[N](range))
   def contains(range: NumericRange[N]): Boolean = contains(GenericInterval(range))
-  def contains(interval: GenericInterval[N]): Boolean = contains(interval.start, interval.end)
+  def contains(interval: Interval[N]): Boolean = contains(interval.start, interval.end)
 
   override def apply(value: N): Boolean = contains(value)
   def apply(start: N, end: N): Boolean = contains(start, end)
   def apply(range: Range): Boolean = contains(range)
   def apply(range: NumericRange[N]): Boolean = contains(range)
-  def apply(interval: GenericInterval[N]): Boolean = contains(interval)
+  def apply(interval: Interval[N]): Boolean = contains(interval)
 
   def isEmpty: Boolean = intervals.isEmpty
   def nonEmpty: Boolean = intervals.nonEmpty
@@ -89,7 +91,7 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
     * @param value the value to add
     * @return a new diet containing the value
     */
-  def add(value: N): GenericDiet[N] = add(value, value)
+  def add(value: N): Diet[N] = add(value, value)
 
   /** Adds an inclusive range to the tree.
     *
@@ -97,7 +99,7 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
     * @param end the end of the range (inclusive)
     * @return a new diet containing all values in the range
     */
-  def add(start: N, end: N): GenericDiet[N] =
+  def add(start: N, end: N): Diet[N] =
     if start > end then this
     else
       // merge with the interval before `start` when that interval reaches `start`
@@ -124,22 +126,22 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
     * @return a new diet containing all values in the range
     * @throws IllegalArgumentException if the range has a step other than 1
     */
-  def add(range: Range): GenericDiet[N] = add(GenericInterval[N](range))
-  def add(range: NumericRange[N]): GenericDiet[N] = add(GenericInterval(range))
-  def add(interval: GenericInterval[N]): GenericDiet[N] = add(interval.start, interval.end)
+  def add(range: Range): Diet[N] = add(GenericInterval[N](range))
+  def add(range: NumericRange[N]): Diet[N] = add(GenericInterval(range))
+  def add(interval: Interval[N]): Diet[N] = add(interval.start, interval.end)
 
-  def +(value: N): GenericDiet[N] = add(value)
-  def +(start: N, end: N): GenericDiet[N] = add(start, end)
-  def +(range: Range): GenericDiet[N] = add(range)
-  def +(range: NumericRange[N]): GenericDiet[N] = add(range)
-  def +(interval: GenericInterval[N]): GenericDiet[N] = add(interval)
+  def +(value: N): Diet[N] = add(value)
+  def +(start: N, end: N): Diet[N] = add(start, end)
+  def +(range: Range): Diet[N] = add(range)
+  def +(range: NumericRange[N]): Diet[N] = add(range)
+  def +(interval: Interval[N]): Diet[N] = add(interval)
 
   /** Removes a single value from the tree.
     *
     * @param value the value to remove
     * @return a new diet without the value
     */
-  def remove(value: N): GenericDiet[N] = remove(value, value)
+  def remove(value: N): Diet[N] = remove(value, value)
 
   /** Removes an inclusive range from this diet.
     *
@@ -147,7 +149,7 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
     * @param end the end of the range to remove (inclusive)
     * @return a new diet with the range removed
     */
-  def remove(start: N, end: N): GenericDiet[N] =
+  def remove(start: N, end: N): Diet[N] =
     if start > end then this
     else
       // handle interval that may overlap at the start
@@ -173,34 +175,34 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
     * @return a new diet with the range removed
     * @throws IllegalArgumentException if the range has a step other than 1
     */
-  def remove(range: Range): GenericDiet[N] = remove(GenericInterval[N](range))
-  def remove(range: NumericRange[N]): GenericDiet[N] = remove(GenericInterval(range))
-  def remove(interval: GenericInterval[N]): GenericDiet[N] = remove(interval.start, interval.end)
+  def remove(range: Range): Diet[N] = remove(GenericInterval[N](range))
+  def remove(range: NumericRange[N]): Diet[N] = remove(GenericInterval(range))
+  def remove(interval: Interval[N]): Diet[N] = remove(interval.start, interval.end)
 
-  def -(value: N): GenericDiet[N] = remove(value)
-  def -(start: N, end: N): GenericDiet[N] = remove(start, end)
-  def -(range: Range): GenericDiet[N] = remove(range)
-  def -(range: NumericRange[N]): GenericDiet[N] = remove(range)
-  def -(interval: GenericInterval[N]): GenericDiet[N] = remove(interval)
+  def -(value: N): Diet[N] = remove(value)
+  def -(start: N, end: N): Diet[N] = remove(start, end)
+  def -(range: Range): Diet[N] = remove(range)
+  def -(range: NumericRange[N]): Diet[N] = remove(range)
+  def -(interval: Interval[N]): Diet[N] = remove(interval)
 
   /** Returns the union of this diet and another.
     *
     * @param rhs the other diet
     * @return a new diet containing all values from both diets
     */
-  def union(rhs: GenericDiet[N]): GenericDiet[N] =
-    val (big, small) = if intervals.size >= rhs.intervals.size then (this, rhs) else (rhs, this)
+  def union(rhs: Diet[N]): Diet[N] =
+    val (big, small): (Diet[N], Diet[N]) = if intervals.size >= rhs.intervals.size then (this, rhs) else (rhs, this)
     small.intervals.foldLeft(big) { case (diet, (start, end)) => diet + (start, end) }
 
-  def ++(rhs: GenericDiet[N]): GenericDiet[N] = union(rhs)
+  def ++(rhs: Diet[N]): Diet[N] = union(rhs)
 
   /** Returns the intersection of this diet and another.
     *
     * @param rhs the other diet
     * @return a new diet containing only values present in both diets
     */
-  def intersect(rhs: GenericDiet[N]): GenericDiet[N] =
-    val (big, small) = if intervals.size >= rhs.intervals.size then (this, rhs) else (rhs, this)
+  def intersect(rhs: Diet[N]): Diet[N] =
+    val (big, small): (Diet[N], Diet[N]) = if intervals.size >= rhs.intervals.size then (this, rhs) else (rhs, this)
     def overlaps(start: N, end: N): Iterator[(N, N)] =
       val scanFrom = big.intervals.maxBefore(start).filter((_, e) => e >= start).fold(start)(_._1)
       big.intervals
@@ -210,20 +212,20 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
 
     GenericDiet(small.intervals.flatMap(overlaps))
 
-  def &(rhs: GenericDiet[N]): GenericDiet[N] = intersect(rhs)
+  def &(rhs: Diet[N]): Diet[N] = intersect(rhs)
 
   /** Returns the difference of this diet and another (this - rhs).
     *
     * @param rhs the other diet
     * @return a new diet containing values in this diet but not in rhs
     */
-  def diff(rhs: GenericDiet[N]): GenericDiet[N] =
-    rhs.intervals.foldLeft(this) { case (diet, (start, end)) => diet - (start, end) }
+  def diff(rhs: Diet[N]): Diet[N] =
+    rhs.intervals.foldLeft[Diet[N]](this) { case (diet, (start, end)) => diet - (start, end) }
 
-  def --(rhs: GenericDiet[N]): GenericDiet[N] = diff(rhs)
+  def --(rhs: Diet[N]): Diet[N] = diff(rhs)
 
   /** @return an iterator over this diet's intervals, in increasing order */
-  def iterator: Iterator[GenericInterval[N]] = intervals.iterator.map((start, end) => GenericInterval(start, end))
+  def iterator: Iterator[Interval[N]] = intervals.iterator.map((start, end) => GenericInterval(start, end))
 
   /** @return an iterator over all discrete values in this diet */
   def valuesIterator: Iterator[N] = iterator.flatten
@@ -233,7 +235,7 @@ case class GenericDiet[N: Integral] private (intervals: TreeMap[N, N]) extends (
     *
     * @return an iterator over the gaps between this diet's intervals, in increasing order
     */
-  def gaps: Iterator[GenericInterval[N]] =
+  def gaps: Iterator[Interval[N]] =
     intervals.iterator.sliding2.map { case ((_, end), (nextStart, _)) =>
       GenericInterval(end + `1`, nextStart - `1`)
     }

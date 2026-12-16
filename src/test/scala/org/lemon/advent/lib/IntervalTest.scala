@@ -243,6 +243,10 @@ class IntervalTest extends UnitTest:
     check((range: Range) => LongInterval(range) == Interval(range.min.toLong, range.max.toLong))
   }
 
+  test("Interval with an abstract numeric type does not compile") {
+    "def interval[N: Integral](n: N) = Interval(n, n)" shouldNot compile
+  }
+
   test("Interval from empty Range is empty") {
     Interval(5 until 5).isEmpty shouldBe true
   }

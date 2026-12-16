@@ -5,31 +5,34 @@ import scala.collection.immutable.NumericRange
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-object GenericInterval:
-  def empty[N: Integral]: GenericInterval[N] = GenericInterval(`1`, `0`)
+private object GenericInterval:
+  given [N]: Conversion[GenericInterval[N], Interval[N]] = _.asInstanceOf[Interval[N]] // specialize template
 
-  def apply[N: Integral](range: Range): GenericInterval[N] =
+  def empty[N: Integral]: Interval[N] = GenericInterval(`1`, `0`)
+
+  def apply[N: Integral](range: Range): Interval[N] =
     if range.isEmpty then empty
     else
       require(range.step == 1 || range.step == -1, "range must have step 1 or -1")
       GenericInterval[N](fromInt(range.min), fromInt(range.max))
 
-  def apply[N: Integral](range: NumericRange[N]): GenericInterval[N] =
+  def apply[N: Integral](range: NumericRange[N]): Interval[N] =
     if range.isEmpty then empty
     else
       require(range.step == 1 || range.step == -1, "range must have step 1 or -1")
       GenericInterval(range.min, range.max)
 
-  given [N: Integral]: Ordering[GenericInterval[N]] = Ordering.by[GenericInterval[N], N](_.start).orElseBy(_.end)
+  given [N: Integral]: Ordering[Interval[N]] = Ordering.by[Interval[N], N](_.start).orElseBy(_.end)
 
-  given [N: Integral]: Conversion[Range, GenericInterval[N]] = GenericInterval[N](_)
-  given [N: Integral]: Conversion[NumericRange[N], GenericInterval[N]] = GenericInterval(_)
-  given [N: Integral]: Conversion[(N, N), GenericInterval[N]] = (tuple: (N, N)) => GenericInterval(tuple._1, tuple._2)
+  given [N: Integral]: Conversion[Range, Interval[N]] = GenericInterval[N](_)
+  given [N: Integral]: Conversion[NumericRange[N], Interval[N]] = GenericInterval(_)
+  given [N: Integral]: Conversion[(N, N), Interval[N]] = (tuple: (N, N)) => GenericInterval(tuple._1, tuple._2)
 
 /** @param start the start of the interval (inclusive)
   * @param end the end of the interval (inclusive)
   */
-case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] with PartialFunction[N, N]:
+private case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] with PartialFunction[N, N]
+    with IntervalOps[N]:
   def isInclusive: Boolean = true
   override def isEmpty: Boolean = start > end
 
@@ -40,7 +43,7 @@ case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] wi
     if isEmpty then 0 else if length > `0` && length <= fromInt(Int.MaxValue) then length.toInt else -1
 
   def contains(x: N): Boolean = x >= start && x <= end
-  def containsSlice(that: GenericInterval[N]): Boolean =
+  def containsSlice(that: Interval[N]): Boolean =
     that.isEmpty || (nonEmpty && that.start >= start && that.end <= end)
 
   override def apply(idx: N): N =
@@ -87,9 +90,9 @@ case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] wi
           if result == stop then more = false else current = result + step
           result
 
-  def indices: GenericInterval[N] = if isEmpty then GenericInterval.empty else GenericInterval(`0`, length - `1`)
+  def indices: Interval[N] = if isEmpty then GenericInterval.empty else GenericInterval(`0`, length - `1`)
 
-  def slice(from: N, until: N): GenericInterval[N] = // specialize override [Int]
+  def slice(from: N, until: N): Interval[N] = // specialize override [Int]
     if isEmpty then this
     else
       val clampedFrom = (from max `0`) min length
@@ -97,31 +100,34 @@ case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] wi
       if clampedFrom >= clampedUntil then GenericInterval.empty
       else GenericInterval(start + clampedFrom, start + clampedUntil - `1`)
 
-  def take(n: N): GenericInterval[N] = slice(`0`, n) // specialize override [Int]
-  def takeRight(n: N): GenericInterval[N] = slice(length - n, length) // specialize override [Int]
-  def drop(n: N): GenericInterval[N] = slice(n, length) // specialize override [Int]
-  def dropRight(n: N): GenericInterval[N] = slice(`0`, length - n) // specialize override [Int]
+  def take(n: N): Interval[N] = slice(`0`, n) // specialize override [Int]
+  def takeRight(n: N): Interval[N] = slice(length - n, length) // specialize override [Int]
+  def drop(n: N): Interval[N] = slice(n, length) // specialize override [Int]
+  def dropRight(n: N): Interval[N] = slice(`0`, length - n) // specialize override [Int]
 
-  def splitAt(n: N): (GenericInterval[N], GenericInterval[N]) = (take(n), drop(n)) // specialize override [Int]
+  def splitAt(n: N): (Interval[N], Interval[N]) = (take(n), drop(n)) // specialize override [Int]
 
   // specialize [Long]
-  // override def slice(from: Int, until: Int): GenericInterval[N] = slice(from.toLong, until.toLong)
-  // override def take(n: Int): GenericInterval[N] = take(n.toLong)
-  // override def takeRight(n: Int): GenericInterval[N] = takeRight(n.toLong)
-  // override def drop(n: Int): GenericInterval[N] = drop(n.toLong)
-  // override def dropRight(n: Int): GenericInterval[N] = dropRight(n.toLong)
-  // override def splitAt(n: Int): (GenericInterval[N], GenericInterval[N]) = splitAt(n.toLong)
+  // override def slice(from: Int, until: Int): Interval[N] = slice(from.toLong, until.toLong)
+  // override def take(n: Int): Interval[N] = take(n.toLong)
+  // override def takeRight(n: Int): Interval[N] = takeRight(n.toLong)
+  // override def drop(n: Int): Interval[N] = drop(n.toLong)
+  // override def dropRight(n: Int): Interval[N] = dropRight(n.toLong)
+  // override def splitAt(n: Int): (Interval[N], Interval[N]) = splitAt(n.toLong)
   // specialize end
 
   /** Returns the halves of this interval. If the interval has an odd length,
     * the middle value is in the first half.
     * @return the non-empty halves of this interval
     */
-  def halves: Seq[GenericInterval[N]] =
+  def halves: Seq[Interval[N]] =
     if isEmpty then Seq.empty
     else
       val mid = midpoint
-      GenericInterval(start, mid) +: Option.when(mid < end)(GenericInterval(mid + `1`, end)).toSeq
+      (GenericInterval(
+        start,
+        mid
+      ): Interval[N]) +: Option.when[Interval[N]](mid < end)(GenericInterval(mid + `1`, end)).toSeq
 
   def sum: N =
     val two = fromInt[N](2)
@@ -133,38 +139,38 @@ case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] wi
     val index = drop(from).iterator.indexWhere(p)
     if index < 0 then `-1` else (from max `0`) + fromInt(index)
 
-  override def takeWhile(p: N => Boolean): GenericInterval[N] = take(segmentLength(p))
-  override def dropWhile(p: N => Boolean): GenericInterval[N] = drop(segmentLength(p))
-  override def span(p: N => Boolean): (GenericInterval[N], GenericInterval[N]) = splitAt(segmentLength(p))
+  override def takeWhile(p: N => Boolean): Interval[N] = take(segmentLength(p))
+  override def dropWhile(p: N => Boolean): Interval[N] = drop(segmentLength(p))
+  override def span(p: N => Boolean): (Interval[N], Interval[N]) = splitAt(segmentLength(p))
 
-  override def tail: GenericInterval[N] =
+  override def tail: Interval[N] =
     if isEmpty then throw UnsupportedOperationException("tail of empty interval")
     else drop(`1`)
 
-  override def init: GenericInterval[N] =
+  override def init: Interval[N] =
     if isEmpty then throw UnsupportedOperationException("init of empty interval")
     else dropRight(`1`)
 
-  override def tails: Iterator[GenericInterval[N]] = GenericInterval(`0`, length).iterator.map(drop)
-  override def inits: Iterator[GenericInterval[N]] = GenericInterval(`0`, length).iterator.map(dropRight)
+  override def tails: Iterator[Interval[N]] = GenericInterval(`0`, length).iterator.map(drop)
+  override def inits: Iterator[Interval[N]] = GenericInterval(`0`, length).iterator.map(dropRight)
 
   def indexOf(elem: N): N = if contains(elem) then elem - start else `-1`
   def lastIndexOf(elem: N): N = indexOf(elem)
 
   def isDefinedAt(idx: N): Boolean = contains(start + idx)
 
-  def intersects(rhs: GenericInterval[N]): Boolean = nonEmpty && rhs.nonEmpty && start <= rhs.end && rhs.start <= end
+  def intersects(rhs: Interval[N]): Boolean = nonEmpty && rhs.nonEmpty && start <= rhs.end && rhs.start <= end
 
-  def intersect(rhs: GenericInterval[N]): GenericInterval[N] =
+  def intersect(rhs: Interval[N]): Interval[N] =
     if !intersects(rhs) then GenericInterval.empty else GenericInterval(start max rhs.start, end min rhs.end)
 
-  def &(rhs: GenericInterval[N]): GenericInterval[N] = intersect(rhs)
+  def &(rhs: Interval[N]): Interval[N] = intersect(rhs)
 
-  def shift(n: N): GenericInterval[N] = GenericInterval(start + n, end + n)
-  def growStart(n: N): GenericInterval[N] = GenericInterval(start - n, end)
-  def growEnd(n: N): GenericInterval[N] = GenericInterval(start, end + n)
-  def expand(n: N): GenericInterval[N] = GenericInterval(start - n, end + n)
-  def contract(n: N): GenericInterval[N] = expand(-n)
+  def shift(n: N): Interval[N] = GenericInterval(start + n, end + n)
+  def growStart(n: N): Interval[N] = GenericInterval(start - n, end)
+  def growEnd(n: N): Interval[N] = GenericInterval(start, end + n)
+  def expand(n: N): Interval[N] = GenericInterval(start - n, end + n)
+  def contract(n: N): Interval[N] = expand(-n)
 
   /** @return the value in this interval closest to `value` */
   def clamp(value: N): N =
