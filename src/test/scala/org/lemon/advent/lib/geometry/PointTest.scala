@@ -11,6 +11,7 @@ import org.scalacheck.Prop.*
 import scala.util.Try
 
 class PointTest extends UnitTest:
+  def big(coord: Coord) = Point(BigInt(coord.x), BigInt(coord.y))
 
   test("ordering matches tuple ordering") {
     check((points: List[Coord]) => points.sorted.map(p => (p.x, p.y)) == points.map(p => (p.x, p.y)).sorted)
@@ -175,14 +176,14 @@ class PointTest extends UnitTest:
 
   test("manhattan obeys the triangle inequality") {
     check((a: Coord, b: Coord, c: Coord) =>
-      val (p, q, r) = (a.to[BigInt], b.to[BigInt], c.to[BigInt])
+      val (p, q, r) = (big(a), big(b), big(c))
       p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
     )
   }
 
   test("chessboard is at most manhattan") {
     check((a: Coord, b: Coord) =>
-      val (p, q) = (a.to[BigInt], b.to[BigInt])
+      val (p, q) = (big(a), big(b))
       p.chessboard(q) <= p.manhattan(q)
     )
   }
@@ -366,15 +367,15 @@ class PointTest extends UnitTest:
 
   test("cross with the rotateRight is positive") {
     check((coord: Coord) =>
-      val big = coord.to[BigInt]
-      coord != Coord.origin ==> (big.cross(big.rotateRight) > 0)
+      val p = big(coord)
+      coord != Coord.origin ==> (p.cross(p.rotateRight) > 0)
     )
   }
 
   test("cross with the rotateLeft is negative") {
     check((coord: Coord) =>
-      val big = coord.to[BigInt]
-      coord != Coord.origin ==> (big.cross(big.rotateLeft) < 0)
+      val p = big(coord)
+      coord != Coord.origin ==> (p.cross(p.rotateLeft) < 0)
     )
   }
 
@@ -421,18 +422,6 @@ class PointTest extends UnitTest:
     Coord(Int.MinValue, 6).reduce shouldBe Coord(Int.MinValue / 2, 3)
   }
 
-  test("to[Int] is identity") {
-    check((coord: Coord) => coord.to[Int] == coord)
-  }
-
-  test("to[Long] and back is identity") {
-    check((coord: Coord) => coord.to[Long].to[Int] == coord)
-  }
-
-  test("to[Long] preserves coordinates") {
-    check((coord: Coord) => coord.to[Long] == Point[Long](coord.x.toLong, coord.y.toLong))
-  }
-
   test("isDefinedAt is true exactly when the grid has a value at coord") {
     check(forAll(Gen.listOf(Gen.listOf(Gen.const(0))), Gen.choose(-1, 10), Gen.choose(-1, 10)) { (grid, x, y) =>
       grid.isDefinedAt(Coord(x, y)) == Try(grid(Coord(x, y))).isSuccess
@@ -471,11 +460,4 @@ class PointTest extends UnitTest:
       val grid = Coord.gridToMap(lines.mkString("\n"))
       grid.forall((coord, c) => lines(coord) == c) && grid.size == lines.map(_.length).sum
     })
-  }
-
-  test("points equal across numeric types hash equally") {
-    check((x: Int, y: Int) =>
-      val (int, long) = (Point(x, y), Point(x.toLong, y.toLong))
-      int == long && int.## == long.##
-    )
   }

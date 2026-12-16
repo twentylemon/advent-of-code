@@ -222,14 +222,14 @@ class Point3Test extends UnitTest:
 
   test("projections send the dropped axis to the origin") {
     check((n: Int) =>
-      (Point3.unitIn[Int] * n).xy == Coord.origin &&
-        (Point3.unitDown[Int] * n).xz == Coord.origin &&
-        (Point3.unitRight[Int] * n).yz == Coord.origin
+      (Point3.unitIn[Int] * n).xy == GenericPoint.origin[Int] &&
+        (Point3.unitDown[Int] * n).xz == GenericPoint.origin[Int] &&
+        (Point3.unitRight[Int] * n).yz == GenericPoint.origin[Int]
     )
   }
 
   test("projections are linear") {
-    val projections = Gen.oneOf[Point3[Int] => Point[Int]](_.xy, _.xz, _.yz)
+    val projections = Gen.oneOf[Point3[Int] => GenericPoint[Int]](_.xy, _.xz, _.yz)
     check(forAll(Arbitrary.arbitrary[Point3[Int]], Arbitrary.arbitrary[Point3[Int]], projections) {
       (a, b, project) => project(a + b) == project(a) + project(b)
     })

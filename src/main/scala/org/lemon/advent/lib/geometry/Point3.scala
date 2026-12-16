@@ -88,9 +88,9 @@ case class Point3[N: Integral](x: N, y: N, z: N):
       val reduced = Point3(x / gcd, y / gcd, z / gcd)
       if gcd < `0` then -reduced else reduced
 
-  def xy: Point[N] = Point(x, y)
-  def xz: Point[N] = Point(x, z)
-  def yz: Point[N] = Point(y, z)
+  def xy: GenericPoint[N] = GenericPoint(x, y)
+  def xz: GenericPoint[N] = GenericPoint(x, z)
+  def yz: GenericPoint[N] = GenericPoint(y, z)
 
   def to[M: Integral]: Point3[M] =
     Point3[M](fromString[M](x.toString), fromString[M](y.toString), fromString[M](z.toString))

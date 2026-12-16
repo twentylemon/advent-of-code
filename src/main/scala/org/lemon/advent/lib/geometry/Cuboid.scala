@@ -126,9 +126,9 @@ case class Cuboid[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange:
 
   def wrap(point: Point3[N]): Point3[N] = Point3(xRange.wrap(point.x), yRange.wrap(point.y), zRange.wrap(point.z))
 
-  def xy: Rect[N] = Rect(xRange, yRange)
-  def xz: Rect[N] = Rect(xRange, zRange)
-  def yz: Rect[N] = Rect(yRange, zRange)
+  def xy: GenericRect[N] = GenericRect(xRange, yRange)
+  def xz: GenericRect[N] = GenericRect(xRange, zRange)
+  def yz: GenericRect[N] = GenericRect(yRange, zRange)
 
   override def hashCode: Int =
     (xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##) * (0x9e3779b9 * 0x9e3779b9) + zRange.##

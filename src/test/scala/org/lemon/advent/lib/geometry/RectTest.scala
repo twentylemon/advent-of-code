@@ -16,7 +16,7 @@ class RectTest extends UnitTest:
       x <- emptied(area.xRange)
       y <- emptied(area.yRange)
       if x.isEmpty || y.isEmpty
-    yield Rect(x, y)
+    yield Area(x, y)
 
   val growableArea: Gen[(Area, Int)] =
     for
@@ -470,12 +470,5 @@ class RectTest extends UnitTest:
   test("wrap y coordinate wraps toroidally") {
     check((area: Area, coord: Coord) =>
       ((area.wrap(coord).y - area.top) +% area.height) == ((coord.y - area.top) +% area.height)
-    )
-  }
-
-  test("rects equal across numeric types hash equally") {
-    check((left: Int, right: Int, top: Int, bottom: Int) =>
-      val (int, long) = (Rect(left, right, top, bottom), Rect(left.toLong, right.toLong, top.toLong, bottom.toLong))
-      int == long && int.## == long.##
     )
   }
