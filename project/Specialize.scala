@@ -9,7 +9,8 @@ import scala.meta.*
   * The templates are parsed with scalameta, and the copies are the template's text with patches at the
   * parsed positions, so comments and formatting are kept. Each copy:
   *   - drops `[N: Integral]` type parameter clauses, and the `Integral`/`Ordering` implicit imports;
-  *   - replaces the type `N` with the primitive, and each template type `GenericX` with `IntX` or `LongX`;
+  *   - replaces the type `N` with the primitive. A template type `GenericX[N]` in a type becomes the public
+  *     `X[Int]` or `X[Long]`, and `GenericX` elsewhere (definitions, constructor calls) becomes `IntX` or `LongX`;
   *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`;
   *   - drops `[N]` from calls to methods whose only type parameter was `N`.
   *
@@ -134,8 +135,10 @@ object Specialize {
           if isN(applyType.targClause) && methodName(applyType.fun).exists(genericMethods) =>
         replace(applyType.targClause, "") +: patches(applyType.fun, text)
 
+      // in a type, a template type reads as the public match type, which reduces to this copy
       case applied: Type.Apply if renamed(applied.tpe.syntax).isDefined =>
-        Seq(replace(applied, renamed(applied.tpe.syntax).get))
+        require(isN(applied.argClause), s"template type with arguments other than N: ${applied.syntax}")
+        Seq(replace(applied, s"${applied.tpe.syntax.stripPrefix("Generic")}[$primitive]"))
 
       case name: Type.Name if name.value == "N" => Seq(replace(name, primitive))
       case name: Type.Name if renamed(name.value).isDefined => Seq(replace(name, renamed(name.value).get))
