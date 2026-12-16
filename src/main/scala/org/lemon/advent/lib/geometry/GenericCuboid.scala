@@ -6,14 +6,16 @@ import scala.math.Integral.Implicits.*
 
 private object GenericCuboid:
   given [N]: Conversion[GenericCuboid[N], Cuboid[N]] = _.asInstanceOf[Cuboid[N]] // specialize template
+  def apply[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange: Interval[N]): Cuboid[N] =
+    new GenericCuboid(xRange, yRange, zRange)
 
   /** @return the smallest cuboid enclosing all the points */
   def apply[N: Integral](points: Iterable[Point3[N]]): Cuboid[N] =
     val (xs, ys, zs) = (points.map(_.x), points.map(_.y), points.map(_.z))
     GenericCuboid(
-      GenericInterval(xs.min, xs.max): Interval[N],
-      GenericInterval(ys.min, ys.max): Interval[N],
-      GenericInterval(zs.min, zs.max): Interval[N],
+      GenericInterval(xs.min, xs.max),
+      GenericInterval(ys.min, ys.max),
+      GenericInterval(zs.min, zs.max),
     )
 
   def apply[N: Integral](xRange: Range, yRange: Range, zRange: Range): Cuboid[N] =
@@ -22,9 +24,9 @@ private object GenericCuboid:
   /** @return a cuboid of the given size, starting at the origin */
   def apply[N: Integral](width: N, height: N, depth: N): Cuboid[N] =
     GenericCuboid(
-      GenericInterval(`0`, width - `1`): Interval[N],
-      GenericInterval(`0`, height - `1`): Interval[N],
-      GenericInterval(`0`, depth - `1`): Interval[N],
+      GenericInterval(`0`, width - `1`),
+      GenericInterval(`0`, height - `1`),
+      GenericInterval(`0`, depth - `1`),
     )
 
   given [N]: Conversion[Cuboid[N], Iterator[Point3[N]]] = _.iterator
@@ -130,9 +132,9 @@ private case class GenericCuboid[N: Integral](
     if isEmpty then Seq.empty
     else if common.isEmpty then Seq(this)
     else
-      (GenericDiet(xRange) - common.xRange).iterator.map[Cuboid[N]](x => GenericCuboid(x, yRange, zRange)).toSeq ++
-        (GenericDiet(yRange) - common.yRange).iterator.map[Cuboid[N]](y => GenericCuboid(common.xRange, y, zRange)) ++
-        (GenericDiet(zRange) - common.zRange).iterator.map[Cuboid[N]](z =>
+      (GenericDiet(xRange) - common.xRange).iterator.map(x => GenericCuboid(x, yRange, zRange)).toSeq ++
+        (GenericDiet(yRange) - common.yRange).iterator.map(y => GenericCuboid(common.xRange, y, zRange)) ++
+        (GenericDiet(zRange) - common.zRange).iterator.map(z =>
           GenericCuboid(common.xRange, common.yRange, z)
         )
 

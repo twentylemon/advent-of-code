@@ -6,6 +6,7 @@ import scala.math.Integral.Implicits.*
 
 private object GenericRect:
   given [N]: Conversion[GenericRect[N], Rect[N]] = _.asInstanceOf[Rect[N]] // specialize template
+  def apply[N: Integral](xRange: Interval[N], yRange: Interval[N]): Rect[N] = new GenericRect(xRange, yRange)
 
   def apply[N: Integral](grid: Map[Point[N], ?]): Rect[N] = apply(grid.keySet)
 
@@ -14,7 +15,7 @@ private object GenericRect:
     GenericRect(xRange = GenericInterval(xs.min, xs.max), yRange = GenericInterval(ys.min, ys.max))
 
   def apply[N: Integral](left: N, right: N, top: N, bottom: N): Rect[N] =
-    GenericRect(GenericInterval(left, right): Interval[N], GenericInterval(top, bottom): Interval[N])
+    GenericRect(GenericInterval(left, right), GenericInterval(top, bottom))
 
   def apply[N: Integral](width: N, height: N): Rect[N] =
     apply(`0`, width - `1`, `0`, height - `1`)
@@ -155,8 +156,8 @@ private case class GenericRect[N: Integral](xRange: Interval[N], yRange: Interva
     if isEmpty then Seq.empty
     else if common.isEmpty then Seq(this)
     else
-      (GenericDiet(xRange) - common.xRange).iterator.map[Rect[N]](x => GenericRect(x, yRange)).toSeq ++
-        (GenericDiet(yRange) - common.yRange).iterator.map[Rect[N]](y => GenericRect(common.xRange, y))
+      (GenericDiet(xRange) - common.xRange).iterator.map(x => GenericRect(x, yRange)).toSeq ++
+        (GenericDiet(yRange) - common.yRange).iterator.map(y => GenericRect(common.xRange, y))
 
   def --(rhs: Rect[N]): Seq[Rect[N]] = diff(rhs)
 

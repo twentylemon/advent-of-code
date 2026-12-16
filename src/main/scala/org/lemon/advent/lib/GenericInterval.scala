@@ -8,6 +8,7 @@ import scala.math.Ordering.Implicits.*
 
 private object GenericInterval:
   given [N]: Conversion[GenericInterval[N], Interval[N]] = _.asInstanceOf[Interval[N]] // specialize template
+  def apply[N: Integral](start: N, end: N): Interval[N] = new GenericInterval(start, end)
 
   def empty[N: Integral]: Interval[N] = GenericInterval(`1`, `0`)
 
@@ -126,10 +127,7 @@ private case class GenericInterval[N: Integral](start: N, end: N) extends Iterab
     if isEmpty then Seq.empty
     else
       val mid = midpoint
-      (GenericInterval(
-        start,
-        mid
-      ): Interval[N]) +: Option.when[Interval[N]](mid < end)(GenericInterval(mid + `1`, end)).toSeq
+      GenericInterval(start, mid) +: Option.when(mid < end)(GenericInterval(mid + `1`, end)).toSeq
 
   def sum: N =
     val two = fromInt[N](2)
