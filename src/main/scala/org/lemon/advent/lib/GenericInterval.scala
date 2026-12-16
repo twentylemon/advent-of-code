@@ -89,7 +89,7 @@ case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] wi
 
   def indices: GenericInterval[N] = if isEmpty then GenericInterval.empty else GenericInterval(`0`, length - `1`)
 
-  def slice(from: N, until: N): GenericInterval[N] = // specialize: override Int
+  def slice(from: N, until: N): GenericInterval[N] = // specialize override [Int]
     if isEmpty then this
     else
       val clampedFrom = (from max `0`) min length
@@ -97,21 +97,21 @@ case class GenericInterval[N: Integral](start: N, end: N) extends Iterable[N] wi
       if clampedFrom >= clampedUntil then GenericInterval.empty
       else GenericInterval(start + clampedFrom, start + clampedUntil - `1`)
 
-  def take(n: N): GenericInterval[N] = slice(`0`, n) // specialize: override Int
-  def takeRight(n: N): GenericInterval[N] = slice(length - n, length) // specialize: override Int
-  def drop(n: N): GenericInterval[N] = slice(n, length) // specialize: override Int
-  def dropRight(n: N): GenericInterval[N] = slice(`0`, length - n) // specialize: override Int
+  def take(n: N): GenericInterval[N] = slice(`0`, n) // specialize override [Int]
+  def takeRight(n: N): GenericInterval[N] = slice(length - n, length) // specialize override [Int]
+  def drop(n: N): GenericInterval[N] = slice(n, length) // specialize override [Int]
+  def dropRight(n: N): GenericInterval[N] = slice(`0`, length - n) // specialize override [Int]
 
-  def splitAt(n: N): (GenericInterval[N], GenericInterval[N]) = (take(n), drop(n)) // specialize: override Int
+  def splitAt(n: N): (GenericInterval[N], GenericInterval[N]) = (take(n), drop(n)) // specialize override [Int]
 
-  // specialize: Long
+  // specialize [Long]
   // override def slice(from: Int, until: Int): GenericInterval[N] = slice(from.toLong, until.toLong)
   // override def take(n: Int): GenericInterval[N] = take(n.toLong)
   // override def takeRight(n: Int): GenericInterval[N] = takeRight(n.toLong)
   // override def drop(n: Int): GenericInterval[N] = drop(n.toLong)
   // override def dropRight(n: Int): GenericInterval[N] = dropRight(n.toLong)
   // override def splitAt(n: Int): (GenericInterval[N], GenericInterval[N]) = splitAt(n.toLong)
-  // specialize: end
+  // specialize end
 
   /** Returns the halves of this interval. If the interval has an odd length,
     * the middle value is in the first half.

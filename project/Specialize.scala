@@ -2,23 +2,21 @@ import sbt.*
 
 import scala.meta.*
 
-/** Generates `Int` and `Long` copies of generic lib types. Each `GenericX.scala` template is written
-  * against `[N: Integral]`; its copies `IntX.scala` and `LongX.scala` replace `N` with the primitive,
-  * so their fields and arithmetic are primitive too.
-  *
-  * The templates are parsed with scalameta, and the copies are the template's text with patches at the
-  * parsed positions, so comments and formatting are kept. Each copy:
+/** Generates `Int` and `Long` copies of generic lib types. Each `GenericX.scala` under `lib` is a template
+  * written against `[N: Integral]`; its copies `IntX.scala` and `LongX.scala` replace `N` with the primitive,
+  * so their fields and arithmetic are primitive too. Each copy:
   *   - drops `[N: Integral]` type parameter clauses, and the `Integral`/`Ordering` implicit imports;
   *   - replaces the type `N` with the primitive. A template type `GenericX[N]` in a type becomes the public
   *     `X[Int]` or `X[Long]`, and `GenericX` elsewhere (definitions, constructor calls) becomes `IntX` or `LongX`;
   *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`;
-  *   - drops `[N]` from calls to methods whose only type parameter was `N`.
+  *   - drops `[N]` from calls to methods whose only type parameter was `N`;
+  *   - keeps comments as written, apart from dropping `@tparam N`, so docs should name the public types.
   *
-  * Templates can also mark lines for one copy only:
-  *   - a line ending in `// specialize: override Int` gets `override` in the `Int` copy, for methods
-  *     whose `Int` signature matches an inherited one;
-  *   - a `// specialize: Long` comment block, closed by `// specialize: end`, is uncommented in the
-  *     `Long` copy and dropped from the others.
+  * Templates can also mark code for some copies only, listing them by primitive:
+  *   - a line ending in `// specialize override [Int]` gets `override` in the listed copies, for methods
+  *     whose signature there matches an inherited one;
+  *   - a comment block opened by `// specialize [Long]` and closed by `// specialize end` is uncommented in
+  *     the listed copies and dropped from the others.
   */
 object Specialize {
   private val variants = Seq("Int" -> "", "Long" -> "L")
@@ -52,24 +50,28 @@ object Specialize {
     case _ => false
   }
 
-  private val overrideMarker = " // specialize: override Int"
-  private val longStart = "// specialize: Long"
-  private val blockEnd = "// specialize: end"
+  private val blockStart = """// specialize \[([^\]]*)\]""".r
+  private val blockEnd = "// specialize end"
+  private val overrideIn = """(.*\S) // specialize override \[([^\]]*)\]""".r
+
+  private def listed(primitives: String): Set[String] = primitives.split(",").map(_.trim).toSet
 
   /** Applies the per-copy markers, which are comments and so aren't in the parsed tree. */
   private def markers(template: String, primitive: String): String = {
-    val (lines, _) = template.linesIterator.foldLeft((Vector.empty[String], false)) {
-      case ((lines, inLong), line) =>
-        val trimmed = line.trim
-        if (trimmed == longStart) (lines, true)
-        else if (trimmed == blockEnd) (lines, false)
-        else if (inLong) {
-          if (primitive == "Long") (lines :+ line.replaceFirst("// ", ""), true) else (lines, true)
-        } else if (line.endsWith(overrideMarker)) {
-          val stripped = line.stripSuffix(overrideMarker)
-          val indent = stripped.takeWhile(_ == ' ')
-          (lines :+ (if (primitive == "Int") s"${indent}override ${stripped.trim}" else stripped), false)
-        } else (lines :+ line, false)
+    val (lines, _) = template.linesIterator.foldLeft((Vector.empty[String], Option.empty[Boolean])) {
+      case ((lines, block), line) =>
+        (line.trim, block) match {
+          case (blockStart(primitives), _) => (lines, Some(listed(primitives)(primitive)))
+          case (`blockEnd`, _) => (lines, None)
+          case (_, Some(included)) => (if (included) lines :+ line.replaceFirst("// ", "") else lines, block)
+          case _ =>
+            line match {
+              case overrideIn(code, primitives) =>
+                val indent = code.takeWhile(_ == ' ')
+                (lines :+ (if (listed(primitives)(primitive)) s"${indent}override ${code.trim}" else code), None)
+              case _ => (lines :+ line, None)
+            }
+        }
     }
     lines.mkString("", "\n", "\n")
   }
@@ -112,8 +114,8 @@ object Specialize {
         Seq(Patch(imp.pos.start, if (lineEnd < 0) imp.pos.end else lineEnd + 1, ""))
 
       // `given [N: Integral]: T = ...` becomes `given T = ...`
-      case alias: Defn.GivenAlias if alias.paramClauseGroup.exists(g => isN(g.tparamClause)) =>
-        val clause = alias.paramClauseGroup.get.tparamClause
+      case alias: Defn.GivenAlias if alias.paramClauseGroups.headOption.exists(g => isN(g.tparamClause)) =>
+        val clause = alias.paramClauseGroups.head.tparamClause
         Patch(clause.pos.start, alias.decltpe.pos.start, "") +:
           (patches(alias.decltpe, text) ++ patches(alias.body, text))
 
