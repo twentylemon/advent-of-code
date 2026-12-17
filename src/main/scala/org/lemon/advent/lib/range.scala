@@ -11,28 +11,12 @@ extension (range: Range)
     if range.isInclusive then NumericRange.inclusive(fromInt(range.start), fromInt(range.end), fromInt(range.step))
     else NumericRange(fromInt(range.start), fromInt(range.end), fromInt(range.step))
 
-  def toInterval: Interval[Int] = IntInterval(range)
+  def toInterval: Interval[Int] = Interval(range)
 
-extension (range: NumericRange[Int])
-  @targetName("intRangeToInterval")
-  def toInterval: Interval[Int] = IntInterval(range)
-
-extension (range: NumericRange[Long])
-  @targetName("longRangeToInterval")
-  def toInterval: Interval[Long] = LongInterval(range)
-
-extension [N](range: NumericRange[N])
+extension [N: Integral](range: NumericRange[N])
   inline def toInterval: Interval[N] = Interval(range)
 
-extension (tuple: (Int, Int))
-  @targetName("intPairToInterval")
-  def toInterval: Interval[Int] = IntInterval(tuple._1, tuple._2)
-
-extension (tuple: (Long, Long))
-  @targetName("longPairToInterval")
-  def toInterval: Interval[Long] = LongInterval(tuple._1, tuple._2)
-
-extension [N](tuple: (N, N))
+extension [N: Integral](tuple: (N, N))
   inline def toInterval: Interval[N] = Interval(tuple._1, tuple._2)
 
 private object GenericInterval:
