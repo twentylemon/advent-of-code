@@ -122,7 +122,18 @@ private case class GenericPoint[@specialize(Int, Long) N: Integral](x: N, y: N) 
     else None
 
   override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntPoint => x == that.x && y == that.y
+    // specialize: [Long]
+    // case that: LongPoint => x == that.x && y == that.y
+    // specialize: end
     case that: PointOps[?] => x == that.x && y == that.y
     case _ => false
 
-  override def hashCode: Int = x.## * 0x9e3779b9 + y.##
+  override def hashCode: Int =
+    // specialize: [Int]
+    // x * 0x9e3779b9 + y
+    // specialize: [Long]
+    // scala.runtime.Statics.longHash(x) * 0x9e3779b9 + scala.runtime.Statics.longHash(y)
+    // specialize: end
+    x.## * 0x9e3779b9 + y.## // specialize: template
