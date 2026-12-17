@@ -20,8 +20,9 @@ import scala.meta.*
   *     doc is the class's, without the `@param`s;
   *   - the object `X`, with the constructors. Each public method of the template's companion, and the class's own
   *     constructor unless the companion defines it as an `apply`, gets an overload for each copy and an `inline`
-  *     one for any `N`. A method whose parameters don't mention `N` gets only the first copy's overload, and one
-  *     without parameters only the `inline` one, which takes `N` as a type argument. It also has an `unapply`;
+  *     one for any `N`. A method private to a package, such as `private[lib]`, keeps that access. A method whose
+  *     parameters don't mention `N` gets only the first copy's overload, and one without parameters only the
+  *     `inline` one, which takes `N` as a type argument. It also has an `unapply`;
   *   - the trait `XOps[N]` declares the template class's fields and its public methods that don't override, with
   *     their docs and the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The
   *     template extends `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`;
@@ -310,7 +311,8 @@ object Specialize:
         params: List[Term.Param],
         bounds: List[String],
         result: String => String,
-        doc: Option[String]
+        doc: Option[String],
+        access: String = ""
     )
 
     private def mentionsParam(tree: Tree) = tree.collect { case t: Type.Name if t.value == param => t }.nonEmpty
@@ -335,7 +337,7 @@ object Specialize:
     def lines(cls: Defn.Class, companion: Option[Defn.Object]): Seq[String] =
       val docs = docComments(parse(code))
       val methods = companion.toList.flatMap(_.templ.body.stats.collect {
-        case method: Defn.Def if isPublic(method.mods) =>
+        case method: Defn.Def if access(method.mods).isDefined =>
           val qualified = s"$file: Generic$name.${method.name.value}"
           val group = method.paramClauseGroups.headOption
           val tparam = group
@@ -354,7 +356,8 @@ object Specialize:
             params,
             bounds(tparam),
             typeIn(result, _),
-            docOf(method, docs, code).map(_.text)
+            docOf(method, docs, code).map(_.text),
+            access(method.mods).get
           )
       })
       val ctorParams = cls.ctor.paramClauses.headOption.toList.flatMap(_.values)
@@ -385,7 +388,7 @@ object Specialize:
 
       val copyOverloads = concrete.map { primitive =>
         val params = c.params.map(p => s"${p.name.value}: ${typeIn(p.decltpe.get, primitive)}").mkString(", ")
-        s"""$doc  @targetName("${base}_$primitive")\n  def ${c.name}($params): ${c.result(primitive)} = """ +
+        s"""$doc  @targetName("${base}_$primitive")\n  ${c.access}def ${c.name}($params): ${c.result(primitive)} = """ +
           s"$primitive$name.${c.name}$passed"
       }
       val generic =
@@ -433,7 +436,7 @@ object Specialize:
                 Seq(s"          case _ => Generic$name.${c.name}[$param]$toTemplate(using evidence)")
             case None => Seq("      case _ =>", s"        Generic$name.${c.name}[$param]$toTemplate")
           Seq(
-            s"$doc$targetName  inline def ${c.name}[$param]$params: $result =",
+            s"$doc$targetName  ${c.access}inline def ${c.name}[$param]$params: $result =",
             s"    val $value = inline erasedValue[$param] match"
           ) ++ cases ++ fallback ++ Seq(
             s"    $value.asInstanceOf[$result]"
@@ -444,6 +447,11 @@ object Specialize:
     case _: Mod.Private | _: Mod.Protected | _: Mod.Override => true
     case _ => false
   }
+
+  /** The access the generated object gives a companion method: public, or private to a package as `private[lib] `. */
+  private def access(mods: List[Mod]): Option[String] =
+    if isPublic(mods) then Some("")
+    else mods.collectFirst { case mod @ Mod.Private(within) if within.syntax.nonEmpty => s"${mod.syntax} " }
 
   /** The copy of `template` for `primitive`, or with `primitive` as the template's own parameter, its public face. */
   private case class Variant(

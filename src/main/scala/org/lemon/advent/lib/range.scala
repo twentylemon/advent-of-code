@@ -209,6 +209,7 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
 
 private object GenericDiet:
   given [N]: Conversion[GenericDiet[N], Diet[N]] = _.asInstanceOf[Diet[N]] // specialize: template
+  private[lib] def apply[N: Integral](intervals: TreeMap[N, N]): Diet[N] = new GenericDiet(intervals)
 
   def empty[N: Integral]: Diet[N] = GenericDiet(TreeMap.empty[N, N])
 
