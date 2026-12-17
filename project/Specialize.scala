@@ -13,8 +13,7 @@ import scala.meta.*
   *     `X[Int]` or `X[Long]`, and `GenericX` elsewhere (definitions, constructor calls) becomes `IntX` or `LongX`;
   *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`;
   *   - drops `[N]` from calls to methods whose only type parameter was `N`;
-  *   - keeps only the class's doc, without `@tparam N`, since `XOps` carries the methods' docs. Other comments
-  *     stay as written, and so do docs in a `// specialize: [..]` block, for members only those copies have.
+  *   - drops the template's comments, since the copies are private and the public types carry the docs.
   *
   * Each template also generates `X.scala`, with its public types:
   *   - the match type `X[N]`, which is `IntX` for `Int`, `LongX` for `Long`, and the template for other types. Its
@@ -71,7 +70,7 @@ object Specialize:
       yield
         val out = outDir / template.dir / s"$primitive${template.name}.scala"
         val variant = Variant(template, primitive, templates, genericMethods)
-        IO.write(out, header + variant.specialize(markers(withoutMemberDocs(template), primitive)))
+        IO.write(out, header + variant.specialize(withoutComments(markers(template, primitive))))
         out
     val ops =
       for template <- templates yield
@@ -148,22 +147,19 @@ object Specialize:
   private def docOf(tree: Tree, docs: Seq[Token.Comment], code: String): Option[Token.Comment] =
     docs.find(doc => doc.pos.end <= tree.pos.start && code.substring(doc.pos.end, tree.pos.start).trim.isEmpty)
 
-  /** The template with only its class's doc, for the copies: `XOps` carries the methods' docs. */
-  private def withoutMemberDocs(template: Template): Template =
-    val code = template.source
-    val source = parse(code)
-    val docs = docComments(source)
-    val classDoc = docOf(templateClass(source, template), docs, code).map(_.pos.start)
-    val removed = docs.filterNot(doc => classDoc.contains(doc.pos.start)).map { doc =>
-      val lineStart = code.lastIndexOf('\n', doc.pos.start - 1) + 1
-      val lineEnd = code.indexOf('\n', doc.pos.end) + 1
-      val ownLine = code.substring(lineStart, doc.pos.start).trim.isEmpty &&
-        lineEnd > 0 && code.substring(doc.pos.end, lineEnd).trim.isEmpty
-      if ownLine then (lineStart, lineEnd) else (doc.pos.start, doc.pos.end)
+  /** `code` without its comments, for the copies: they're private, and the public types carry the docs. A comment on
+    * its own line goes with its line, and one after code goes with the spaces before it.
+    */
+  private def withoutComments(code: String): String =
+    val patches = parse(code).tokens.collect { case comment: Token.Comment =>
+      val lineStart = code.lastIndexOf('\n', comment.pos.start - 1) + 1
+      val lineEnd = code.indexOf('\n', comment.pos.end) + 1
+      val before = code.substring(lineStart, comment.pos.start)
+      if before.isBlank && lineEnd > 0 && code.substring(comment.pos.end, lineEnd).isBlank then
+        Patch(lineStart, lineEnd, "")
+      else Patch(comment.pos.start - (before.length - before.stripTrailing.length), comment.pos.end, "")
     }
-    template.copy(source = removed.foldRight(code) { case ((start, end), text) =>
-      text.substring(0, start) + text.substring(end)
-    })
+    applyPatches(code, 0, code.length, patches)
 
   private def isTypeClassOps(imp: String): Boolean = typeClassOps.pattern.matcher(imp).matches()
 
@@ -437,7 +433,7 @@ object Specialize:
 
     def specialize(template: String): String =
       val source = parse(template)
-      applyPatches(template, 0, template.length, patches(source, template) ++ docPatches(source))
+      applyPatches(template, 0, template.length, patches(source, template))
         .replaceAll("\n{3,}", "\n\n")
 
     /** The specialized text of one tree, with any extra patches inside it. */
@@ -460,13 +456,6 @@ object Specialize:
       case _ => None
 
     private def replace(tree: Tree, text: String) = Patch(tree.pos.start, tree.pos.end, text)
-
-    /** Drops `@tparam N` lines from scaladoc, which is in comment tokens rather than the tree. */
-    private def docPatches(source: Source): Seq[Patch] =
-      source.tokens.collect { case comment: Token.Comment => comment }.flatMap { comment =>
-        val docLine = s"\\n[ \\t]*\\* @tparam $param\\b[^\\n]*".r
-        docLine.findAllMatchIn(comment.text).map(m => Patch(comment.pos.start + m.start, comment.pos.start + m.end, ""))
-      }
 
     private def dropLine(tree: Tree, text: String) =
       val lineEnd = text.indexOf('\n', tree.pos.end)
