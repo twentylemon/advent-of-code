@@ -293,6 +293,7 @@ object Specialize:
       publicText: Tree => String
   ):
     private val Template(file, _, _, name, param, primitives) = template
+    private val value = s"${name.head.toLower}${name.tail}"
 
     /** A constructor: `result` gives its result type for a copy's primitive, or `N` for the public one. */
     private case class Constructor(
@@ -361,8 +362,7 @@ object Specialize:
         val nth = all.take(i + 1).count(_.name == c.name)
         if counts(c.name) == 1 then c.name else s"${c.name}_$nth"
       }
-      val unapplyParam = s"${name.head.toLower}${name.tail}"
-      val unapply = s"  def unapply[$param]($unapplyParam: ${name}Ops[$param]): ${name}Ops[$param] = $unapplyParam"
+      val unapply = s"  def unapply[$param]($value: ${name}Ops[$param]): ${name}Ops[$param] = $value"
       Seq(s"object $name:") ++ all.zip(bases).map { case (c, base) =>
         overloads(c, base, counts(c.name) == 1).mkString("\n")
       }.mkString("\n\n").split("\n").toSeq ++ Seq("", unapply)
@@ -391,7 +391,7 @@ object Specialize:
                 case Some(tpe) => s"$arg.asInstanceOf[Seq[${typeIn(tpe, primitive)}]]*"
                 case None => s"$arg.asInstanceOf[${typeIn(p.decltpe.get, primitive)}]"
             }
-            s"    case _: $primitive => $primitive$name.${c.name}$cast"
+            s"      case _: $primitive => $primitive$name.${c.name}$cast"
           }
           val toTemplate = args { p =>
             val arg = p.name.value
@@ -405,13 +405,18 @@ object Specialize:
             else c.bounds.map(b => s"summonInline[$b[$param]]").mkString("(using ", ", ", ")")
           val targetName = if single then "" else s"""  @targetName("$base")\n"""
           val result = c.result(param)
+          require(
+            !c.params.exists(_.name.value == value),
+            s"$file: Generic$name.${c.name}'s parameter `$value` would be shadowed in the generated $name.${c.name}"
+          )
           Seq(
-            s"$doc$targetName  inline def ${c.name}[$param]$params: $result = (inline erasedValue[$param] match {"
+            s"$doc$targetName  inline def ${c.name}[$param]$params: $result =",
+            s"    val $value = inline erasedValue[$param] match"
           ) ++ cases ++ Seq(
-            "    case _ =>",
-            s"      summonInline[Generic$name[$param] =:= $name[$param]]",
-            s"      Generic$name.${c.name}[$param]$toTemplate$using",
-            s"  }).asInstanceOf[$result]"
+            "      case _ =>",
+            s"        summonInline[Generic$name[$param] =:= $name[$param]]",
+            s"        Generic$name.${c.name}[$param]$toTemplate$using",
+            s"    $value.asInstanceOf[$result]"
           )
       copyOverloads ++ generic
 
