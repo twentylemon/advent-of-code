@@ -34,11 +34,21 @@ object Specialize {
   private val typeClassOps = """import scala\.math\.\w+\.Implicits\.\*""".r
   private val header = (file: String) => s"// Generated from $file by project/Specialize.scala. Do not edit.\n"
 
-  /** The class `Generic<name>` in `file`, whose type parameter `param` is `@specialize(primitives)`. */
-  private case class Template(file: String, source: String, name: String, param: String, primitives: Seq[String])
+  /** The class `Generic<name>` in `file`, whose type parameter `param` is `@specialize(primitives)`. Its copies go in
+    * `dir`, the file's directory relative to the source root.
+    */
+  private case class Template(
+      file: String,
+      dir: String,
+      source: String,
+      name: String,
+      param: String,
+      primitives: Seq[String]
+  )
 
-  def generate(sources: Seq[File], outDir: File): Seq[File] = {
-    val templates = sources.flatMap(template)
+  /** Writes each template's copies to `outDir`, at the template's path relative to `sourceRoot`. */
+  def generate(sourceRoot: File, sources: Seq[File], outDir: File): Seq[File] = {
+    val templates = sources.flatMap(template(sourceRoot, _))
     val genericMethods = templates.flatMap { template =>
       parse(template.source).collect {
         case method: Defn.Def
@@ -50,20 +60,20 @@ object Specialize {
       template <- templates
       primitive <- template.primitives
     } yield {
-      val out = outDir / s"$primitive${template.name}.scala"
+      val out = outDir / template.dir / s"$primitive${template.name}.scala"
       val variant = Variant(template, primitive, templates, genericMethods)
       IO.write(out, header(template.file) + variant.specialize(markers(template, primitive)))
       out
     }
     val ops = for (template <- templates) yield {
-      val out = outDir / s"${template.name}Ops.scala"
+      val out = outDir / template.dir / s"${template.name}Ops.scala"
       IO.write(out, header(template.file) + opsFile(template, templates, genericMethods))
       out
     }
     copies ++ ops
   }
 
-  private def template(file: File): Option[Template] = {
+  private def template(sourceRoot: File, file: File): Option[Template] = {
     val source = IO.read(file)
     def copiesFor(param: Type.Param) = param.mods.collectFirst {
       case Mod.Annot(init) if init.tpe.syntax == "specialize" => init.argClauses.flatMap(_.values).map(_.syntax)
@@ -79,7 +89,10 @@ object Specialize {
       case List((cls, param, primitives)) =>
         require(cls.startsWith("Generic"), s"${file.name}: a @specialize class's name starts with Generic, not $cls")
         primitives.foreach(p => require(suffixes.contains(p), s"${file.name}: can't specialize for $p"))
-        Some(Template(file.name, source, cls.stripPrefix("Generic"), param, primitives))
+        val dir = IO
+          .relativize(sourceRoot, file.getParentFile)
+          .getOrElse(sys.error(s"$file isn't under $sourceRoot"))
+        Some(Template(file.name, dir, source, cls.stripPrefix("Generic"), param, primitives))
       case _ => sys.error(s"${file.name}: more than one @specialize type parameter")
     }
   }
@@ -143,7 +156,7 @@ object Specialize {
 
   /** The `XOps` trait of a template's public signatures, and a companion of each copy's givens and extensions. */
   private def opsFile(template: Template, templates: Seq[Template], genericMethods: Set[String]): String = {
-    val Template(_, code, name, param, primitives) = template
+    val Template(_, _, code, name, param, primitives) = template
     val source = parse(code)
     val public = Variant(template, param, templates, genericMethods)
     def publicText(tree: Tree) = public.specializeTree(tree, code)
