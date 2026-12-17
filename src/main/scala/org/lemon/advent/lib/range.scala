@@ -81,8 +81,7 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
     if isEmpty then 0 else if length > `0` && length <= fromInt(Int.MaxValue) then length.toInt else -1
 
   def contains(x: N): Boolean = x >= start && x <= end
-  def containsSlice(that: Interval[N]): Boolean =
-    that.isEmpty || (nonEmpty && that.start >= start && that.end <= end)
+  def containsSlice(that: Interval[N]): Boolean = that.isEmpty || (nonEmpty && that.start >= start && that.end <= end)
 
   override def apply(idx: N): N =
     val result = start + idx
