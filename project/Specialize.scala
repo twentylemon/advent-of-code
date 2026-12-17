@@ -383,7 +383,7 @@ object Specialize:
         if c.params.nonEmpty && !mentions then Nil
         else
           val params = args(p => s"${p.name.value}: ${opsText(p.decltpe.get)}")
-          val cases = primitives.map { primitive =>
+          val calls = primitives.map { primitive =>
             val cast = args { p =>
               val arg = p.name.value
               repeated(p) match
@@ -391,8 +391,9 @@ object Specialize:
                 case Some(tpe) => s"$arg.asInstanceOf[Seq[${typeIn(tpe, primitive)}]]*"
                 case None => s"$arg.asInstanceOf[${typeIn(p.decltpe.get, primitive)}]"
             }
-            s"      case _: $primitive => $primitive$name.${c.name}$cast"
+            (primitive, s"$primitive$name.${c.name}$cast")
           }
+          val cases = calls.map((primitive, call) => s"      case _: $primitive => $call")
           val toTemplate = args { p =>
             val arg = p.name.value
             val tpe = p.decltpe.get
@@ -409,13 +410,17 @@ object Specialize:
             !c.params.exists(_.name.value == value),
             s"$file: Generic$name.${c.name}'s parameter `$value` would be shadowed in the generated $name.${c.name}"
           )
+          // an abstract `N` is only known at run time, through the `Integral` instance the caller passes
+          val fallback =
+            if c.bounds.contains("Integral") then
+              Seq("      case _ =>", s"        val integral = summonInline[Integral[$param]]", "        integral match") ++
+                calls.map((primitive, call) => s"          case scala.math.Numeric.${primitive}IsIntegral => $call") ++
+                Seq(s"          case _ => Generic$name.${c.name}[$param]$toTemplate(using integral)")
+            else Seq("      case _ =>", s"        Generic$name.${c.name}[$param]$toTemplate$using")
           Seq(
             s"$doc$targetName  inline def ${c.name}[$param]$params: $result =",
             s"    val $value = inline erasedValue[$param] match"
-          ) ++ cases ++ Seq(
-            "      case _ =>",
-            s"        summonInline[Generic$name[$param] =:= $name[$param]]",
-            s"        Generic$name.${c.name}[$param]$toTemplate$using",
+          ) ++ cases ++ fallback ++ Seq(
             s"    $value.asInstanceOf[$result]"
           )
       copyOverloads ++ generic
