@@ -64,22 +64,22 @@ private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N,
     val (dx, dy, dz) = (x - rhs.x, y - rhs.y, z - rhs.z)
     dx * dx + dy * dy + dz * dz
 
-  def xInterval(rhs: Point3[N]): Interval[N] = GenericInterval(x min rhs.x, x max rhs.x)
-  def yInterval(rhs: Point3[N]): Interval[N] = GenericInterval(y min rhs.y, y max rhs.y)
-  def zInterval(rhs: Point3[N]): Interval[N] = GenericInterval(z min rhs.z, z max rhs.z)
+  def xInterval(rhs: Point3[N]): Interval[N] = Interval(x min rhs.x, x max rhs.x)
+  def yInterval(rhs: Point3[N]): Interval[N] = Interval(y min rhs.y, y max rhs.y)
+  def zInterval(rhs: Point3[N]): Interval[N] = Interval(z min rhs.z, z max rhs.z)
   def bounding(rhs: Point3[N]): Cuboid[N] =
-    GenericCuboid(xRange = xInterval(rhs), yRange = yInterval(rhs), zRange = zInterval(rhs))
+    Cuboid(xRange = xInterval(rhs), yRange = yInterval(rhs), zRange = zInterval(rhs))
 
-  def +(rhs: Point3[N]): Point3[N] = GenericPoint3(x + rhs.x, y + rhs.y, z + rhs.z)
+  def +(rhs: Point3[N]): Point3[N] = Point3(x + rhs.x, y + rhs.y, z + rhs.z)
   def +(orientation: Orientation): Point3[N] = move(orientation)
-  def -(rhs: Point3[N]): Point3[N] = GenericPoint3(x - rhs.x, y - rhs.y, z - rhs.z)
+  def -(rhs: Point3[N]): Point3[N] = Point3(x - rhs.x, y - rhs.y, z - rhs.z)
   def -(orientation: Orientation): Point3[N] = move(orientation.turnAround)
-  def *(n: N): Point3[N] = GenericPoint3(x * n, y * n, z * n)
-  def unary_- : Point3[N] = GenericPoint3(-x, -y, -z)
+  def *(n: N): Point3[N] = Point3(x * n, y * n, z * n)
+  def unary_- : Point3[N] = Point3(-x, -y, -z)
 
   def dot(rhs: Point3[N]): N = x * rhs.x + y * rhs.y + z * rhs.z
   def cross(rhs: Point3[N]): Point3[N] =
-    GenericPoint3(y * rhs.z - z * rhs.y, z * rhs.x - x * rhs.z, x * rhs.y - y * rhs.x)
+    Point3(y * rhs.z - z * rhs.y, z * rhs.x - x * rhs.z, x * rhs.y - y * rhs.x)
 
   /** Reduces this vector to the smallest integer vector in the same direction.
     * @return the reduced vector
@@ -88,11 +88,11 @@ private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N,
     val gcd = x.gcd(y).gcd(z)
     if gcd == `0` then this
     else
-      val reduced = GenericPoint3(x / gcd, y / gcd, z / gcd)
+      val reduced = Point3(x / gcd, y / gcd, z / gcd)
       if gcd < `0` then -reduced else reduced
 
-  def xy: Point[N] = GenericPoint(x, y)
-  def xz: Point[N] = GenericPoint(x, z)
-  def yz: Point[N] = GenericPoint(y, z)
+  def xy: Point[N] = Point(x, y)
+  def xz: Point[N] = Point(x, z)
+  def yz: Point[N] = Point(y, z)
 
   override def hashCode: Int = (x.## * 0x9e3779b9 + y.##) * 0x9e3779b9 + z.##

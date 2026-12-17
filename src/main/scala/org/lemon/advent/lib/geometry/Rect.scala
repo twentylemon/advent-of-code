@@ -34,10 +34,10 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
   def top: N = yRange.min
   def bottom: N = yRange.max
 
-  def topLeft: Point[N] = GenericPoint(left, top)
-  def bottomRight: Point[N] = GenericPoint(right, bottom)
-  def topRight: Point[N] = GenericPoint(right, top)
-  def bottomLeft: Point[N] = GenericPoint(left, bottom)
+  def topLeft: Point[N] = Point(left, top)
+  def bottomRight: Point[N] = Point(right, bottom)
+  def topRight: Point[N] = Point(right, top)
+  def bottomLeft: Point[N] = Point(left, bottom)
   def corners: Seq[Point[N]] = Seq(topLeft, topRight, bottomRight, bottomLeft)
 
   def width: N = xRange.length
@@ -55,26 +55,26 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
   def apply(point: Point[N]): Boolean = contains(point)
 
   /** @return all the points in the rectangle, row by row from the top left */
-  def iterator: Iterator[Point[N]] = for y <- yRange.iterator; x <- xRange.iterator yield GenericPoint(x, y)
+  def iterator: Iterator[Point[N]] = for y <- yRange.iterator; x <- xRange.iterator yield Point(x, y)
 
   def col(x: N): Rect[N] =
     require(xRange.contains(x), s"$this does not contain column $x")
-    copy(xRange = GenericInterval(x, x))
+    copy(xRange = Interval(x, x))
 
   def reverseCol(x: N): Iterator[Point[N]] =
     require(xRange.contains(x), s"$this does not contain column $x")
-    for y <- yRange.reverseIterator yield GenericPoint(x, y)
+    for y <- yRange.reverseIterator yield Point(x, y)
 
   def leftCol: Rect[N] = col(left)
   def rightCol: Rect[N] = col(right)
 
   def row(y: N): Rect[N] =
     require(yRange.contains(y), s"$this does not contain row $y")
-    copy(yRange = GenericInterval(y, y))
+    copy(yRange = Interval(y, y))
 
   def reverseRow(y: N): Iterator[Point[N]] =
     require(yRange.contains(y), s"$this does not contain row $y")
-    for x <- xRange.reverseIterator yield GenericPoint(x, y)
+    for x <- xRange.reverseIterator yield Point(x, y)
 
   def topRow: Rect[N] = row(top)
   def bottomRow: Rect[N] = row(bottom)
@@ -98,11 +98,11 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
   def rows: Iterator[Rect[N]] = yRange.iterator.map(row)
   def cols: Iterator[Rect[N]] = xRange.iterator.map(col)
   def upDiagonals: Iterator[Iterator[Point[N]]] =
-    xRange.iterator.map(x => upDiagonal(GenericPoint(x, bottom))) ++
-      yRange.reverseIterator.drop(1).map(y => upDiagonal(GenericPoint(left, y)))
+    xRange.iterator.map(x => upDiagonal(Point(x, bottom))) ++
+      yRange.reverseIterator.drop(1).map(y => upDiagonal(Point(left, y)))
   def downDiagonals: Iterator[Iterator[Point[N]]] =
-    xRange.iterator.map(x => downDiagonal(GenericPoint(x, top))) ++
-      yRange.iterator.drop(1).map(y => downDiagonal(GenericPoint(left, y)))
+    xRange.iterator.map(x => downDiagonal(Point(x, top))) ++
+      yRange.iterator.drop(1).map(y => downDiagonal(Point(left, y)))
   def diagonals: Iterator[Iterator[Point[N]]] = upDiagonals ++ downDiagonals
 
   /** Iterates over _all_ (width x height) areas within this area.
@@ -115,30 +115,30 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
     for
       startX <- xRange.take(this.width - width + `1`).iterator
       startY <- yRange.take(this.height - height + `1`).iterator
-    yield GenericRect(
-      GenericInterval(startX, startX + width - `1`): Interval[N],
-      GenericInterval(startY, startY + height - `1`): Interval[N],
+    yield Rect(
+      Interval(startX, startX + width - `1`): Interval[N],
+      Interval(startY, startY + height - `1`): Interval[N],
     )
 
   /** Returns the quadrants of this rectangle. If the rectangle has an odd width or height,
     * the middle column or row is in the left or top quadrants.
     * @return the non-empty quadrants of this rectangle
     */
-  def quadrants: Seq[Rect[N]] = for y <- yRange.halves; x <- xRange.halves yield GenericRect(x, y)
+  def quadrants: Seq[Rect[N]] = for y <- yRange.halves; x <- xRange.halves yield Rect(x, y)
 
   def growLeft(n: N): Rect[N] = copy(xRange = xRange.growStart(n))
   def growRight(n: N): Rect[N] = copy(xRange = xRange.growEnd(n))
   def growTop(n: N): Rect[N] = copy(yRange = yRange.growStart(n))
   def growBottom(n: N): Rect[N] = copy(yRange = yRange.growEnd(n))
-  def expand(n: N): Rect[N] = GenericRect(xRange.expand(n), yRange.expand(n))
+  def expand(n: N): Rect[N] = Rect(xRange.expand(n), yRange.expand(n))
 
   def dropLeft(n: N): Rect[N] = growLeft(-n)
   def dropRight(n: N): Rect[N] = growRight(-n)
   def dropTop(n: N): Rect[N] = growTop(-n)
   def dropBottom(n: N): Rect[N] = growBottom(-n)
-  def contract(n: N): Rect[N] = GenericRect(xRange.contract(n), yRange.contract(n))
+  def contract(n: N): Rect[N] = Rect(xRange.contract(n), yRange.contract(n))
 
-  def translate(offset: Point[N]): Rect[N] = GenericRect(xRange.shift(offset.x), yRange.shift(offset.y))
+  def translate(offset: Point[N]): Rect[N] = Rect(xRange.shift(offset.x), yRange.shift(offset.y))
 
   def encloses(rhs: Rect[N]): Boolean =
     rhs.isEmpty || xRange.containsSlice(rhs.xRange) && yRange.containsSlice(rhs.yRange)
@@ -146,7 +146,7 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
   def overlaps(rhs: Rect[N]): Boolean = xRange.intersects(rhs.xRange) && yRange.intersects(rhs.yRange)
   def intersects(rhs: Rect[N]): Boolean = overlaps(rhs)
 
-  def intersect(rhs: Rect[N]): Rect[N] = GenericRect(xRange & rhs.xRange, yRange & rhs.yRange)
+  def intersect(rhs: Rect[N]): Rect[N] = Rect(xRange & rhs.xRange, yRange & rhs.yRange)
 
   def &(rhs: Rect[N]): Rect[N] = intersect(rhs)
 
@@ -159,14 +159,14 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
     if isEmpty then Seq.empty
     else if common.isEmpty then Seq(this)
     else
-      (GenericDiet(xRange) - common.xRange).iterator.map(x => GenericRect(x, yRange)).toSeq ++
-        (GenericDiet(yRange) - common.yRange).iterator.map(y => GenericRect(common.xRange, y))
+      (Diet(xRange) - common.xRange).iterator.map(x => Rect(x, yRange)).toSeq ++
+        (Diet(yRange) - common.yRange).iterator.map(y => Rect(common.xRange, y))
 
   def --(rhs: Rect[N]): Seq[Rect[N]] = diff(rhs)
 
-  def clamp(point: Point[N]): Point[N] = GenericPoint(xRange.clamp(point.x), yRange.clamp(point.y))
+  def clamp(point: Point[N]): Point[N] = Point(xRange.clamp(point.x), yRange.clamp(point.y))
 
-  def wrap(point: Point[N]): Point[N] = GenericPoint(xRange.wrap(point.x), yRange.wrap(point.y))
+  def wrap(point: Point[N]): Point[N] = Point(xRange.wrap(point.x), yRange.wrap(point.y))
 
   def show(point2Char: Point[N] => Char): String = rows.map(_.map(point2Char).mkString + "\n").mkString
 
