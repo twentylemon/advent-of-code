@@ -13,7 +13,7 @@ import scala.meta.*
   *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`;
   *   - drops `[N]` from calls to methods whose only type parameter was `N`;
   *   - keeps only the class's doc, without `@tparam N`, since `XOps` carries the methods' docs. Other comments
-  *     stay as written, and so do docs in a `// specialize [..]` block, for members only those copies have.
+  *     stay as written, and so do docs in a `// specialize: [..]` block, for members only those copies have.
   *
   * Each template also generates `XOps.scala`, the public face of `X[N]`:
   *   - the trait `XOps[N]` declares the template class's fields and its public methods that don't override, with
@@ -23,11 +23,11 @@ import scala.meta.*
   *     the copies themselves can be private.
   *
   * Templates can also mark code for some copies only, listing them by primitive:
-  *   - a line ending in `// specialize override [Int]` gets `override` in the listed copies, for methods
+  *   - a line ending in `// specialize: override [Int]` gets `override` in the listed copies, for methods
   *     whose signature there matches an inherited one;
-  *   - a comment block opened by `// specialize [Long]` and closed by `// specialize end` is uncommented in
+  *   - a comment block opened by `// specialize: [Long]` and closed by `// specialize: end` is uncommented in
   *     the listed copies and dropped from the others;
-  *   - a line ending in `// specialize template` is in the template only, such as the conversion of the
+  *   - a line ending in `// specialize: template` is in the template only, such as the conversion of the
   *     template's own class to its public type.
   */
 object Specialize {
@@ -147,10 +147,10 @@ object Specialize {
 
   private def isTemplateCompanion(obj: Defn.Object, template: Template) = obj.name.value == s"Generic${template.name}"
 
-  private val blockStart = """// specialize \[([^\]]*)\]""".r
-  private val blockEnd = "// specialize end"
-  private val overrideIn = """(.*\S) // specialize override \[([^\]]*)\]""".r
-  private val templateOnly = " // specialize template"
+  private val blockStart = """// specialize: \[([^\]]*)\]""".r
+  private val blockEnd = "// specialize: end"
+  private val overrideIn = """(.*\S) // specialize: override \[([^\]]*)\]""".r
+  private val templateOnly = " // specialize: template"
 
   /** Applies the per-copy markers, which are comments and so aren't in the parsed tree. */
   private def markers(template: Template, primitive: String): String = {
@@ -158,7 +158,7 @@ object Specialize {
       val copies = primitives.split(",").map(_.trim).toSet
       require(
         copies.subsetOf(template.primitives.toSet),
-        s"${template.file}: `specialize [$primitives]` lists a type with no copy"
+        s"${template.file}: `specialize: [$primitives]` lists a type with no copy"
       )
       copies
     }

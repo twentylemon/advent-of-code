@@ -5,7 +5,7 @@ import org.lemon.advent.lib.*
 import scala.math.Integral.Implicits.*
 
 private object GenericRect:
-  given [N]: Conversion[GenericRect[N], Rect[N]] = _.asInstanceOf[Rect[N]] // specialize template
+  given [N]: Conversion[GenericRect[N], Rect[N]] = _.asInstanceOf[Rect[N]] // specialize: template
   def apply[N: Integral](xRange: Interval[N], yRange: Interval[N]): Rect[N] = new GenericRect(xRange, yRange)
 
   def apply[N: Integral](grid: Map[Point[N], ?]): Rect[N] = apply(grid.keySet)

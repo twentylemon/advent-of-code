@@ -6,7 +6,7 @@ import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 private object GenericPoint:
-  given [N]: Conversion[GenericPoint[N], Point[N]] = _.asInstanceOf[Point[N]] // specialize template
+  given [N]: Conversion[GenericPoint[N], Point[N]] = _.asInstanceOf[Point[N]] // specialize: template
 
   given [N: Integral]: Conversion[(N, N), Point[N]] = (coord: (N, N)) => GenericPoint(x = coord._1, y = coord._2)
 

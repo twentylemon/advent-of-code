@@ -5,7 +5,7 @@ import org.lemon.advent.lib.*
 import scala.math.Integral.Implicits.*
 
 private object GenericCuboid:
-  given [N]: Conversion[GenericCuboid[N], Cuboid[N]] = _.asInstanceOf[Cuboid[N]] // specialize template
+  given [N]: Conversion[GenericCuboid[N], Cuboid[N]] = _.asInstanceOf[Cuboid[N]] // specialize: template
   def apply[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange: Interval[N]): Cuboid[N] =
     new GenericCuboid(xRange, yRange, zRange)
 

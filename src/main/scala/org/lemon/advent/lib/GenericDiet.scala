@@ -6,7 +6,7 @@ import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 private object GenericDiet:
-  given [N]: Conversion[GenericDiet[N], Diet[N]] = _.asInstanceOf[Diet[N]] // specialize template
+  given [N]: Conversion[GenericDiet[N], Diet[N]] = _.asInstanceOf[Diet[N]] // specialize: template
 
   def empty[N: Integral]: Diet[N] = GenericDiet(TreeMap.empty[N, N])
 

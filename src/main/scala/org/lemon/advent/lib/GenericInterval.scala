@@ -7,7 +7,7 @@ import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
 private object GenericInterval:
-  given [N]: Conversion[GenericInterval[N], Interval[N]] = _.asInstanceOf[Interval[N]] // specialize template
+  given [N]: Conversion[GenericInterval[N], Interval[N]] = _.asInstanceOf[Interval[N]] // specialize: template
   def apply[N: Integral](start: N, end: N): Interval[N] = new GenericInterval(start, end)
 
   def empty[N: Integral]: Interval[N] = GenericInterval(`1`, `0`)
@@ -96,7 +96,7 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
 
   def indices: Interval[N] = if isEmpty then GenericInterval.empty else GenericInterval(`0`, length - `1`)
 
-  def slice(from: N, until: N): Interval[N] = // specialize override [Int]
+  def slice(from: N, until: N): Interval[N] = // specialize: override [Int]
     if isEmpty then this
     else
       val clampedFrom = (from max `0`) min length
@@ -104,21 +104,21 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
       if clampedFrom >= clampedUntil then GenericInterval.empty
       else GenericInterval(start + clampedFrom, start + clampedUntil - `1`)
 
-  def take(n: N): Interval[N] = slice(`0`, n) // specialize override [Int]
-  def takeRight(n: N): Interval[N] = slice(length - n, length) // specialize override [Int]
-  def drop(n: N): Interval[N] = slice(n, length) // specialize override [Int]
-  def dropRight(n: N): Interval[N] = slice(`0`, length - n) // specialize override [Int]
+  def take(n: N): Interval[N] = slice(`0`, n) // specialize: override [Int]
+  def takeRight(n: N): Interval[N] = slice(length - n, length) // specialize: override [Int]
+  def drop(n: N): Interval[N] = slice(n, length) // specialize: override [Int]
+  def dropRight(n: N): Interval[N] = slice(`0`, length - n) // specialize: override [Int]
 
-  def splitAt(n: N): (Interval[N], Interval[N]) = (take(n), drop(n)) // specialize override [Int]
+  def splitAt(n: N): (Interval[N], Interval[N]) = (take(n), drop(n)) // specialize: override [Int]
 
-  // specialize [Long]
+  // specialize: [Long]
   // override def slice(from: Int, until: Int): Interval[N] = slice(from.toLong, until.toLong)
   // override def take(n: Int): Interval[N] = take(n.toLong)
   // override def takeRight(n: Int): Interval[N] = takeRight(n.toLong)
   // override def drop(n: Int): Interval[N] = drop(n.toLong)
   // override def dropRight(n: Int): Interval[N] = dropRight(n.toLong)
   // override def splitAt(n: Int): (Interval[N], Interval[N]) = splitAt(n.toLong)
-  // specialize end
+  // specialize: end
 
   /** Returns the halves of this interval. If the interval has an odd length,
     * the middle value is in the first half.
