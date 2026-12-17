@@ -22,7 +22,8 @@ import scala.meta.*
   *     constructor unless the companion defines it as an `apply`, gets an overload for each copy and an `inline`
   *     one for any `N`. A method private to a package, such as `private[lib]`, keeps that access. A method whose
   *     parameters don't mention `N` gets only the first copy's overload, and one without parameters only the
-  *     `inline` one, which takes `N` as a type argument. It also has an `unapply`;
+  *     `inline` one, which takes `N` as a type argument. It has an `unapply` for each copy, so where `N` is known
+  *     the extracted fields are primitive, and one for any `N`;
   *   - the trait `XOps[N]` declares the template class's fields and its public methods that don't override, with
   *     their docs and the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The
   *     template extends `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`;
@@ -374,10 +375,11 @@ object Specialize:
         val nth = all.take(i + 1).count(_.name == c.name)
         if counts(c.name) == 1 then c.name else s"${c.name}_$nth"
       }
-      val unapply = s"  def unapply[$param]($value: ${name}Ops[$param]): ${name}Ops[$param] = $value"
+      val unapply = primitives.map(p => s"  def unapply($value: $name[$p]): $name[$p] = $value") :+
+        s"  def unapply[$param]($value: ${name}Ops[$param]): ${name}Ops[$param] = $value"
       Seq(s"object $name:") ++ all.zip(bases).map { case (c, base) =>
         overloads(c, base, counts(c.name) == 1).mkString("\n")
-      }.mkString("\n\n").split("\n").toSeq ++ Seq("", unapply)
+      }.mkString("\n\n").split("\n").toSeq ++ ("" +: unapply)
 
     private def overloads(c: Constructor, base: String, single: Boolean): Seq[String] =
       val doc = c.doc.map(doc => s"  $doc\n").getOrElse("")
