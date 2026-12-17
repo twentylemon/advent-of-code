@@ -12,12 +12,13 @@ import scala.meta.*
   *     `X[Int]` or `X[Long]`, and `GenericX` elsewhere (definitions, constructor calls) becomes `IntX` or `LongX`;
   *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`;
   *   - drops `[N]` from calls to methods whose only type parameter was `N`;
-  *   - keeps comments as written, apart from dropping `@tparam N`, so docs should name the public types.
+  *   - keeps only the class's doc, without `@tparam N`, since `XOps` carries the methods' docs. Other comments
+  *     stay as written, and so do docs in a `// specialize [..]` block, for members only those copies have.
   *
   * Each template also generates `XOps.scala`, the public face of `X[N]`:
   *   - the trait `XOps[N]` declares the template class's fields and its public methods that don't override, with
-  *     the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The template
-  *     extends `XOps[N]`, and so declares its public methods in the public types, such as `X[N]`;
+  *     their docs and the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The
+  *     template extends `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`;
   *   - the companion `object XOps` holds each copy's givens and extensions from the template's companion, so
   *     the copies themselves can be private.
   *
@@ -62,7 +63,7 @@ object Specialize {
     } yield {
       val out = outDir / template.dir / s"$primitive${template.name}.scala"
       val variant = Variant(template, primitive, templates, genericMethods)
-      IO.write(out, header(template.file) + variant.specialize(markers(template, primitive)))
+      IO.write(out, header(template.file) + variant.specialize(markers(withoutMemberDocs(template), primitive)))
       out
     }
     val ops = for (template <- templates) yield {
@@ -110,6 +111,32 @@ object Specialize {
   }
 
   private def text(tree: Tree, source: String): String = source.substring(tree.pos.start, tree.pos.end)
+
+  private def docComments(source: Source): Seq[Token.Comment] =
+    source.tokens.collect { case comment: Token.Comment if comment.text.startsWith("/**") => comment }
+
+  /** The doc comment directly before `tree`, if it has one. */
+  private def docOf(tree: Tree, docs: Seq[Token.Comment], code: String): Option[Token.Comment] =
+    docs.find(doc => doc.pos.end <= tree.pos.start && code.substring(doc.pos.end, tree.pos.start).trim.isEmpty)
+
+  /** The template with only its class's doc, for the copies: `XOps` carries the methods' docs. */
+  private def withoutMemberDocs(template: Template): Template = {
+    val code = template.source
+    val source = parse(code)
+    val docs = docComments(source)
+    val cls = source.collect { case c: Defn.Class if c.name.value == s"Generic${template.name}" => c }.head
+    val classDoc = docOf(cls, docs, code).map(_.pos.start)
+    val removed = docs.filterNot(doc => classDoc.contains(doc.pos.start)).map { doc =>
+      val lineStart = code.lastIndexOf('\n', doc.pos.start - 1) + 1
+      val lineEnd = code.indexOf('\n', doc.pos.end) + 1
+      val ownLine = code.substring(lineStart, doc.pos.start).trim.isEmpty &&
+        lineEnd > 0 && code.substring(doc.pos.end, lineEnd).trim.isEmpty
+      if (ownLine) (lineStart, lineEnd) else (doc.pos.start, doc.pos.end)
+    }
+    template.copy(source = removed.foldRight(code) { case ((start, end), text) =>
+      text.substring(0, start) + text.substring(end)
+    })
+  }
 
   private def isTypeClassOps(imp: String): Boolean = typeClassOps.pattern.matcher(imp).matches()
 
@@ -188,15 +215,17 @@ object Specialize {
       val using = params.mod.map(_.syntax + " ").getOrElse("")
       params.values.map(p => s"${p.name.value}: ${publicText(p.decltpe.get)}").mkString(s"($using", ", ", ")")
     }
+    val docs = docComments(source)
     val methodDecls = cls.templ.body.stats.collect {
       case method: Defn.Def if isPublic(method.mods) =>
+        val doc = docOf(method, docs, code).map(doc => s"  ${doc.text}\n").getOrElse("")
         val annotations = method.mods.collect { case annot: Mod.Annot => s"  ${text(annot, code)}\n" }.mkString
         val group = method.paramClauseGroups.headOption
         val tparams = group.map(_.tparamClause).filter(_.values.nonEmpty).map(publicText).getOrElse("")
         val params = group.map(_.paramClauses.map(clause).mkString).getOrElse("")
         val result = method.decltpe.getOrElse(sys.error(s"Generic$name.${method.name.value} needs a result type"))
         val colon = if (method.name.value.last.isLetterOrDigit || method.name.value.last == '_') ":" else " :"
-        s"$annotations  def ${method.name.value}$tparams$params$colon ${publicText(result)}"
+        s"$doc$annotations  def ${method.name.value}$tparams$params$colon ${publicText(result)}"
     }
 
     val implicits = for {
