@@ -2,10 +2,11 @@ import sbt.*
 
 import scala.meta.*
 
-/** Generates primitive copies of generic lib types. A template is a class `GenericX` whose type parameter, `N`
-  * below, lists the primitives to copy it to, as in `case class GenericPoint[@specialize(Int, Long) N: Integral]`.
-  * Its copies `IntX` and `LongX` replace `N` with the primitive, so their fields and arithmetic are primitive too.
-  * Each copy:
+/** Generates primitive copies of generic lib types, and the public types that pick between them. A template is a
+  * class `GenericX` whose type parameter, `N` below, lists the primitives to copy it to, as in
+  * `case class GenericPoint[@specialize(Int, Long) N: Integral]`. Its copies `IntX` and `LongX` replace `N` with the
+  * primitive, so their fields and arithmetic are primitive too. A copy holds the template class and its companion,
+  * with the file's imports, so the template can share its file with other code. Each copy:
   *   - drops the type parameter clauses that declare only `N`, such as `[N: Integral]` on the class and `[N]` on
   *     the companion's methods, and the `scala.math` type classes' `Implicits` imports;
   *   - replaces the type `N` with the primitive. A template type `GenericX[N]` in a type becomes the public
@@ -15,7 +16,13 @@ import scala.meta.*
   *   - keeps only the class's doc, without `@tparam N`, since `XOps` carries the methods' docs. Other comments
   *     stay as written, and so do docs in a `// specialize: [..]` block, for members only those copies have.
   *
-  * Each template also generates `XOps.scala`, the public face of `X[N]`:
+  * Each template also generates `X.scala`, with its public types:
+  *   - the match type `X[N]`, which is `IntX` for `Int`, `LongX` for `Long`, and the template for other types. Its
+  *     doc is the class's, without the `@param`s;
+  *   - the object `X`, with the constructors. Each public method of the template's companion, and the class's own
+  *     constructor unless the companion defines it as an `apply`, gets an overload for each copy and an `inline`
+  *     one for any `N`. A method whose parameters don't mention `N` gets only the first copy's overload, and one
+  *     without parameters only the `inline` one, which takes `N` as a type argument. It also has an `unapply`;
   *   - the trait `XOps[N]` declares the template class's fields and its public methods that don't override, with
   *     their docs and the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The
   *     template extends `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`;
@@ -49,13 +56,13 @@ object Specialize {
 
   /** Writes each template's copies to `outDir`, at the template's path relative to `sourceRoot`. */
   def generate(sourceRoot: File, sources: Seq[File], outDir: File): Seq[File] = {
-    val templates = sources.flatMap(template(sourceRoot, _))
+    val templates = sources.flatMap(templatesIn(sourceRoot, _))
     val genericMethods = templates.flatMap { template =>
-      parse(template.source).collect {
+      templateParts(parse(template.source), template).flatMap(_.collect {
         case method: Defn.Def
             if method.paramClauseGroups.headOption.exists(g => declaresOnly(g.tparamClause, template.param)) =>
           method.name.value
-      }
+      })
     }.toSet
     val copies = for {
       template <- templates
@@ -67,14 +74,14 @@ object Specialize {
       out
     }
     val ops = for (template <- templates) yield {
-      val out = outDir / template.dir / s"${template.name}Ops.scala"
-      IO.write(out, header(template.file) + opsFile(template, templates, genericMethods))
+      val out = outDir / template.dir / s"${template.name}.scala"
+      IO.write(out, header(template.file) + publicFile(template, templates, genericMethods))
       out
     }
     copies ++ ops
   }
 
-  private def template(sourceRoot: File, file: File): Option[Template] = {
+  private def templatesIn(sourceRoot: File, file: File): Seq[Template] = {
     val source = IO.read(file)
     def copiesFor(param: Type.Param) = param.mods.collectFirst {
       case Mod.Annot(init) if init.tpe.syntax == "specialize" => init.argClauses.flatMap(_.values).map(_.syntax)
@@ -85,17 +92,45 @@ object Specialize {
         parse(source).collect { case cls: Defn.Class =>
           cls.tparamClause.values.flatMap(param => copiesFor(param).map((cls.name.value, param.name.value, _)))
         }.flatten
-    found match {
-      case Nil => None
-      case List((cls, param, primitives)) =>
-        require(cls.startsWith("Generic"), s"${file.name}: a @specialize class's name starts with Generic, not $cls")
-        primitives.foreach(p => require(suffixes.contains(p), s"${file.name}: can't specialize for $p"))
-        val dir = IO
-          .relativize(sourceRoot, file.getParentFile)
-          .getOrElse(sys.error(s"$file isn't under $sourceRoot"))
-        Some(Template(file.name, dir, source, cls.stripPrefix("Generic"), param, primitives))
-      case _ => sys.error(s"${file.name}: more than one @specialize type parameter")
+    found.groupBy(_._1).foreach { case (cls, params) =>
+      require(params.size == 1, s"${file.name}: $cls has more than one @specialize type parameter")
     }
+    lazy val dir =
+      IO.relativize(sourceRoot, file.getParentFile).getOrElse(sys.error(s"$file isn't under $sourceRoot"))
+    found.map { case (cls, param, primitives) =>
+      require(cls.startsWith("Generic"), s"${file.name}: a @specialize class's name starts with Generic, not $cls")
+      primitives.foreach(p => require(suffixes.contains(p), s"${file.name}: can't specialize for $p"))
+      Template(file.name, dir, source, cls.stripPrefix("Generic"), param, primitives)
+    }
+  }
+
+  /** The template's companion and class, among its file's statements. */
+  private def templateParts(source: Source, template: Template): Seq[Stat] =
+    source.collect { case pkg: Pkg => pkg.body.stats.filter(isTemplatePart(_, template)) }.flatten
+
+  private def isTemplatePart(stat: Stat, template: Template): Boolean = stat match {
+    case cls: Defn.Class => cls.name.value == s"Generic${template.name}"
+    case obj: Defn.Object => isTemplateCompanion(obj, template)
+    case _ => false
+  }
+
+  private def templateClass(source: Source, template: Template): Defn.Class =
+    templateParts(source, template).collectFirst { case cls: Defn.Class => cls }.get
+
+  private def templateCompanion(source: Source, template: Template): Option[Defn.Object] =
+    templateParts(source, template).collectFirst { case obj: Defn.Object => obj }
+
+  private case class Patch(start: Int, end: Int, text: String)
+
+  /** The text of `source` from `from` until `until`, with the patches applied. */
+  private def applyPatches(source: String, from: Int, until: Int, patches: Seq[Patch]): String = {
+    val sorted = patches.sortBy(p => (p.start, p.end))
+    sorted.zip(sorted.drop(1)).foreach { case (a, b) =>
+      require(a.end <= b.start, s"overlapping patches $a and $b")
+    }
+    sorted.foldRight(source.substring(from, until))((patch, text) =>
+      text.substring(0, patch.start - from) + patch.text + text.substring(patch.end - from)
+    )
   }
 
   private def parse(source: String): Source = dialects.Scala3(source).parse[Source].get
@@ -124,8 +159,7 @@ object Specialize {
     val code = template.source
     val source = parse(code)
     val docs = docComments(source)
-    val cls = source.collect { case c: Defn.Class if c.name.value == s"Generic${template.name}" => c }.head
-    val classDoc = docOf(cls, docs, code).map(_.pos.start)
+    val classDoc = docOf(templateClass(source, template), docs, code).map(_.pos.start)
     val removed = docs.filterNot(doc => classDoc.contains(doc.pos.start)).map { doc =>
       val lineStart = code.lastIndexOf('\n', doc.pos.start - 1) + 1
       val lineEnd = code.indexOf('\n', doc.pos.end) + 1
@@ -162,8 +196,11 @@ object Specialize {
       )
       copies
     }
-    val (lines, _) = template.source.linesIterator.foldLeft((Vector.empty[String], Option.empty[Boolean])) {
-      case ((lines, block), line) =>
+    val spans = templateParts(parse(template.source), template).map(stat => stat.pos.startLine to stat.pos.endLine)
+    val start = (Vector.empty[String], Option.empty[Boolean])
+    val (lines, _) = template.source.linesIterator.zipWithIndex.foldLeft(start) {
+      case ((lines, block), (line, i)) if !spans.exists(_.contains(i)) => (lines :+ line, block)
+      case ((lines, block), (line, _)) =>
         (line.trim, block) match {
           case (blockStart(primitives), _) => (lines, Some(listed(primitives)(primitive)))
           case (`blockEnd`, _) => (lines, None)
@@ -181,12 +218,15 @@ object Specialize {
     lines.mkString("", "\n", "\n")
   }
 
-  /** The `XOps` trait of a template's public signatures, and a companion of each copy's givens and extensions. */
-  private def opsFile(template: Template, templates: Seq[Template], genericMethods: Set[String]): String = {
+  /** A template's public types: the match type `X[N]`, the object `X` of constructors, the `XOps` trait of its
+    * public signatures, and a companion of each copy's givens and extensions.
+    */
+  private def publicFile(template: Template, templates: Seq[Template], genericMethods: Set[String]): String = {
     val Template(_, _, code, name, param, primitives) = template
     val source = parse(code)
     val public = Variant(template, param, templates, genericMethods)
     def publicText(tree: Tree) = public.specializeTree(tree, code)
+    val copies = primitives.map(p => p -> Variant(template, p, templates, genericMethods)).toMap
 
     val pkg = source.collect { case p: Pkg => p.ref.syntax }.head
     val imports = source
@@ -194,7 +234,8 @@ object Specialize {
       .flatten
       .filterNot(isTypeClassOps)
       .distinct
-    val cls = source.collect { case c: Defn.Class if c.name.value == s"Generic$name" => c }.head
+    val cls = templateClass(source, template)
+    val docs = docComments(source)
     val parents = cls.templ.inits
       .map(init =>
         init.tpe match {
@@ -207,15 +248,10 @@ object Specialize {
     val fieldDecls = fields.map { case (field, tpe) => s"  def $field: $tpe" } ++
       fields.zipWithIndex.map { case ((_, tpe), i) => s"  def _${i + 1}: $tpe" }
 
-    def isPublic(mods: List[Mod]) = !mods.exists {
-      case _: Mod.Private | _: Mod.Protected | _: Mod.Override => true
-      case _ => false
-    }
     def clause(params: Term.ParamClause) = {
       val using = params.mod.map(_.syntax + " ").getOrElse("")
       params.values.map(p => s"${p.name.value}: ${publicText(p.decltpe.get)}").mkString(s"($using", ", ", ")")
     }
-    val docs = docComments(source)
     val methodDecls = cls.templ.body.stats.collect {
       case method: Defn.Def if isPublic(method.mods) =>
         val doc = docOf(method, docs, code).map(doc => s"  ${doc.text}\n").getOrElse("")
@@ -247,17 +283,167 @@ object Specialize {
         "  " + variant.specializeTree(group, specialized, renames)
     }
 
-    val targetName = if (imports.exists(_.contains("targetName"))) Nil else Seq("import scala.annotation.targetName")
-    val lines = Seq(s"package $pkg", "") ++ (imports ++ targetName) ++ Seq(
-      "",
-      s"/** The members of [[$name]] that are available for any `$param`. */",
-      s"trait ${name}Ops[$param] extends ${parents.mkString(" with ")}:",
-    ) ++ (fieldDecls ++ methodDecls) ++
+    val typeDoc = docOf(cls, docs, code).map(doc => """\n[ \t]*\* @param\b[^\n]*""".r.replaceAllIn(doc.text, ""))
+    val matchType = typeDoc.toSeq ++ Seq(s"type $name[$param] <: ${name}Ops[$param] = $param match") ++
+      primitives.map(p => s"  case $p => $p$name & ${name}Ops[$param]") :+ s"  case _ => Generic$name[$param]"
+
+    val constructors =
+      Constructors(template, templates, code, copies, publicText).lines(cls, templateCompanion(source, template))
+
+    val extraImports =
+      Option.when(!imports.exists(_.contains("targetName")))("import scala.annotation.targetName").toSeq :+
+        "import scala.compiletime.{erasedValue, summonInline}"
+    val lines = Seq(s"package $pkg", "") ++ (imports ++ extraImports) ++ Seq("") ++ matchType ++ Seq("") ++
+      constructors ++ Seq(
+        "",
+        s"/** The members of [[$name]] that are available for any `$param`. */",
+        s"trait ${name}Ops[$param] extends ${parents.mkString(" with ")}:",
+      ) ++ (fieldDecls ++ methodDecls) ++
       (if (implicits.isEmpty) Nil else Seq("", s"object ${name}Ops:") ++ implicits)
     lines.mkString("", "\n", "\n")
   }
 
-  private case class Patch(start: Int, end: Int, text: String)
+  /** The object `X` of a template's constructors, from its companion's public methods and its class's constructor. */
+  private case class Constructors(
+      template: Template,
+      templates: Seq[Template],
+      code: String,
+      copies: Map[String, Variant],
+      publicText: Tree => String
+  ) {
+    private val Template(file, _, _, name, param, primitives) = template
+
+    /** A constructor: `result` gives its result type for a copy's primitive, or `N` for the public one. */
+    private case class Constructor(
+        name: String,
+        params: List[Term.Param],
+        bounds: List[String],
+        result: String => String,
+        doc: Option[String]
+    )
+
+    private def mentionsParam(tree: Tree) = tree.collect { case t: Type.Name if t.value == param => t }.nonEmpty
+
+    private def repeated(p: Term.Param): Option[Type] = p.decltpe.collect { case Type.Repeated(tpe) => tpe }
+
+    private def bounds(tparam: Type.Param) = tparam.bounds.context.map(_.syntax)
+
+    private def typeIn(tree: Tree, primitive: String) =
+      if (primitive == param) publicText(tree) else copies(primitive).specializeTree(tree, code)
+
+    /** The public type, with each template type `X[N]` as `XOps[N]`, so that a call can infer `N`. */
+    private def opsText(tree: Tree): String = {
+      val names = (t: Type) => t.syntax.stripPrefix("Generic")
+      val patches = tree.collect {
+        case applied: Type.Apply
+            if templates.exists(_.name == names(applied.tpe)) && isOnly(applied.argClause, param) =>
+          Patch(applied.pos.start, applied.pos.end, s"${names(applied.tpe)}Ops[$param]")
+      }
+      applyPatches(code, tree.pos.start, tree.pos.end, patches)
+    }
+
+    def lines(cls: Defn.Class, companion: Option[Defn.Object]): Seq[String] = {
+      val docs = docComments(parse(code))
+      val methods = companion.toList.flatMap(_.templ.body.stats.collect {
+        case method: Defn.Def if isPublic(method.mods) =>
+          val qualified = s"$file: Generic$name.${method.name.value}"
+          val group = method.paramClauseGroups.headOption
+          val tparam = group
+            .map(_.tparamClause)
+            .filter(declaresOnly(_, param))
+            .getOrElse(sys.error(s"$qualified needs the type parameter [$param]"))
+            .values
+            .head
+          val params = group.toList.flatMap(_.paramClauses) match {
+            case Nil => Nil
+            case List(clause) => clause.values
+            case _ => sys.error(s"$qualified has more than one parameter list")
+          }
+          val result = method.decltpe.getOrElse(sys.error(s"$qualified needs a result type"))
+          Constructor(
+            method.name.value,
+            params,
+            bounds(tparam),
+            typeIn(result, _),
+            docOf(method, docs, code).map(_.text)
+          )
+      })
+      val ctorParams = cls.ctor.paramClauses.headOption.toList.flatMap(_.values)
+      val ctorIsPublic = isPublic(cls.ctor.mods)
+      val inCompanion = methods.exists(m => m.name == "apply" && m.params.map(_.syntax) == ctorParams.map(_.syntax))
+      val classParam = cls.tparamClause.values.find(_.name.value == param).get
+      val ctor =
+        if (!ctorIsPublic || inCompanion) Nil
+        else List(Constructor("apply", ctorParams, bounds(classParam), p => s"$name[$p]", None))
+
+      val all = ctor ++ methods
+      val counts = all.groupBy(_.name).map { case (method, overloads) => method -> overloads.size }
+      val bases = all.zipWithIndex.map { case (c, i) =>
+        val nth = all.take(i + 1).count(_.name == c.name)
+        if (counts(c.name) == 1) c.name else s"${c.name}_$nth"
+      }
+      val unapplyParam = s"${name.head.toLower}${name.tail}"
+      val unapply = s"  def unapply[$param]($unapplyParam: ${name}Ops[$param]): ${name}Ops[$param] = $unapplyParam"
+      Seq(s"object $name:") ++ all.zip(bases).map { case (c, base) =>
+        overloads(c, base, counts(c.name) == 1).mkString("\n")
+      }.mkString("\n\n").split("\n").toSeq ++ Seq("", unapply)
+    }
+
+    private def overloads(c: Constructor, base: String, single: Boolean): Seq[String] = {
+      val doc = c.doc.map(doc => s"  $doc\n").getOrElse("")
+      val mentions = c.params.exists(p => mentionsParam(p.decltpe.get))
+      val concrete = if (c.params.isEmpty) Nil else if (mentions) primitives else primitives.take(1)
+      def args(arg: Term.Param => String) = if (c.params.isEmpty) "" else c.params.map(arg).mkString("(", ", ", ")")
+      val passed = args(p => if (repeated(p).isDefined) s"${p.name.value}*" else p.name.value)
+
+      val copyOverloads = concrete.map { primitive =>
+        val params = c.params.map(p => s"${p.name.value}: ${typeIn(p.decltpe.get, primitive)}").mkString(", ")
+        s"""$doc  @targetName("${base}_$primitive")\n  def ${c.name}($params): ${c.result(primitive)} = """ +
+          s"$primitive$name.${c.name}$passed"
+      }
+      val generic =
+        if (c.params.nonEmpty && !mentions) Nil
+        else {
+          val params = args(p => s"${p.name.value}: ${opsText(p.decltpe.get)}")
+          val cases = primitives.map { primitive =>
+            val cast = args { p =>
+              val arg = p.name.value
+              repeated(p) match {
+                case _ if !mentionsParam(p.decltpe.get) => arg
+                case Some(tpe) => s"$arg.asInstanceOf[Seq[${typeIn(tpe, primitive)}]]*"
+                case None => s"$arg.asInstanceOf[${typeIn(p.decltpe.get, primitive)}]"
+              }
+            }
+            s"    case _: $primitive => $primitive$name.${c.name}$cast"
+          }
+          val toTemplate = args { p =>
+            val arg = p.name.value
+            val tpe = p.decltpe.get
+            if (repeated(p).isDefined) s"$arg*"
+            else if (opsText(tpe) == publicText(tpe)) arg
+            else s"$arg.asInstanceOf[${publicText(tpe)}]"
+          }
+          val using =
+            if (c.bounds.isEmpty) "" else c.bounds.map(b => s"summonInline[$b[$param]]").mkString("(using ", ", ", ")")
+          val targetName = if (single) "" else s"""  @targetName("$base")\n"""
+          val result = c.result(param)
+          Seq(
+            s"$doc$targetName  inline def ${c.name}[$param]$params: $result = (inline erasedValue[$param] match {"
+          ) ++ cases ++ Seq(
+            "    case _ =>",
+            s"      summonInline[Generic$name[$param] =:= $name[$param]]",
+            s"      Generic$name.${c.name}[$param]$toTemplate$using",
+            s"  }).asInstanceOf[$result]"
+          )
+        }
+      copyOverloads ++ generic
+    }
+  }
+
+  private def isPublic(mods: List[Mod]) = !mods.exists {
+    case _: Mod.Private | _: Mod.Protected | _: Mod.Override => true
+    case _ => false
+  }
 
   /** The copy of `template` for `primitive`, or with `primitive` as the template's own parameter, its public face. */
   private case class Variant(
@@ -272,24 +458,13 @@ object Specialize {
 
     def specialize(template: String): String = {
       val source = parse(template)
-      apply(template, 0, template.length, patches(source, template) ++ docPatches(source))
+      applyPatches(template, 0, template.length, patches(source, template) ++ docPatches(source))
         .replaceAll("\n{3,}", "\n\n")
     }
 
     /** The specialized text of one tree, with any extra patches inside it. */
     def specializeTree(tree: Tree, source: String, extra: Seq[Patch] = Nil): String =
-      apply(source, tree.pos.start, tree.pos.end, patches(tree, source) ++ extra)
-
-    private def apply(source: String, from: Int, until: Int, all: Seq[Patch]): String = {
-      val sorted = all.sortBy(p => (p.start, p.end))
-      sorted.zip(sorted.drop(1)).foreach { case (a, b) =>
-        require(a.end <= b.start, s"overlapping patches $a and $b")
-      }
-      sorted
-        .foldRight(source.substring(from, until))((patch, text) =>
-          text.substring(0, patch.start - from) + patch.text + text.substring(patch.end - from)
-        )
-    }
+      applyPatches(source, tree.pos.start, tree.pos.end, patches(tree, source) ++ extra)
 
     private def templateNamed(name: String) = templates.find(name == "Generic" + _.name)
 
@@ -322,6 +497,15 @@ object Specialize {
     }
 
     private def patches(tree: Tree, text: String): Seq[Patch] = tree match {
+      // a copy holds only the template's companion and class, with the file's imports
+      case pkg: Pkg if isCopy =>
+        val stats = pkg.body.stats
+        stats.zip(pkg.ref :: stats).flatMap {
+          case (imp: scala.meta.Import, _) => patches(imp, text)
+          case (stat, _) if isTemplatePart(stat, template) => patches(stat, text)
+          case (stat, previous) => Seq(Patch(text.indexOf('\n', previous.pos.end) + 1, stat.pos.end, ""))
+        }
+
       case imp: scala.meta.Import if isTypeClassOps(text.substring(imp.pos.start, imp.pos.end)) =>
         Seq(dropLine(imp, text))
 
