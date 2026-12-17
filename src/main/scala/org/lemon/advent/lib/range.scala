@@ -51,9 +51,9 @@ private object GenericInterval:
   * @param end the end of the interval (inclusive)
   * @tparam N the numeric type of values stored
   */
-private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N, end: N) extends Iterable[N]
-    with PartialFunction[N, N]
-    with IntervalOps[N]:
+private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N, end: N) extends IntervalOps[N]
+    with Iterable[N]
+    with PartialFunction[N, N]:
   def isInclusive: Boolean = true
   override def isEmpty: Boolean = start > end
 
@@ -256,7 +256,7 @@ private object GenericDiet:
   * @tparam N the numeric type of values stored
   */
 private case class GenericDiet[@specialize(Int, Long) N: Integral] private (intervals: TreeMap[N, N])
-    extends (N => Boolean) with DietOps[N]:
+    extends DietOps[N] with (N => Boolean):
   /** Returns whether this tree contains the given value.
     *
     * @param value the value to check
