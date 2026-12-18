@@ -20,7 +20,6 @@ extension [N: Integral](tuple: (N, N))
   inline def toInterval: Interval[N] = Interval(tuple._1, tuple._2)
 
 private object GenericInterval:
-  given [N]: Conversion[GenericInterval[N], Interval[N]] = _.asInstanceOf[Interval[N]] // specialize: template
   def apply[N: Integral](start: N, end: N): Interval[N] = new GenericInterval(start, end)
 
   def empty[N: Integral]: Interval[N] = GenericInterval(`1`, `0`)
@@ -208,7 +207,6 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
   override def hashCode: Int = start.## * 0x9e3779b9 + end.##
 
 private object GenericDiet:
-  given [N]: Conversion[GenericDiet[N], Diet[N]] = _.asInstanceOf[Diet[N]] // specialize: template
   private[lib] def apply[N: Integral](intervals: TreeMap[N, N]): Diet[N] = new GenericDiet(intervals)
 
   def empty[N: Integral]: Diet[N] = GenericDiet(TreeMap.empty[N, N])
