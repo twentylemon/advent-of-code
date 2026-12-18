@@ -19,23 +19,22 @@ class Constructors(templates: Templates, template: Template):
   private val publicText = Rewriter(templates, template, None)
   private val copyText = primitives.map(p => p -> Rewriter(templates, template, Some(p))).toMap
 
-  def lines: Seq[String] =
+  def code: String =
     val all = template.constructors
     val counts = all.groupBy(_.name).map { case (method, overloads) => method -> overloads.size }
     val bases = all.zipWithIndex.map { case (c, i) =>
       val nth = all.take(i + 1).count(_.name == c.name)
       if counts(c.name) == 1 then c.name else s"${c.name}_$nth"
     }
+    val methods = all.zip(bases).map { case (c, base) => overloads(c, base, counts(c.name) == 1).mkString("\n") }
     val unapply = primitives.map(p => s"  def unapply($value: $name[${p.name}]): $name[${p.name}] = $value") :+
       s"  def unapply[$param]($value: ${name}Ops[$param]): ${name}Ops[$param] = $value"
-    Seq(s"object $name:") ++ all.zip(bases).map { case (c, base) =>
-      overloads(c, base, counts(c.name) == 1).mkString("\n")
-    }.mkString("\n\n").split("\n").toSeq ++ ("" +: unapply)
+    s"object $name:\n" + (methods :+ unapply.mkString("\n")).mkString("\n\n")
 
   private def overloads(c: Constructor, base: String, single: Boolean): Seq[String] =
     val mentions = c.params.exists(p => mentionsParam(p.decltpe.get))
     val concrete = if c.params.isEmpty then Nil else if mentions then primitives else primitives.take(1)
-    val generic = if c.params.nonEmpty && !mentions then Nil else inlineOverload(c, base, single)
+    val generic = Option.when(c.params.isEmpty || mentions)(inlineOverload(c, base, single))
     concrete.map(copyOverload(c, base, _)) ++ generic
 
   private def copyOverload(c: Constructor, base: String, primitive: Primitive): String =
@@ -45,7 +44,7 @@ class Constructors(templates: Templates, template: Template):
     s"""${doc(c)}  @targetName("${base}_${primitive.name}")\n""" +
       s"  ${access(c)}def ${c.name}($params): $result = ${primitive.name}$name.${c.name}$passed"
 
-  private def inlineOverload(c: Constructor, base: String, single: Boolean): Seq[String] =
+  private def inlineOverload(c: Constructor, base: String, single: Boolean): String =
     val shadowed = s"${template.file}: Generic$name.${c.name}'s parameter `$value` would be shadowed"
     require(!c.params.exists(_.name.value == value), s"$shadowed in the generated $name.${c.name}")
     val params = args(c)(p => s"${p.name.value}: ${opsText(p.decltpe.get)}")
@@ -53,12 +52,10 @@ class Constructors(templates: Templates, template: Template):
     val cases = calls.map((primitive, call) => s"      case _: ${primitive.name} => $call")
     val targetName = if single then "" else s"""  @targetName("$base")\n"""
     val result = c.result.fold(s"$name[$param]")(publicText(_))
-    Seq(
-      s"${doc(c)}$targetName  ${access(c)}inline def ${c.name}[$param]$params: $result =",
-      s"    val $value = inline erasedValue[$param] match"
-    ) ++ cases ++ fallback(c, calls) ++ Seq(
+    val signature = s"${doc(c)}$targetName  ${access(c)}inline def ${c.name}[$param]$params: $result ="
+    val body = s"    val $value = inline erasedValue[$param] match" +: (cases ++ fallback(c, calls)) :+
       s"    $value.asInstanceOf[$result]"
-    )
+    (signature +: body).mkString("\n")
 
   private def copyCall(c: Constructor, primitive: Primitive): String =
     val cast = args(c) { p =>
@@ -70,7 +67,9 @@ class Constructors(templates: Templates, template: Template):
     }
     s"${primitive.name}$name.${c.name}$cast"
 
-  // an abstract `N` is only known at run time, through the `Integral` the caller passes for it
+  /** The `inline` overload's last case, for an `N` that's only known at run time: it picks the copy by the `Integral`
+    * the caller passes.
+    */
   private def fallback(c: Constructor, calls: Seq[(Primitive, String)]): Seq[String] =
     val toTemplate = args(c) { p =>
       val arg = p.name.value

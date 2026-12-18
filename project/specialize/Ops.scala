@@ -14,12 +14,13 @@ class Ops(templates: Templates, template: Template):
   private val param = template.param
   private val publicText = Rewriter(templates, template, None)
 
-  def lines: Seq[String] =
-    val companion = if implicits.isEmpty then Nil else Seq("", s"object ${name}Ops:") ++ implicits
-    Seq(
+  def code: String =
+    val ops = Seq(
       s"/** The members of [[$name]] that are available for any `$param`. */",
       s"trait ${name}Ops[$param] extends ${parents.mkString(" with ")}:",
-    ) ++ fields ++ methods ++ companion
+    ) ++ fields ++ methods
+    val companion = Option.when(implicits.nonEmpty)(s"object ${name}Ops:" +: implicits)
+    (ops +: companion.toSeq).map(_.mkString("\n")).mkString("\n\n")
 
   private def parents: Seq[String] = template.cls.templ.inits
     .map(init =>
