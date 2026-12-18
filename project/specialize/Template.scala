@@ -61,7 +61,7 @@ case class Template(
 
   /** The file's imports, without the `scala.math` type classes' `Implicits`. */
   val imports: Seq[String] = tree
-    .collect { case p: Pkg => p.body.stats.collect { case imp: Import => text(imp, source) } }
+    .collect { case p: Pkg => p.body.stats.collect { case imp: Import => imp.pos.text } }
     .flatten
     .filterNot(isTypeClassOps)
     .distinct
@@ -175,8 +175,6 @@ case class Primitive(name: String, suffix: String, integral: Integral[?]):
   def integralName: String = integral.getClass.getName.stripSuffix("$").replace('$', '.')
 
 def parse(source: String): Source = dialects.Scala3(source).parse[Source].get
-
-def text(tree: Tree, source: String): String = source.substring(tree.pos.start, tree.pos.end)
 
 def declaresOnly(clause: Type.ParamClause, param: String): Boolean = clause.values match
   case List(tparam) => tparam.name.value == param

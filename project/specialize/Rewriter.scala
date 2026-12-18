@@ -17,17 +17,15 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
   private val target = primitive.fold(param)(_.name)
   private val suffix = primitive.fold("")(_.suffix)
 
-  /** The rewritten text of `tree`, which is in `source`, with the `extra` patches inside it. */
-  def apply(tree: Tree, source: String, extra: Seq[Patch] = Nil): String =
-    applyPatches(source, tree.pos.start, tree.pos.end, patches(tree, source) ++ extra)
+  /** The rewritten text of `tree`, with the `extra` patches inside it. */
+  def apply(tree: Tree, extra: Seq[Patch] = Nil): String = patched(tree, patches(tree) ++ extra)
 
-  def patches(tree: Tree, source: String): Seq[Patch] = tree match
+  def patches(tree: Tree): Seq[Patch] = tree match
     // `given [N: Integral]: T = ...` becomes `given T = ...`
     case alias: Defn.GivenAlias
         if alias.paramClauseGroups.headOption.exists(g => declaresOnly(g.tparamClause, param)) =>
       val clause = alias.paramClauseGroups.head.tparamClause
-      Patch(clause.pos.start, alias.decltpe.pos.start, "") +:
-        (patches(alias.decltpe, source) ++ patches(alias.body, source))
+      Patch(clause.pos.start, alias.decltpe.pos.start, "") +: (patches(alias.decltpe) ++ patches(alias.body))
 
     case clause: Type.ParamClause if declaresOnly(clause, param) => Seq(replace(clause, ""))
 
@@ -36,13 +34,13 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
       require(isOnly(applied.argClause, param), s"template type with arguments other than $param: ${applied.syntax}")
       Seq(replace(applied, s"${applied.tpe.syntax.stripPrefix("Generic")}[$target]"))
 
-    case _ if primitive.isEmpty => tree.children.flatMap(patches(_, source))
+    case _ if primitive.isEmpty => tree.children.flatMap(patches)
 
     case apply: Term.Apply if apply.fun.syntax == "fromInt" || apply.fun.syntax == s"fromInt[$param]" =>
       apply.argClause.values match
         case List(literal: Lit.Int) => Seq(replace(apply, literal.syntax + suffix))
         case List(arg) =>
-          Patch(apply.pos.start, arg.pos.start, "(") +: Patch(arg.pos.end, apply.pos.end, ")") +: patches(arg, source)
+          Patch(apply.pos.start, arg.pos.start, "(") +: Patch(arg.pos.end, apply.pos.end, ")") +: patches(arg)
         case _ => sys.error(s"fromInt with more than one argument: ${apply.syntax}")
 
     // `GenericX[N](...)` constructs the copy itself
@@ -51,14 +49,14 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
 
     case applyType: Term.ApplyType
         if isOnly(applyType.targClause, param) && methodName(applyType.fun).exists(templates.genericMethods) =>
-      replace(applyType.targClause, "") +: patches(applyType.fun, source)
+      replace(applyType.targClause, "") +: patches(applyType.fun)
 
     case name: Type.Name if name.value == param => Seq(replace(name, target))
     case name: Type.Name if renamed(name.value).isDefined => Seq(replace(name, renamed(name.value).get))
     case name: Term.Name if renamed(name.value).isDefined => Seq(replace(name, renamed(name.value).get))
     case name: Term.Name if name.value.matches("-?\\d+") => Seq(replace(name, name.value + suffix))
 
-    case _ => tree.children.flatMap(patches(_, source))
+    case _ => tree.children.flatMap(patches)
 
   private def replace(tree: Tree, text: String) = Patch(tree.pos.start, tree.pos.end, text)
 
@@ -77,12 +75,15 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
 
 case class Patch(start: Int, end: Int, text: String)
 
-/** The text of `source` from `from` until `until`, with the patches applied. */
-def applyPatches(source: String, from: Int, until: Int, patches: Seq[Patch]): String =
+/** The text of `tree`, with the patches applied. */
+def patched(tree: Tree, patches: Seq[Patch]): String =
+  val from = tree.pos.start
+  patched(tree.pos.text, patches.map(p => p.copy(start = p.start - from, end = p.end - from)))
+
+/** `code` with the patches applied. */
+def patched(code: String, patches: Seq[Patch]): String =
   val sorted = patches.sortBy(p => (p.start, p.end))
   sorted.zip(sorted.drop(1)).foreach { case (a, b) =>
     require(a.end <= b.start, s"overlapping patches $a and $b")
   }
-  sorted.foldRight(source.substring(from, until))((patch, text) =>
-    text.substring(0, patch.start - from) + patch.text + text.substring(patch.end - from)
-  )
+  sorted.foldRight(code)((patch, text) => text.substring(0, patch.start) + patch.text + text.substring(patch.end))

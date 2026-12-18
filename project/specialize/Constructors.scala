@@ -16,8 +16,8 @@ class Constructors(templates: Templates, template: Template):
   private val param = template.param
   private val primitives = template.primitives
   private val value = s"${name.head.toLower}${name.tail}"
-  private val public = Rewriter(templates, template, None)
-  private val copies = primitives.map(p => p -> Rewriter(templates, template, Some(p))).toMap
+  private val publicText = Rewriter(templates, template, None)
+  private val copyText = primitives.map(p => p -> Rewriter(templates, template, Some(p))).toMap
 
   def lines: Seq[String] =
     val all = template.constructors
@@ -39,9 +39,9 @@ class Constructors(templates: Templates, template: Template):
     concrete.map(copyOverload(c, base, _)) ++ generic
 
   private def copyOverload(c: Constructor, base: String, primitive: Primitive): String =
-    val params = c.params.map(p => s"${p.name.value}: ${copyText(p.decltpe.get, primitive)}").mkString(", ")
+    val params = c.params.map(p => s"${p.name.value}: ${copyText(primitive)(p.decltpe.get)}").mkString(", ")
     val passed = args(c)(p => if repeated(p).isDefined then s"${p.name.value}*" else p.name.value)
-    val result = c.result.fold(s"$name[${primitive.name}]")(copyText(_, primitive))
+    val result = c.result.fold(s"$name[${primitive.name}]")(copyText(primitive)(_))
     s"""${doc(c)}  @targetName("${base}_${primitive.name}")\n""" +
       s"  ${c.access}def ${c.name}($params): $result = ${primitive.name}$name.${c.name}$passed"
 
@@ -52,7 +52,7 @@ class Constructors(templates: Templates, template: Template):
     val calls = primitives.map(primitive => primitive -> copyCall(c, primitive))
     val cases = calls.map((primitive, call) => s"      case _: ${primitive.name} => $call")
     val targetName = if single then "" else s"""  @targetName("$base")\n"""
-    val result = c.result.fold(s"$name[$param]")(publicText)
+    val result = c.result.fold(s"$name[$param]")(publicText(_))
     Seq(
       s"${doc(c)}$targetName  ${c.access}inline def ${c.name}[$param]$params: $result =",
       s"    val $value = inline erasedValue[$param] match"
@@ -65,8 +65,8 @@ class Constructors(templates: Templates, template: Template):
       val arg = p.name.value
       repeated(p) match
         case _ if !mentionsParam(p.decltpe.get) => arg
-        case Some(tpe) => s"$arg.asInstanceOf[Seq[${copyText(tpe, primitive)}]]*"
-        case None => s"$arg.asInstanceOf[${copyText(p.decltpe.get, primitive)}]"
+        case Some(tpe) => s"$arg.asInstanceOf[Seq[${copyText(primitive)(tpe)}]]*"
+        case None => s"$arg.asInstanceOf[${copyText(primitive)(p.decltpe.get)}]"
     }
     s"${primitive.name}$name.${c.name}$cast"
 
@@ -100,9 +100,6 @@ class Constructors(templates: Templates, template: Template):
   private def args(c: Constructor)(arg: Term.Param => String) =
     if c.params.isEmpty then "" else c.params.map(arg).mkString("(", ", ", ")")
 
-  private def publicText(tree: Tree) = public(tree, template.source)
-  private def copyText(tree: Tree, primitive: Primitive) = copies(primitive)(tree, template.source)
-
   /** The public type, with each template type `X[N]` as `XOps[N]`, so that a call can infer `N`. */
   private def opsText(tree: Tree): String =
     val names = (t: Type) => t.syntax.stripPrefix("Generic")
@@ -111,7 +108,7 @@ class Constructors(templates: Templates, template: Template):
           if templates.all.exists(_.name == names(applied.tpe)) && isOnly(applied.argClause, param) =>
         Patch(applied.pos.start, applied.pos.end, s"${names(applied.tpe)}Ops[$param]")
     }
-    applyPatches(template.source, tree.pos.start, tree.pos.end, patches)
+    patched(tree, patches)
 
   private def mentionsParam(tree: Tree) = tree.collect { case t: Type.Name if t.value == param => t }.nonEmpty
 

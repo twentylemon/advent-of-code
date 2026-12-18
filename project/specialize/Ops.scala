@@ -12,7 +12,7 @@ import scala.meta.{Template as _, *}
 class Ops(templates: Templates, template: Template):
   private val name = template.name
   private val param = template.param
-  private val public = Rewriter(templates, template, None)
+  private val publicText = Rewriter(templates, template, None)
 
   def lines: Seq[String] =
     val companion = if implicits.isEmpty then Nil else Seq("", s"object ${name}Ops:") ++ implicits
@@ -36,9 +36,9 @@ class Ops(templates: Templates, template: Template):
 
   private def methods: Seq[String] = template.methods.map { method =>
     val doc = template.doc(method).map(doc => s"  $doc\n").getOrElse("")
-    val annotations = method.mods.collect { case annot: Mod.Annot => s"  ${text(annot, template.source)}\n" }.mkString
+    val annotations = method.mods.collect { case annot: Mod.Annot => s"  ${annot.pos.text}\n" }.mkString
     val group = method.paramClauseGroups.headOption
-    val tparams = group.map(_.tparamClause).filter(_.values.nonEmpty).map(publicText).getOrElse("")
+    val tparams = group.map(_.tparamClause).filter(_.values.nonEmpty).map(publicText(_)).getOrElse("")
     val params = group.map(_.paramClauses.map(clause).mkString).getOrElse("")
     val signature = s"${method.name.value}$tparams$params"
     val colon = if signature.last.isLetterOrDigit || signature.last == ')' || signature.last == ']' then ":" else " :"
@@ -48,8 +48,6 @@ class Ops(templates: Templates, template: Template):
   private def clause(params: Term.ParamClause) =
     val using = params.mod.map(_.syntax + " ").getOrElse("")
     params.values.map(p => s"${p.name.value}: ${publicText(p.decltpe.get)}").mkString(s"($using", ", ", ")")
-
-  private def publicText(tree: Tree) = public(tree, template.source)
 
   private def implicits: Seq[String] =
     for
@@ -61,9 +59,9 @@ class Ops(templates: Templates, template: Template):
         val typeNames =
           alias.decltpe.collect { case t: Type.Name if t.value != param => t.value.stripPrefix("Generic") }
         val givenName = s"given_${typeNames.mkString("_")}_${copy.primitive.name}"
-        "  " + rewriter(alias, copy.source).replaceFirst("^given ", s"given $givenName: ")
+        "  " + rewriter(alias).replaceFirst("^given ", s"given $givenName: ")
       case group =>
         val renames = group.collect { case method: Defn.Def =>
           Patch(method.pos.start, method.pos.start, s"""@targetName("${method.name.value}_${copy.primitive.name}") """)
         }
-        "  " + rewriter(group, copy.source, renames)
+        "  " + rewriter(group, renames)

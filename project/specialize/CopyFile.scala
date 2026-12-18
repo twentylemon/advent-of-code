@@ -17,22 +17,22 @@ class CopyFile(templates: Templates, copy: Copy):
   def code: String =
     val patches = parse(source).stats.flatMap {
       case pkg: Pkg => kept(pkg)
-      case stat => rewriter.patches(stat, source)
+      case stat => rewriter.patches(stat)
     }
-    tidy(applyPatches(source, 0, source.length, patches))
+    tidy(patched(source, patches))
 
   private def kept(pkg: Pkg): Seq[Patch] = pkg.body.stats.flatMap {
-    case imp: Import if isTypeClassOps(text(imp, source)) => Seq(dropLines(imp))
-    case imp: Import => rewriter.patches(imp, source)
+    case imp: Import if isTypeClassOps(imp.pos.text) => Seq(dropLines(imp))
+    case imp: Import => rewriter.patches(imp)
     case companion: Defn.Object if copy.template.isPart(companion) => withoutImplicits(companion)
-    case stat if copy.template.isPart(stat) => rewriter.patches(stat, source)
+    case stat if copy.template.isPart(stat) => rewriter.patches(stat)
     case stat => Seq(dropLines(stat))
   }
 
   private def withoutImplicits(companion: Defn.Object): Seq[Patch] =
     val (moved, kept) = companion.templ.body.stats.partition(isImplicit)
-    moved.map(dropLines) ++ rewriter.patches(companion.name, source) ++
-      companion.templ.inits.flatMap(rewriter.patches(_, source)) ++ kept.flatMap(rewriter.patches(_, source))
+    moved.map(dropLines) ++ rewriter.patches(companion.name) ++
+      companion.templ.inits.flatMap(rewriter.patches) ++ kept.flatMap(rewriter.patches)
 
   private def dropLines(tree: Tree) =
     val lineStart = source.lastIndexOf('\n', tree.pos.start - 1) + 1
@@ -58,4 +58,4 @@ class CopyFile(templates: Templates, copy: Copy):
         Patch(lineStart, lineEnd, "")
       else Patch(comment.pos.start - (before.length - before.stripTrailing.length), comment.pos.end, "")
     }
-    applyPatches(code, 0, code.length, patches)
+    patched(code, patches)
