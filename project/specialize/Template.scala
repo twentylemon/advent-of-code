@@ -35,15 +35,6 @@ case class Templates(all: Seq[Template]):
   /** The template whose class is `name`, such as `GenericPoint`. */
   def named(name: String): Option[Template] = all.find(name == "Generic" + _.name)
 
-  /** The templates' methods whose only type parameter is their template's `N`. */
-  val genericMethods: Set[String] = all.flatMap { template =>
-    template.parts.flatMap(_.collect {
-      case method: Defn.Def
-          if method.paramClauseGroups.headOption.exists(g => declaresOnly(g.tparamClause, template.param)) =>
-        method.name.value
-    })
-  }.toSet
-
 /** The class `Generic<name>` in `file`, whose type parameter `tparam` is `@specialize(primitives)`, and its companion.
   * `source` and `tree` are the whole file, and `dir` is its directory relative to the source root.
   */
@@ -80,6 +71,12 @@ case class Template(
     case _ => false
 
   lazy val companion: Option[Defn.Object] = parts.collectFirst { case obj: Defn.Object => obj }
+
+  /** The names of the methods whose only type parameter is `N`, such as `origin`. */
+  lazy val genericMethods: Set[String] = parts.flatMap(_.collect {
+    case method: Defn.Def if method.paramClauseGroups.headOption.exists(g => declaresOnly(g.tparamClause, param)) =>
+      method.name.value
+  }).toSet
 
   lazy val fields: List[Term.Param] = cls.ctor.paramClauses.headOption.toList.flatMap(_.values)
 

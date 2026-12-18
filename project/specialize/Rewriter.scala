@@ -10,7 +10,8 @@ import scala.meta.{Template as _, *}
   * A copy also:
   *   - replaces the type `N` with the primitive, and `GenericX` elsewhere (definitions, constructor calls) with `IntX`;
   *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`;
-  *   - drops `[N]` from calls to the templates' methods whose only type parameter was `N`.
+  *   - drops `[N]` from calls to a template's methods whose only type parameter is `N`, called from the template or
+  *     through its name, such as `origin[N]` or `GenericPoint.origin[N]`.
   */
 class Rewriter(templates: Templates, template: Template, primitive: Option[Primitive]):
   private val param = template.param
@@ -47,7 +48,7 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
       applyType.fun match
         // `GenericX[N](...)` constructs the copy itself
         case Term.Name(CopyOf(copy)) => Seq(replace(applyType, copy))
-        case fun if isOnly(applyType.targClause, param) && methodName(fun).exists(templates.genericMethods) =>
+        case fun if isOnly(applyType.targClause, param) && isGenericMethod(fun) =>
           replace(applyType.targClause, "") +: patches(fun)
         case _ => applyType.children.flatMap(patches)
 
@@ -60,10 +61,10 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
 
   private def replace(tree: Tree, text: String) = Patch(tree.pos.start, tree.pos.end, text)
 
-  private def methodName(fun: Term): Option[String] = fun match
-    case name: Term.Name => Some(name.value)
-    case select: Term.Select => Some(select.name.value)
-    case _ => None
+  private def isGenericMethod(fun: Term) = fun match
+    case name: Term.Name => template.genericMethods(name.value)
+    case Term.Select(owner: Term.Name, name) => templates.named(owner.value).exists(_.genericMethods(name.value))
+    case _ => false
 
   /** The copy's name for a template's name, such as `IntPoint` for `GenericPoint`. */
   private object CopyOf:
