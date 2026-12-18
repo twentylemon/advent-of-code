@@ -15,7 +15,6 @@ import scala.meta.{Template as _, *}
 class Rewriter(templates: Templates, template: Template, primitive: Option[Primitive]):
   private val param = template.param
   private val target = primitive.fold(param)(_.name)
-  private val suffix = primitive.fold("")(_.suffix)
 
   /** The rewritten text of `tree`, with the `extra` patches inside it. */
   def apply(tree: Tree, extra: Seq[Patch] = Nil): String = patched(tree, patches(tree) ++ extra)
@@ -34,27 +33,28 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
       require(isOnly(applied.argClause, param), s"template type with arguments other than $param: ${applied.syntax}")
       Seq(replace(applied, s"${applied.tpe.syntax.stripPrefix("Generic")}[$target]"))
 
-    case _ if primitive.isEmpty => tree.children.flatMap(patches)
+    case _ => primitive.fold(tree.children.flatMap(patches))(copyPatches(tree, _))
 
+  private def copyPatches(tree: Tree, primitive: Primitive): Seq[Patch] = tree match
     case apply: Term.Apply if apply.fun.syntax == "fromInt" || apply.fun.syntax == s"fromInt[$param]" =>
       apply.argClause.values match
-        case List(literal: Lit.Int) => Seq(replace(apply, literal.syntax + suffix))
+        case List(literal: Lit.Int) => Seq(replace(apply, literal.syntax + primitive.suffix))
         case List(arg) =>
           Patch(apply.pos.start, arg.pos.start, "(") +: Patch(arg.pos.end, apply.pos.end, ")") +: patches(arg)
         case _ => sys.error(s"fromInt with more than one argument: ${apply.syntax}")
 
-    // `GenericX[N](...)` constructs the copy itself
-    case applyType: Term.ApplyType if methodName(applyType.fun).flatMap(renamed).isDefined =>
-      Seq(replace(applyType, renamed(methodName(applyType.fun).get).get))
+    case applyType: Term.ApplyType =>
+      applyType.fun match
+        // `GenericX[N](...)` constructs the copy itself
+        case Term.Name(CopyOf(copy)) => Seq(replace(applyType, copy))
+        case fun if isOnly(applyType.targClause, param) && methodName(fun).exists(templates.genericMethods) =>
+          replace(applyType.targClause, "") +: patches(fun)
+        case _ => applyType.children.flatMap(patches)
 
-    case applyType: Term.ApplyType
-        if isOnly(applyType.targClause, param) && methodName(applyType.fun).exists(templates.genericMethods) =>
-      replace(applyType.targClause, "") +: patches(applyType.fun)
-
-    case name: Type.Name if name.value == param => Seq(replace(name, target))
-    case name: Type.Name if renamed(name.value).isDefined => Seq(replace(name, renamed(name.value).get))
-    case name: Term.Name if renamed(name.value).isDefined => Seq(replace(name, renamed(name.value).get))
-    case name: Term.Name if name.value.matches("-?\\d+") => Seq(replace(name, name.value + suffix))
+    case name: Type.Name if name.value == param => Seq(replace(name, primitive.name))
+    case name @ Type.Name(CopyOf(copy)) => Seq(replace(name, copy))
+    case name @ Term.Name(CopyOf(copy)) => Seq(replace(name, copy))
+    case name: Term.Name if name.value.matches("-?\\d+") => Seq(replace(name, name.value + primitive.suffix))
 
     case _ => tree.children.flatMap(patches)
 
@@ -65,13 +65,15 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
     case select: Term.Select => Some(select.name.value)
     case _ => None
 
-  private def renamed(name: String) = templates.named(name).map { named =>
-    require(
-      named.primitives.exists(_.name == target),
-      s"${template.file} uses Generic${named.name}, which has no $target copy"
-    )
-    target + named.name
-  }
+  /** The copy's name for a template's name, such as `IntPoint` for `GenericPoint`. */
+  private object CopyOf:
+    def unapply(name: String): Option[String] = templates.named(name).map { named =>
+      require(
+        named.primitives.exists(_.name == target),
+        s"${template.file} uses Generic${named.name}, which has no $target copy"
+      )
+      target + named.name
+    }
 
 case class Patch(start: Int, end: Int, text: String)
 
