@@ -43,7 +43,7 @@ class Constructors(templates: Templates, template: Template):
     val passed = args(c)(p => if repeated(p).isDefined then s"${p.name.value}*" else p.name.value)
     val result = c.result.fold(s"$name[${primitive.name}]")(copyText(primitive)(_))
     s"""${doc(c)}  @targetName("${base}_${primitive.name}")\n""" +
-      s"  ${c.access}def ${c.name}($params): $result = ${primitive.name}$name.${c.name}$passed"
+      s"  ${access(c)}def ${c.name}($params): $result = ${primitive.name}$name.${c.name}$passed"
 
   private def inlineOverload(c: Constructor, base: String, single: Boolean): Seq[String] =
     val shadowed = s"${template.file}: Generic$name.${c.name}'s parameter `$value` would be shadowed"
@@ -54,7 +54,7 @@ class Constructors(templates: Templates, template: Template):
     val targetName = if single then "" else s"""  @targetName("$base")\n"""
     val result = c.result.fold(s"$name[$param]")(publicText(_))
     Seq(
-      s"${doc(c)}$targetName  ${c.access}inline def ${c.name}[$param]$params: $result =",
+      s"${doc(c)}$targetName  ${access(c)}inline def ${c.name}[$param]$params: $result =",
       s"    val $value = inline erasedValue[$param] match"
     ) ++ cases ++ fallback(c, calls) ++ Seq(
       s"    $value.asInstanceOf[$result]"
@@ -96,6 +96,8 @@ class Constructors(templates: Templates, template: Template):
       case None => Seq("      case _ =>", s"        Generic$name.${c.name}[$param]$toTemplate")
 
   private def doc(c: Constructor) = c.doc.map(doc => s"  $doc\n").getOrElse("")
+
+  private def access(c: Constructor) = c.privateWithin.fold("")(pkg => s"private[$pkg] ")
 
   private def args(c: Constructor)(arg: Term.Param => String) =
     if c.params.isEmpty then "" else c.params.map(arg).mkString("(", ", ", ")")

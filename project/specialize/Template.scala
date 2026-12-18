@@ -15,15 +15,15 @@ object Templates:
       lazy val dir =
         IO.relativize(sourceRoot, file.getParentFile).getOrElse(sys.error(s"$file isn't under $sourceRoot"))
       tree.collect { case cls: Defn.Class => cls }.flatMap { cls =>
-        cls.tparamClause.values.flatMap(param => specializedTo(param).map((param.name.value, _))) match
+        cls.tparamClause.values.flatMap(tparam => specializedTo(tparam).map((tparam, _))) match
           case Nil => None
-          case List((param, names)) =>
+          case List((tparam, names)) =>
             require(
               cls.name.value.startsWith("Generic"),
               s"${file.getName}: a @specialize class's name starts with Generic, not ${cls.name.value}"
             )
             names.foreach(p => require(Primitive.supported.contains(p), s"${file.getName}: can't specialize for $p"))
-            Some(Template(file.getName, dir, source, tree, cls, param, names.map(Primitive.supported)))
+            Some(Template(file.getName, dir, source, tree, cls, tparam, names.map(Primitive.supported)))
           case _ => sys.error(s"${file.getName}: ${cls.name.value} has more than one @specialize type parameter")
       }
 
@@ -44,7 +44,7 @@ case class Templates(all: Seq[Template]):
     })
   }.toSet
 
-/** The class `Generic<name>` in `file`, whose type parameter `param` is `@specialize(primitives)`, and its companion.
+/** The class `Generic<name>` in `file`, whose type parameter `tparam` is `@specialize(primitives)`, and its companion.
   * `source` and `tree` are the whole file, and `dir` is its directory relative to the source root.
   */
 case class Template(
@@ -53,10 +53,11 @@ case class Template(
     source: String,
     tree: Source,
     cls: Defn.Class,
-    param: String,
+    tparam: Type.Param,
     primitives: Seq[Primitive]
 ):
   val name: String = cls.name.value.stripPrefix("Generic")
+  val param: String = tparam.name.value
   val pkg: String = tree.collect { case p: Pkg => p.ref.syntax }.head
 
   /** The file's imports, without the `scala.math` type classes' `Implicits`. */
@@ -84,29 +85,29 @@ case class Template(
 
   /** The class's public methods that don't override. */
   lazy val methods: Seq[Defn.Def] = cls.templ.body.stats.collect {
-    case method: Defn.Def if isPublic(method.mods) =>
+    case method: Defn.Def if isPublic(method.mods) && !overrides(method.mods) =>
       if method.decltpe.isEmpty then sys.error(s"Generic$name.${method.name.value} needs a result type")
       method
   }
 
-  /** The companion's public and package-private methods, and the class's own constructor unless it's private or the
-    * companion defines it as an `apply`.
+  /** The companion's public and package-private methods that don't override, and the class's own constructor unless
+    * it's private or the companion defines it as an `apply`.
     */
   lazy val constructors: Seq[Constructor] =
-    val methods = companion.toList.flatMap(_.templ.body.stats.collect {
-      case method: Defn.Def if access(method.mods).isDefined => constructor(method)
+    val companionMethods = companion.toList.flatMap(_.templ.body.stats.collect {
+      case method: Defn.Def if isOffered(method.mods) => constructor(method)
     })
-    val inCompanion = methods.exists(m => m.name == "apply" && m.params.map(_.syntax) == fields.map(_.syntax))
-    val classParam = cls.tparamClause.values.find(_.name.value == param).get
+    val inCompanion =
+      companionMethods.exists(m => m.name == "apply" && m.params.map(_.syntax) == fields.map(_.syntax))
     val ctor =
       if !isPublic(cls.ctor.mods) || inCompanion then Nil
-      else List(Constructor("apply", fields, bounds(classParam), None, None, ""))
-    ctor ++ methods
+      else List(Constructor("apply", fields, bounds(tparam), result = None, doc = None, privateWithin = None))
+    ctor ++ companionMethods
 
   private def constructor(method: Defn.Def): Constructor =
     val qualified = s"$file: Generic$name.${method.name.value}"
     val group = method.paramClauseGroups.headOption
-    val tparam = group
+    val methodParam = group
       .map(_.tparamClause)
       .filter(declaresOnly(_, param))
       .getOrElse(sys.error(s"$qualified needs the type parameter [$param]"))
@@ -117,19 +118,25 @@ case class Template(
       case List(clause) => clause.values
       case _ => sys.error(s"$qualified has more than one parameter list")
     val result = method.decltpe.getOrElse(sys.error(s"$qualified needs a result type"))
-    Constructor(method.name.value, params, bounds(tparam), Some(result), doc(method), access(method.mods).get)
+    Constructor(method.name.value, params, bounds(methodParam), Some(result), doc(method), privateWithin(method.mods))
 
   private def bounds(tparam: Type.Param) = tparam.bounds.context.map(_.syntax)
 
-  /** The access the generated object gives a companion method: public, or private to a package as `private[lib] `. */
-  private def access(mods: List[Mod]): Option[String] =
-    if isPublic(mods) then Some("")
-    else mods.collectFirst { case mod @ Mod.Private(within) if within.syntax.nonEmpty => s"${mod.syntax} " }
+  private def isOffered(mods: List[Mod]) = !overrides(mods) && (isPublic(mods) || privateWithin(mods).isDefined)
 
   private def isPublic(mods: List[Mod]) = !mods.exists {
-    case _: Mod.Private | _: Mod.Protected | _: Mod.Override => true
+    case _: Mod.Private | _: Mod.Protected => true
     case _ => false
   }
+
+  private def overrides(mods: List[Mod]) = mods.exists {
+    case _: Mod.Override => true
+    case _ => false
+  }
+
+  /** The package that `mods` make a definition private to, such as `lib` for `private[lib]`. */
+  private def privateWithin(mods: List[Mod]): Option[String] =
+    mods.collectFirst { case Mod.Private(within) if within.syntax.nonEmpty => within.syntax }
 
   /** The doc comment directly before `tree`, if it has one. */
   def doc(tree: Tree): Option[String] = docs
@@ -152,7 +159,7 @@ case class Copy(template: Template, primitive: Primitive):
     .flatten
 
 /** A way to make an `X` that the object `X` offers: `result` is the declared result type, or `None` for the class's
-  * own constructor, whose result is `X[N]`.
+  * own constructor, whose result is `X[N]`, and `privateWithin` is the package it's private to, if it isn't public.
   */
 case class Constructor(
     name: String,
@@ -160,7 +167,7 @@ case class Constructor(
     bounds: List[String],
     result: Option[Type],
     doc: Option[String],
-    access: String
+    privateWithin: Option[String]
 )
 
 object Primitive:
