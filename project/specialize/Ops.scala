@@ -10,8 +10,7 @@ import scala.meta.*
   *     givens and extensions from the template's companion, so the copies themselves can be private.
   */
 class Ops(templates: Templates, template: GenericTemplate):
-  private val name = template.name
-  private val param = template.param
+  import template.{name, param}
   private val publicText = Rewriter(templates, template, None)
 
   def code: String =
@@ -27,17 +26,17 @@ class Ops(templates: Templates, template: GenericTemplate):
     s"  private[$scope] given [$param]: Conversion[Generic$name[$param], $name[$param]] = _.asInstanceOf[$name[$param]]"
 
   private def parents: Seq[String] = template.cls.templ.inits
-    .map(init =>
-      init.tpe match
-        case function: Type.Function => s"(${publicText(function)})"
-        case tpe => publicText(tpe)
-    )
+    .map(_.tpe)
+    .map {
+      case function: Type.Function => s"(${publicText(function)})"
+      case tpe => publicText(tpe)
+    }
     .filterNot(_ == s"${name}Ops[$param]") :+ "Product"
 
   private def fields: Seq[String] =
-    val fields = template.fields.map(p => p.name.value -> publicText(p.decltpe.get))
-    fields.map { case (field, tpe) => s"  def $field: $tpe" } ++
-      fields.zipWithIndex.map { case ((_, tpe), i) => s"  def _${i + 1}: $tpe" }
+    val fieldTypes = template.fields.map(p => p.name.value -> publicText(p.decltpe.get))
+    fieldTypes.map { case (field, tpe) => s"  def $field: $tpe" } ++
+      fieldTypes.zipWithIndex.map { case ((_, tpe), i) => s"  def _${i + 1}: $tpe" }
 
   private def methods: Seq[String] = template.methods.map { method =>
     val doc = template.doc(method).map(doc => s"  $doc\n").getOrElse("")

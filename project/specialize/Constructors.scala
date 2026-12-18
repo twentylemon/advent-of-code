@@ -12,9 +12,7 @@ import scala.meta.*
   * It has an `unapply` for each copy, so where `N` is known the extracted fields are primitive, and one for any `N`.
   */
 class Constructors(templates: Templates, template: GenericTemplate):
-  private val name = template.name
-  private val param = template.param
-  private val primitives = template.primitives
+  import template.{name, param, primitives}
   private val value = s"${name.head.toLower}${name.tail}"
   private val publicText = Rewriter(templates, template, None)
   private val copyText = primitives.map(p => p -> Rewriter(templates, template, Some(p))).toMap
@@ -60,10 +58,11 @@ class Constructors(templates: Templates, template: GenericTemplate):
   private def copyCall(c: Constructor, primitive: Primitive): String =
     val cast = args(c) { p =>
       val arg = p.name.value
-      repeated(p) match
-        case _ if !mentionsParam(p.decltpe.get) => arg
-        case Some(tpe) => s"$arg.asInstanceOf[Seq[${copyText(primitive)(tpe)}]]*"
-        case None => s"$arg.asInstanceOf[${copyText(primitive)(p.decltpe.get)}]"
+      if !mentionsParam(p.decltpe.get) then arg
+      else
+        repeated(p) match
+          case Some(tpe) => s"$arg.asInstanceOf[Seq[${copyText(primitive)(tpe)}]]*"
+          case None => s"$arg.asInstanceOf[${copyText(primitive)(p.decltpe.get)}]"
     }
     s"${primitive.name}$name.${c.name}$cast"
 
@@ -84,14 +83,10 @@ class Constructors(templates: Templates, template: GenericTemplate):
           bound == "Integral",
           s"${template.file}: Generic$name.${c.name} is bound by $bound, but its copies are picked by `Integral`",
         )
+        val opening =
+          Seq("      case _ =>", s"        val evidence = summonInline[$bound[$param]]", "        evidence match")
         val branches = calls.map { case (primitive, call) => s"          case ${primitive.integralName} => $call" }
-        Seq(
-          "      case _ =>",
-          s"        val evidence = summonInline[$bound[$param]]",
-          "        evidence match",
-        ) ++
-          branches ++
-          Seq(s"          case _ => Generic$name.${c.name}[$param]$toTemplate(using evidence)")
+        opening ++ branches :+ s"          case _ => Generic$name.${c.name}[$param]$toTemplate(using evidence)"
       case None => Seq("      case _ =>", s"        Generic$name.${c.name}[$param]$toTemplate")
 
   private def doc(c: Constructor) = c.doc.map(doc => s"  $doc\n").getOrElse("")
@@ -103,11 +98,11 @@ class Constructors(templates: Templates, template: GenericTemplate):
 
   /** The public type, with each template type `X[N]` as `XOps[N]`, so that a call can infer `N`. */
   private def opsText(tree: Tree): String =
-    val names = (t: Type) => t.syntax.stripPrefix("Generic")
+    def publicName(tpe: Type) = tpe.syntax.stripPrefix("Generic")
     val patches = tree.collect {
       case applied: Type.Apply
-          if templates.all.exists(_.name == names(applied.tpe)) && isOnly(applied.argClause, param) =>
-        Patch(applied.pos.start, applied.pos.end, s"${names(applied.tpe)}Ops[$param]")
+          if templates.all.exists(_.name == publicName(applied.tpe)) && isOnly(applied.argClause, param) =>
+        Patch(applied.pos.start, applied.pos.end, s"${publicName(applied.tpe)}Ops[$param]")
     }
     patched(tree, patches)
 

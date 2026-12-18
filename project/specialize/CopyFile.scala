@@ -30,9 +30,9 @@ class CopyFile(templates: Templates, copy: PrimitiveCopy):
   }
 
   private def withoutImplicits(companion: Defn.Object): Seq[Patch] =
-    val (moved, kept) = companion.templ.body.stats.partition(isImplicit)
-    moved.map(dropLines) ++ rewriter.patches(companion.name) ++
-      companion.templ.inits.flatMap(rewriter.patches) ++ kept.flatMap(rewriter.patches)
+    val (implicits, rest) = companion.templ.body.stats.partition(isImplicit)
+    implicits.map(dropLines) ++ rewriter.patches(companion.name) ++
+      companion.templ.inits.flatMap(rewriter.patches) ++ rest.flatMap(rewriter.patches)
 
   private def dropLines(tree: Tree) =
     val lineStart = source.lastIndexOf('\n', tree.pos.start - 1) + 1

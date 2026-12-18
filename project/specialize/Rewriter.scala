@@ -14,7 +14,7 @@ import scala.meta.*
   *     through its name, such as `origin[N]` or `GenericPoint.origin[N]`.
   */
 class Rewriter(templates: Templates, template: GenericTemplate, primitive: Option[Primitive]):
-  private val param = template.param
+  import template.param
   private val target = primitive.fold(param)(_.name)
 
   /** The rewritten text of `tree`, with the `extra` patches inside it. */

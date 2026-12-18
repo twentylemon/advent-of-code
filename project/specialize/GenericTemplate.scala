@@ -181,8 +181,6 @@ def isOnly(clause: Type.ArgClause, param: String): Boolean = clause.values match
   case Seq(name: Type.Name) => name.value == param
   case _ => false
 
-def isImplicit(stat: Stat): Boolean = stat match
-  case _: Defn.GivenAlias | _: Defn.ExtensionGroup => true
-  case _ => false
+def isImplicit(stat: Stat): Boolean = stat.is[Defn.GivenAlias] || stat.is[Defn.ExtensionGroup]
 
 def isTypeClassOps(imp: String): Boolean = imp.matches("""import scala\.math\.\w+\.Implicits\.\*""")

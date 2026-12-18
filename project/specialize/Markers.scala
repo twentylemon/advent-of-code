@@ -13,11 +13,11 @@ package specialize
   */
 object Markers:
   def apply(template: GenericTemplate, primitive: Primitive): String =
-    def isListed(primitives: String) =
-      val copies = primitives.split(",").map(_.trim).toSet
+    def isListed(listed: String) =
+      val copies = listed.split(",").map(_.trim).toSet
       require(
         copies.subsetOf(template.primitives.map(_.name).toSet),
-        s"${template.file}: `specialize: [$primitives]` lists a type with no copy",
+        s"${template.file}: `specialize: [$listed]` lists a type with no copy",
       )
       copies.contains(primitive.name)
     val spans = template.parts.map(stat => stat.pos.startLine to stat.pos.endLine)
@@ -26,15 +26,15 @@ object Markers:
       case ((lines, block), (line, i)) if !spans.exists(_.contains(i)) => (lines :+ line, block)
       case ((lines, block), (line, _)) =>
         (line.trim, block) match
-          case (blockStart(primitives), _) => (lines, Some(isListed(primitives)))
+          case (blockStart(listed), _) => (lines, Some(isListed(listed)))
           case (`blockEnd`, _) => (lines, None)
           case (_, Some(included)) => (if included then lines :+ line.replaceFirst("// ", "") else lines, block)
           case _ if line.endsWith(templateOnly) => (lines, None)
           case _ =>
             line match
-              case overrideIn(code, primitives) =>
+              case overrideIn(code, listed) =>
                 val indent = code.takeWhile(_ == ' ')
-                (lines :+ (if isListed(primitives) then s"${indent}override ${code.trim}" else code), None)
+                (lines :+ (if isListed(listed) then s"${indent}override ${code.trim}" else code), None)
               case _ => (lines :+ line, None)
     }
     lines.mkString("", "\n", "\n")
