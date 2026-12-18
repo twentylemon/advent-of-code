@@ -15,7 +15,7 @@ lazy val advent = (project in file("."))
     Compile / sourceGenerators += Def.task {
       val root = (Compile / scalaSource).value
       val lib = (root / "org" / "lemon" / "advent" / "lib" ** "*.scala").get()
-      Specialize.generate(root, lib, (Compile / sourceManaged).value)
+      specialize.generate(root, lib, (Compile / sourceManaged).value)
     }.taskValue,
     libraryDependencies += "org.scala-lang.modules" %% "scala-parallel-collections" % "1.3.0",
     libraryDependencies += "com.softwaremill.sttp.client4" %% "core" % "4.1.6",
