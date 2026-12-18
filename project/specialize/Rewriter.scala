@@ -18,7 +18,7 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
   private val target = primitive.fold(param)(_.name)
 
   /** The rewritten text of `tree`, with the `extra` patches inside it. */
-  def apply(tree: Tree, extra: Seq[Patch] = Nil): String = patched(tree, patches(tree) ++ extra)
+  def apply(tree: Tree, extra: Seq[Patch] = Seq.empty): String = patched(tree, patches(tree) ++ extra)
 
   def patches(tree: Tree): Seq[Patch] = tree match
     // `given [N: Integral]: T = ...` becomes `given T = ...`
@@ -39,8 +39,8 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
   private def copyPatches(tree: Tree, primitive: Primitive): Seq[Patch] = tree match
     case apply: Term.Apply if apply.fun.syntax == "fromInt" || apply.fun.syntax == s"fromInt[$param]" =>
       apply.argClause.values match
-        case List(literal: Lit.Int) => Seq(replace(apply, literal.syntax + primitive.suffix))
-        case List(arg) =>
+        case Seq(literal: Lit.Int) => Seq(replace(apply, literal.syntax + primitive.suffix))
+        case Seq(arg) =>
           Patch(apply.pos.start, arg.pos.start, "(") +: Patch(arg.pos.end, apply.pos.end, ")") +: patches(arg)
         case _ => sys.error(s"fromInt with more than one argument: ${apply.syntax}")
 

@@ -9,14 +9,14 @@ object Templates:
 
   private def templatesIn(sourceRoot: File, file: File): Seq[Template] =
     val source = IO.read(file)
-    if !source.contains("@specialize") then Nil
+    if !source.contains("@specialize") then Seq.empty
     else
       val tree = parse(source)
       val dir = IO.relativize(sourceRoot, file.getParentFile).getOrElse(sys.error(s"$file isn't under $sourceRoot"))
       tree.collect { case cls: Defn.Class => cls }.flatMap { cls =>
         cls.tparamClause.values.flatMap(tparam => specializedTo(tparam).map((tparam, _))) match
-          case Nil => None
-          case List((tparam, names)) =>
+          case Seq() => None
+          case Seq((tparam, names)) =>
             require(
               cls.name.value.startsWith("Generic"),
               s"${file.getName}: a @specialize class's name starts with Generic, not ${cls.name.value}"
@@ -75,7 +75,7 @@ case class Template(
       method.name.value
   }).toSet
 
-  val fields: List[Term.Param] = cls.ctor.paramClauses.headOption.toList.flatMap(_.values)
+  val fields: Seq[Term.Param] = cls.ctor.paramClauses.headOption.toSeq.flatMap(_.values)
 
   /** The class's public methods that don't override. */
   val methods: Seq[Defn.Def] = cls.templ.body.stats.collect {
@@ -96,14 +96,14 @@ case class Template(
     * it's private or the companion defines it as an `apply`.
     */
   val constructors: Seq[Constructor] =
-    val companionMethods = companion.toList.flatMap(_.templ.body.stats.collect {
+    val companionMethods = companion.toSeq.flatMap(_.templ.body.stats.collect {
       case method: Defn.Def if isOffered(method.mods) => constructor(method)
     })
     val inCompanion =
       companionMethods.exists(m => m.name == "apply" && m.params.map(_.syntax) == fields.map(_.syntax))
     val ctor =
-      if !isPublic(cls.ctor.mods) || inCompanion then Nil
-      else List(Constructor("apply", fields, bounds(tparam), result = None, doc = None, privateWithin = None))
+      if !isPublic(cls.ctor.mods) || inCompanion then Seq.empty
+      else Seq(Constructor("apply", fields, bounds(tparam), result = None, doc = None, privateWithin = None))
     ctor ++ companionMethods
 
   private def constructor(method: Defn.Def): Constructor =
@@ -115,29 +115,29 @@ case class Template(
       .getOrElse(sys.error(s"$qualified needs the type parameter [$param]"))
       .values
       .head
-    val params = group.toList.flatMap(_.paramClauses) match
-      case Nil => Nil
-      case List(clause) => clause.values
+    val params = group.toSeq.flatMap(_.paramClauses) match
+      case Seq() => Seq.empty
+      case Seq(clause) => clause.values
       case _ => sys.error(s"$qualified has more than one parameter list")
     val result = method.decltpe.getOrElse(sys.error(s"$qualified needs a result type"))
     Constructor(method.name.value, params, bounds(methodParam), Some(result), doc(method), privateWithin(method.mods))
 
   private def bounds(tparam: Type.Param) = tparam.bounds.context.map(_.syntax)
 
-  private def isOffered(mods: List[Mod]) = !overrides(mods) && (isPublic(mods) || privateWithin(mods).isDefined)
+  private def isOffered(mods: Seq[Mod]) = !overrides(mods) && (isPublic(mods) || privateWithin(mods).isDefined)
 
-  private def isPublic(mods: List[Mod]) = !mods.exists {
+  private def isPublic(mods: Seq[Mod]) = !mods.exists {
     case _: Mod.Private | _: Mod.Protected => true
     case _ => false
   }
 
-  private def overrides(mods: List[Mod]) = mods.exists {
+  private def overrides(mods: Seq[Mod]) = mods.exists {
     case _: Mod.Override => true
     case _ => false
   }
 
   /** The package that `mods` make a definition private to, such as `lib` for `private[lib]`. */
-  private def privateWithin(mods: List[Mod]): Option[String] =
+  private def privateWithin(mods: Seq[Mod]): Option[String] =
     mods.collectFirst { case Mod.Private(within) if within.syntax.nonEmpty => within.syntax }
 
   val copies: Seq[Copy] = primitives.map(Copy(this, _))
@@ -159,8 +159,8 @@ case class Copy(template: Template, primitive: Primitive):
   */
 case class Constructor(
     name: String,
-    params: List[Term.Param],
-    bounds: List[String],
+    params: Seq[Term.Param],
+    bounds: Seq[String],
     result: Option[Type],
     doc: Option[String],
     privateWithin: Option[String]
@@ -180,11 +180,11 @@ case class Primitive(name: String, suffix: String, integral: Integral[?]):
 def parse(source: String): Source = dialects.Scala3(source).parse[Source].get
 
 def declaresOnly(clause: Type.ParamClause, param: String): Boolean = clause.values match
-  case List(tparam) => tparam.name.value == param
+  case Seq(tparam) => tparam.name.value == param
   case _ => false
 
 def isOnly(clause: Type.ArgClause, param: String): Boolean = clause.values match
-  case List(name: Type.Name) => name.value == param
+  case Seq(name: Type.Name) => name.value == param
   case _ => false
 
 def isImplicit(stat: Stat): Boolean = stat match

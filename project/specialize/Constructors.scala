@@ -33,7 +33,7 @@ class Constructors(templates: Templates, template: Template):
 
   private def overloads(c: Constructor, base: String, single: Boolean): Seq[String] =
     val mentions = c.params.exists(p => mentionsParam(p.decltpe.get))
-    val concrete = if c.params.isEmpty then Nil else if mentions then primitives else primitives.take(1)
+    val concrete = if c.params.isEmpty then Seq.empty else if mentions then primitives else primitives.take(1)
     val generic = Option.when(c.params.isEmpty || mentions)(inlineOverload(c, base, single))
     concrete.map(copyOverload(c, base, _)) ++ generic
 
