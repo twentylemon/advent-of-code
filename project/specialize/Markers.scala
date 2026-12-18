@@ -6,8 +6,8 @@ package specialize
   *     signature there matches an inherited one;
   *   - a comment block opened by `// specialize: [Long]` and closed by `// specialize: end` is uncommented in the
   *     listed copies and dropped from the others;
-  *   - a line ending in `// specialize: template` is in the template only, such as the conversion of the template's
-  *     own class to its public type.
+  *   - a line ending in `// specialize: template` is in the template only, such as the generic version of a method
+  *     whose copies get their own in a block.
   *
   * They're comments, so they aren't in the parsed tree: they're applied to the text, which is parsed afterwards.
   */

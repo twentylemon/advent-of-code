@@ -59,20 +59,15 @@ import scala.annotation.StaticAnnotation
   *   def +(rhs: Point[N]): Point[N]
   *
   * type Point[N] <: PointOps[N] = N match ...
-  * }}}
   *
-  * === 3. Convert the template to `Point[N]` ===
-  * In the template, `copy(y = y - n)` is a `GenericPoint[N]`, but `shiftUp` returns a `Point[N]`. A `GenericPoint`
-  * only ever exists for types other than `Int` and `Long`, where `Point[N]` is `GenericPoint[N]`. The compiler can't
-  * see that for an abstract `N`, so the companion converts one to the other. In the template:
-  * {{{
-  * private object GenericPoint:
-  *   given [N]: Conversion[GenericPoint[N], Point[N]] = _.asInstanceOf[Point[N]] // specialize: template
+  * object PointOps:
+  *   private[geometry] given [N]: Conversion[GenericPoint[N], Point[N]] = _.asInstanceOf[Point[N]]
   * }}}
-  * The copies don't need it, since an `IntPoint` already is a `Point[Int]`. The comment `// specialize: template` at
-  * the end of the line leaves the line out of the copies.
+  * The conversion is for the template's own code. There, `copy(y = y - n)` is a `GenericPoint[N]`, and `shiftUp`
+  * returns a `Point[N]`. A `GenericPoint` only ever exists for types other than `Int` and `Long`, where `Point[N]` is
+  * `GenericPoint[N]`, but the compiler can't see that for an abstract `N`.
   *
-  * === 4. Write numbers for every copy ===
+  * === 3. Write numbers for every copy ===
   * The copies need `0` for `Int` and `0L` for `Long`. The template writes the lib's `` `0` `` and `` `1` ``, and
   * `fromInt[N](n)` for other numbers. In the template:
   * {{{
@@ -85,12 +80,12 @@ import scala.annotation.StaticAnnotation
   * def origin: Point[Long] = LongPoint(0L, 0L) // in LongPoint
   * }}}
   *
-  * === 5. The companion ===
+  * === 4. The companion ===
   * The companion's methods declare `[N: Integral]`, as `origin` does. The object `Point` gets each of them, and picks
   * the copy by `N`. Its givens and extensions, such as the `Ordering`, go to `PointOps`'s companion, once per copy,
   * where the compiler finds them for a `Point[Int]` or a `Point[Long]`.
   *
-  * === 6. Code for some copies only ===
+  * === 5. Code for some copies only ===
   * A line ending in `// specialize: override [Int]` gets `override` in the listed copies. `Interval` needs it, because
   * its `Int` copy's `take` overrides `Iterable`'s `take(n: Int)`, and its `Long` copy's doesn't. In the template:
   * {{{
@@ -103,7 +98,8 @@ import scala.annotation.StaticAnnotation
   * }}}
   *
   * A block of commented-out code opened by `// specialize: [Int]` is uncommented in the listed copies, and left out of
-  * the others. It ends at the next block or at `// specialize: end`. In the template:
+  * the others. It ends at the next block or at `// specialize: end`. A line ending in `// specialize: template` is
+  * left out of all the copies, so only the template has it. In the template:
   * {{{
   * override def hashCode: Int =
   *   // specialize: [Int]

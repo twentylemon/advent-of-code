@@ -6,8 +6,8 @@ import scala.meta.{Template as _, *}
   *   - the trait declares the template class's fields and its public methods that don't override, with their docs and
   *     the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The template extends
   *     `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`;
-  *   - the companion holds each copy's givens and extensions from the template's companion, so the copies themselves
-  *     can be private.
+  *   - the companion converts the template to its public type, for the template's own code, and holds each copy's
+  *     givens and extensions from the template's companion, so the copies themselves can be private.
   */
 class Ops(templates: Templates, template: Template):
   private val name = template.name
@@ -19,8 +19,12 @@ class Ops(templates: Templates, template: Template):
       s"/** The members of [[$name]] that are available for any `$param`. */",
       s"trait ${name}Ops[$param] extends ${parents.mkString(" with ")}:",
     ) ++ fields ++ methods
-    val companion = Option.when(implicits.nonEmpty)(s"object ${name}Ops:" +: implicits)
-    (ops +: companion.toSeq).map(_.mkString("\n")).mkString("\n\n")
+    val companion = s"object ${name}Ops:" +: (conversion +: implicits)
+    Seq(ops, companion).map(_.mkString("\n")).mkString("\n\n")
+
+  private def conversion: String =
+    val scope = template.pkg.split('.').last
+    s"  private[$scope] given [$param]: Conversion[Generic$name[$param], $name[$param]] = _.asInstanceOf[$name[$param]]"
 
   private def parents: Seq[String] = template.cls.templ.inits
     .map(init =>
