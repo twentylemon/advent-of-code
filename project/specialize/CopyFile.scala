@@ -14,6 +14,20 @@ class CopyFile(templates: Templates, copy: PrimitiveCopy):
   private val source = withoutComments(copy.source)
   private val rewriter = Rewriter(templates, copy.template, Some(copy.primitive))
 
+  /** {{{
+    * package org.lemon.advent.lib.geometry
+    *
+    * import org.lemon.advent.lib.*
+    *
+    * private object IntPoint:
+    *   def origin: Point[Int] = IntPoint(0, 0)
+    *   ...
+    *
+    * private case class IntPoint(x: Int, y: Int) extends PointOps[Int]:
+    *   def +(rhs: Point[Int]): Point[Int] = Point(x + rhs.x, y + rhs.y)
+    *   ...
+    * }}}
+    */
   def code: String =
     val patches = parse(source).stats.flatMap {
       case pkg: Pkg => kept(pkg)

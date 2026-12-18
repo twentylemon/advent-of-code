@@ -17,6 +17,17 @@ class Constructors(templates: Templates, template: GenericTemplate):
   private val publicText = Rewriter(templates, template, None)
   private val copyText = primitives.map(p => p -> Rewriter(templates, template, Some(p))).toMap
 
+  /** {{{
+    * object Point:
+    *   @targetName("apply_Int")
+    *   def apply(x: Int, y: Int): Point[Int] = IntPoint.apply(x, y)
+    *   ...
+    *
+    *   def unapply(point: Point[Int]): Point[Int] = point
+    *   def unapply(point: Point[Long]): Point[Long] = point
+    *   def unapply[N](point: PointOps[N]): PointOps[N] = point
+    * }}}
+    */
   def code: String =
     val all = template.constructors
     val counts = all.groupBy(_.name).map { case (method, overloads) => method -> overloads.size }
@@ -29,12 +40,27 @@ class Constructors(templates: Templates, template: GenericTemplate):
       s"  def unapply[$param]($value: ${name}Ops[$param]): ${name}Ops[$param] = $value"
     s"object $name:\n" + (methods :+ unapply.mkString("\n")).mkString("\n\n")
 
+  /** {{{
+    *   @targetName("apply_Int")
+    *   def apply(x: Int, y: Int): Point[Int] = IntPoint.apply(x, y)
+    *   @targetName("apply_Long")
+    *   def apply(x: Long, y: Long): Point[Long] = LongPoint.apply(x, y)
+    *   inline def apply[N](x: N, y: N): Point[N] =
+    *     ...
+    * }}}
+    */
   private def overloads(c: Constructor, base: String, single: Boolean): Seq[String] =
     val mentions = c.params.exists(p => mentionsParam(p.decltpe.get))
     val concrete = if c.params.isEmpty then Seq.empty else if mentions then primitives else primitives.take(1)
     val generic = Option.when(c.params.isEmpty || mentions)(inlineOverload(c, base, single))
     concrete.map(copyOverload(c, base, _)) ++ generic
 
+  /** {{{
+    *   ${copied-docs}
+    *   @targetName("apply_Int")
+    *   def apply(x: Int, y: Int): Point[Int] = IntPoint.apply(x, y)
+    * }}}
+    */
   private def copyOverload(c: Constructor, base: String, primitive: Primitive): String =
     val params = c.params.map(p => s"${p.name.value}: ${copyText(primitive)(p.decltpe.get)}").mkString(", ")
     val passed = args(c)(p => if repeated(p).isDefined then s"${p.name.value}*" else p.name.value)
@@ -42,6 +68,17 @@ class Constructors(templates: Templates, template: GenericTemplate):
     s"""${doc(c)}  @targetName("${base}_${primitive.name}")\n""" +
       s"  ${access(c)}def ${c.name}($params): $result = ${primitive.name}$name.${c.name}$passed"
 
+  /** {{{
+    *   ${copied-docs}
+    *   inline def apply[N](x: N, y: N): Point[N] =
+    *     val point = inline erasedValue[N] match
+    *       case _: Int => IntPoint.apply(x.asInstanceOf[Int], y.asInstanceOf[Int])
+    *       case _: Long => LongPoint.apply(x.asInstanceOf[Long], y.asInstanceOf[Long])
+    *       case _ =>
+    *         ...
+    *     point.asInstanceOf[Point[N]]
+    * }}}
+    */
   private def inlineOverload(c: Constructor, base: String, single: Boolean): String =
     val shadowed = s"${template.file}: Generic$name.${c.name}'s parameter `$value` would be shadowed"
     require(!c.params.exists(_.name.value == value), s"$shadowed in the generated $name.${c.name}")
@@ -55,6 +92,10 @@ class Constructors(templates: Templates, template: GenericTemplate):
       s"    $value.asInstanceOf[$result]"
     (signature +: body).mkString("\n")
 
+  /** {{{
+    * IntPoint.apply(x.asInstanceOf[Int], y.asInstanceOf[Int])
+    * }}}
+    */
   private def copyCall(c: Constructor, primitive: Primitive): String =
     val cast = args(c) { p =>
       val arg = p.name.value
@@ -68,6 +109,14 @@ class Constructors(templates: Templates, template: GenericTemplate):
 
   /** The `inline` overload's last case, for an `N` that's only known at run time: it picks the copy by the `Integral`
     * the caller passes.
+    * {{{
+    *       case _ =>
+    *         val evidence = summonInline[Integral[N]]
+    *         evidence match
+    *           case scala.math.Numeric.IntIsIntegral => IntPoint.apply(x.asInstanceOf[Int], y.asInstanceOf[Int])
+    *           case scala.math.Numeric.LongIsIntegral => LongPoint.apply(x.asInstanceOf[Long], y.asInstanceOf[Long])
+    *           case _ => GenericPoint.apply[N](x, y)(using evidence)
+    * }}}
     */
   private def fallback(c: Constructor, calls: Seq[(Primitive, String)]): Seq[String] =
     val toTemplate = args(c) { p =>
@@ -89,14 +138,19 @@ class Constructors(templates: Templates, template: GenericTemplate):
         opening ++ branches :+ s"          case _ => Generic$name.${c.name}[$param]$toTemplate(using evidence)"
       case None => Seq("      case _ =>", s"        Generic$name.${c.name}[$param]$toTemplate")
 
+  /** The constructor's `${copied-docs}` on a line of their own, or nothing. */
   private def doc(c: Constructor) = c.doc.map(doc => s"  $doc\n").getOrElse("")
 
+  /** `private[lib] `, or nothing for a public constructor. */
   private def access(c: Constructor) = c.privateWithin.fold("")(pkg => s"private[$pkg] ")
 
+  /** `(x, y)`, or nothing for a constructor without parameters. */
   private def args(c: Constructor)(arg: Term.Param => String) =
     if c.params.isEmpty then "" else c.params.map(arg).mkString("(", ", ", ")")
 
-  /** The public type, with each template type `X[N]` as `XOps[N]`, so that a call can infer `N`. */
+  /** The public type, with each template type `X[N]` as `XOps[N]`, so that a call can infer `N`: `Interval[N]` is
+    * `IntervalOps[N]` in `inline def apply[N](interval: IntervalOps[N]): Diet[N]`.
+    */
   private def opsText(tree: Tree): String =
     def publicName(tpe: Type) = tpe.syntax.stripPrefix("Generic")
     val patches = tree.collect {
