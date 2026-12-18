@@ -60,7 +60,6 @@ class Constructors(templates: Templates, template: Template):
       s"    $value.asInstanceOf[$result]"
     )
 
-  /** The call of a copy's own method, from the `inline` overload, whose arguments are cast to the copy's types. */
   private def copyCall(c: Constructor, primitive: Primitive): String =
     val cast = args(c) { p =>
       val arg = p.name.value

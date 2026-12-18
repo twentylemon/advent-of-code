@@ -67,7 +67,6 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
     case select: Term.Select => Some(select.name.value)
     case _ => None
 
-  /** The copy's name for the template class `name`, if it is one, such as `IntPoint` for `GenericPoint`. */
   private def renamed(name: String) = templates.named(name).map { named =>
     require(
       named.primitives.exists(_.name == target),
@@ -76,7 +75,6 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
     target + named.name
   }
 
-/** Replaces the text from `start` until `end` with `text`. */
 case class Patch(start: Int, end: Int, text: String)
 
 /** The text of `source` from `from` until `until`, with the patches applied. */

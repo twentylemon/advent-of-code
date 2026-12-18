@@ -5,7 +5,6 @@ import sbt.{File, IO}
 import scala.meta.{Template as _, *}
 
 object Templates:
-  /** The templates in `files`, which are under `sourceRoot`. */
   def read(sourceRoot: File, files: Seq[File]): Templates = Templates(files.flatMap(templatesIn(sourceRoot, _)))
 
   private def templatesIn(sourceRoot: File, file: File): Seq[Template] =
@@ -28,14 +27,10 @@ object Templates:
           case _ => sys.error(s"${file.getName}: ${cls.name.value} has more than one @specialize type parameter")
       }
 
-  /** The types listed in `param`'s `@specialize`, if it has one. */
   private def specializedTo(param: Type.Param): Option[Seq[String]] = param.mods.collectFirst {
     case Mod.Annot(init) if init.tpe.syntax == "specialize" => init.argClauses.flatMap(_.values).map(_.syntax)
   }
 
-/** Every template, which each template's copies need: to rename the templates they use, and to drop `[N]` from calls
-  * to the templates' generic methods.
-  */
 case class Templates(all: Seq[Template]):
   /** The template whose class is `name`, such as `GenericPoint`. */
   def named(name: String): Option[Template] = all.find(name == "Generic" + _.name)
@@ -73,7 +68,6 @@ case class Template(
 
   lazy val copies: Seq[Copy] = primitives.map(Copy(this, _))
 
-  /** The template's class and companion, among the file's statements. */
   lazy val parts: Seq[Stat] = partsIn(tree)
 
   /** The template's class and companion, among the statements of `tree`, which is the template's file or a copy's. */
@@ -152,7 +146,6 @@ case class Copy(template: Template, primitive: Primitive):
   val name: String = s"${primitive.name}${template.name}"
   val source: String = Markers(template, primitive)
 
-  /** The companion's givens and extensions, which the `XOps` companion holds for the copy. */
   lazy val implicits: Seq[Stat] = template
     .partsIn(parse(source))
     .collect { case companion: Defn.Object => companion.templ.body.stats.filter(isImplicit) }

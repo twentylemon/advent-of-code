@@ -12,7 +12,6 @@ package specialize
   * They're comments, so they aren't in the parsed tree: they're applied to the text, which is parsed afterwards.
   */
 object Markers:
-  /** The template's file, with the markers applied for `primitive`. */
   def apply(template: Template, primitive: Primitive): String =
     def isListed(primitives: String) =
       val copies = primitives.split(",").map(_.trim).toSet
