@@ -82,13 +82,13 @@ class Constructors(templates: Templates, template: Template):
       case Some(bound) =>
         require(
           bound == "Integral",
-          s"${template.file}: Generic$name.${c.name} is bound by $bound, but its copies are picked by `Integral`"
+          s"${template.file}: Generic$name.${c.name} is bound by $bound, but its copies are picked by `Integral`",
         )
         val branches = calls.map { case (primitive, call) => s"          case ${primitive.integralName} => $call" }
         Seq(
           "      case _ =>",
           s"        val evidence = summonInline[$bound[$param]]",
-          "        evidence match"
+          "        evidence match",
         ) ++
           branches ++
           Seq(s"          case _ => Generic$name.${c.name}[$param]$toTemplate(using evidence)")

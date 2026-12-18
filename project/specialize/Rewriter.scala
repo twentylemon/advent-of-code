@@ -71,7 +71,7 @@ class Rewriter(templates: Templates, template: Template, primitive: Option[Primi
     def unapply(name: String): Option[String] = templates.named(name).map { named =>
       require(
         named.primitives.exists(_.name == target),
-        s"${template.file} uses Generic${named.name}, which has no $target copy"
+        s"${template.file} uses Generic${named.name}, which has no $target copy",
       )
       target + named.name
     }

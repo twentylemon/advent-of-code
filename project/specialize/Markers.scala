@@ -17,7 +17,7 @@ object Markers:
       val copies = primitives.split(",").map(_.trim).toSet
       require(
         copies.subsetOf(template.primitives.map(_.name).toSet),
-        s"${template.file}: `specialize: [$primitives]` lists a type with no copy"
+        s"${template.file}: `specialize: [$primitives]` lists a type with no copy",
       )
       copies.contains(primitive.name)
     val spans = template.parts.map(stat => stat.pos.startLine to stat.pos.endLine)

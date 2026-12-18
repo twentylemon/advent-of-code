@@ -19,7 +19,7 @@ object Templates:
           case Seq((tparam, names)) =>
             require(
               cls.name.value.startsWith("Generic"),
-              s"${file.getName}: a @specialize class's name starts with Generic, not ${cls.name.value}"
+              s"${file.getName}: a @specialize class's name starts with Generic, not ${cls.name.value}",
             )
             names.foreach(p => require(Primitive.supported.contains(p), s"${file.getName}: can't specialize for $p"))
             Some(Template(file.getName, dir, tree, cls, tparam, names.map(Primitive.supported)))
@@ -43,7 +43,7 @@ case class Template(
     tree: Source,
     cls: Defn.Class,
     tparam: Type.Param,
-    primitives: Seq[Primitive]
+    primitives: Seq[Primitive],
 ):
   val name: String = cls.name.value.stripPrefix("Generic")
   val param: String = tparam.name.value
@@ -163,13 +163,13 @@ case class Constructor(
     bounds: Seq[String],
     result: Option[Type],
     doc: Option[String],
-    privateWithin: Option[String]
+    privateWithin: Option[String],
 )
 
 object Primitive:
   val supported: Map[String, Primitive] = Seq(
     Primitive("Int", "", summon[Integral[Int]]),
-    Primitive("Long", "L", summon[Integral[Long]])
+    Primitive("Long", "L", summon[Integral[Long]]),
   ).map(p => p.name -> p).toMap
 
 /** A type a template can be copied to: the suffix for its literals, and its `Integral` instance. */
