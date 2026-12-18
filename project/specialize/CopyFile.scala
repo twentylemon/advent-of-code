@@ -19,26 +19,32 @@ class CopyFile(templates: Templates, copy: Copy):
       case pkg: Pkg => kept(pkg)
       case stat => rewriter.patches(stat, source)
     }
-    applyPatches(source, 0, source.length, patches).replaceAll("\n{3,}", "\n\n")
+    tidy(applyPatches(source, 0, source.length, patches))
 
-  private def kept(pkg: Pkg): Seq[Patch] =
-    val stats = pkg.body.stats
-    stats.zip(pkg.ref :: stats).flatMap {
-      case (imp: Import, _) if isTypeClassOps(text(imp, source)) => Seq(dropLine(imp))
-      case (imp: Import, _) => rewriter.patches(imp, source)
-      case (companion: Defn.Object, _) if copy.template.isPart(companion) => withoutImplicits(companion)
-      case (stat, _) if copy.template.isPart(stat) => rewriter.patches(stat, source)
-      case (stat, previous) => Seq(Patch(source.indexOf('\n', previous.pos.end) + 1, stat.pos.end, ""))
-    }
+  private def kept(pkg: Pkg): Seq[Patch] = pkg.body.stats.flatMap {
+    case imp: Import if isTypeClassOps(text(imp, source)) => Seq(dropLines(imp))
+    case imp: Import => rewriter.patches(imp, source)
+    case companion: Defn.Object if copy.template.isPart(companion) => withoutImplicits(companion)
+    case stat if copy.template.isPart(stat) => rewriter.patches(stat, source)
+    case stat => Seq(dropLines(stat))
+  }
 
   private def withoutImplicits(companion: Defn.Object): Seq[Patch] =
     val (moved, kept) = companion.templ.body.stats.partition(isImplicit)
-    moved.map(dropLine) ++ rewriter.patches(companion.name, source) ++
+    moved.map(dropLines) ++ rewriter.patches(companion.name, source) ++
       companion.templ.inits.flatMap(rewriter.patches(_, source)) ++ kept.flatMap(rewriter.patches(_, source))
 
-  private def dropLine(tree: Tree) =
+  private def dropLines(tree: Tree) =
+    val lineStart = source.lastIndexOf('\n', tree.pos.start - 1) + 1
     val lineEnd = source.indexOf('\n', tree.pos.end)
-    Patch(tree.pos.start, if lineEnd < 0 then tree.pos.end else lineEnd + 1, "")
+    Patch(lineStart, if lineEnd < 0 then source.length else lineEnd + 1, "")
+
+  /** `code` without the blank lines that dropping code leaves behind: one after another, or at the start of a block. */
+  private def tidy(code: String): String =
+    val lines = code.replaceAll("\n{3,}", "\n\n").split('\n').toSeq
+    def indent(line: String) = line.indexWhere(_ != ' ')
+    def opensBlock(i: Int) = i > 0 && lines(i).isEmpty && indent(lines(i + 1)) > indent(lines(i - 1))
+    lines.indices.filterNot(opensBlock).map(lines).mkString("", "\n", "\n")
 
   /** `code` without its comments. A comment on its own line goes with its line, and one after code goes with the
     * spaces before it.
