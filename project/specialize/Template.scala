@@ -126,15 +126,9 @@ case class Template(
 
   private def isOffered(mods: Seq[Mod]) = !overrides(mods) && (isPublic(mods) || privateWithin(mods).isDefined)
 
-  private def isPublic(mods: Seq[Mod]) = !mods.exists {
-    case _: Mod.Private | _: Mod.Protected => true
-    case _ => false
-  }
+  private def isPublic(mods: Seq[Mod]) = !mods.exists(mod => mod.is[Mod.Private] || mod.is[Mod.Protected])
 
-  private def overrides(mods: Seq[Mod]) = mods.exists {
-    case _: Mod.Override => true
-    case _ => false
-  }
+  private def overrides(mods: Seq[Mod]) = mods.exists(_.is[Mod.Override])
 
   /** The package that `mods` make a definition private to, such as `lib` for `private[lib]`. */
   private def privateWithin(mods: Seq[Mod]): Option[String] =
