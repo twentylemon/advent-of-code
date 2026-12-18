@@ -1,6 +1,6 @@
 package specialize
 
-import scala.meta.{Template as _, *}
+import scala.meta.*
 
 /** Rewrites a template's code for its copy for `primitive`, or, without one, for its public types. Both:
   *   - drop the type parameter clauses that declare only `N`, such as `[N: Integral]` on the class and `[N]` on the
@@ -13,7 +13,7 @@ import scala.meta.{Template as _, *}
   *   - drops `[N]` from calls to a template's methods whose only type parameter is `N`, called from the template or
   *     through its name, such as `origin[N]` or `GenericPoint.origin[N]`.
   */
-class Rewriter(templates: Templates, template: Template, primitive: Option[Primitive]):
+class Rewriter(templates: Templates, template: GenericTemplate, primitive: Option[Primitive]):
   private val param = template.param
   private val target = primitive.fold(param)(_.name)
 

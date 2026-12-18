@@ -1,9 +1,9 @@
 package specialize
 
-import scala.meta.{Template as _, *}
+import scala.meta.*
 
-/** The object `X` in `X.scala`, with the template's [[Template.constructors]]. Each gets an overload for each copy and
-  * an `inline` one for any `N`:
+/** The object `X` in `X.scala`, with the template's [[GenericTemplate.constructors]]. Each gets an overload for each
+  * copy and an `inline` one for any `N`:
   *   - a method private to a package, such as `private[lib]`, keeps that access;
   *   - a method whose parameters don't mention `N` gets only the first copy's overload, and one without parameters
   *     only the `inline` one, which takes `N` as a type argument;
@@ -11,7 +11,7 @@ import scala.meta.{Template as _, *}
   *
   * It has an `unapply` for each copy, so where `N` is known the extracted fields are primitive, and one for any `N`.
   */
-class Constructors(templates: Templates, template: Template):
+class Constructors(templates: Templates, template: GenericTemplate):
   private val name = template.name
   private val param = template.param
   private val primitives = template.primitives

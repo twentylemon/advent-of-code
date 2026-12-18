@@ -1,6 +1,6 @@
 package specialize
 
-import scala.meta.{Template as _, *}
+import scala.meta.*
 
 /** The trait `XOps[N]` and its companion, in `X.scala`:
   *   - the trait declares the template class's fields and its public methods that don't override, with their docs and
@@ -9,7 +9,7 @@ import scala.meta.{Template as _, *}
   *   - the companion converts the template to its public type, for the template's own code, and holds each copy's
   *     givens and extensions from the template's companion, so the copies themselves can be private.
   */
-class Ops(templates: Templates, template: Template):
+class Ops(templates: Templates, template: GenericTemplate):
   private val name = template.name
   private val param = template.param
   private val publicText = Rewriter(templates, template, None)

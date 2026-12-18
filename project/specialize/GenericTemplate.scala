@@ -2,12 +2,12 @@ package specialize
 
 import sbt.{File, IO}
 
-import scala.meta.{Template as _, *}
+import scala.meta.*
 
 object Templates:
   def read(sourceRoot: File, files: Seq[File]): Templates = Templates(files.flatMap(templatesIn(sourceRoot, _)))
 
-  private def templatesIn(sourceRoot: File, file: File): Seq[Template] =
+  private def templatesIn(sourceRoot: File, file: File): Seq[GenericTemplate] =
     val source = IO.read(file)
     if !source.contains("@specialize") then Seq.empty
     else
@@ -22,7 +22,7 @@ object Templates:
               s"${file.getName}: a @specialize class's name starts with Generic, not ${cls.name.value}",
             )
             names.foreach(p => require(Primitive.supported.contains(p), s"${file.getName}: can't specialize for $p"))
-            Some(Template(file.getName, dir, tree, cls, tparam, names.map(Primitive.supported)))
+            Some(GenericTemplate(file.getName, dir, tree, cls, tparam, names.map(Primitive.supported)))
           case _ => sys.error(s"${file.getName}: ${cls.name.value} has more than one @specialize type parameter")
       }
 
@@ -30,14 +30,14 @@ object Templates:
     case Mod.Annot(init) if init.tpe.syntax == "specialize" => init.argClauses.flatMap(_.values).map(_.syntax)
   }
 
-case class Templates(all: Seq[Template]):
+case class Templates(all: Seq[GenericTemplate]):
   /** The template whose class is `name`, such as `GenericPoint`. */
-  def named(name: String): Option[Template] = all.find(name == "Generic" + _.name)
+  def named(name: String): Option[GenericTemplate] = all.find(name == "Generic" + _.name)
 
 /** The class `Generic<name>` in `file`, whose type parameter `tparam` is `@specialize(primitives)`, and its companion.
   * `tree` is the whole file, and `dir` is its directory relative to the source root.
   */
-case class Template(
+case class GenericTemplate(
     file: String,
     dir: String,
     tree: Source,
@@ -134,12 +134,12 @@ case class Template(
   private def privateWithin(mods: Seq[Mod]): Option[String] =
     mods.collectFirst { case Mod.Private(within) if within.syntax.nonEmpty => within.syntax }
 
-  val copies: Seq[Copy] = primitives.map(Copy(this, _))
+  val copies: Seq[PrimitiveCopy] = primitives.map(PrimitiveCopy(this, _))
 
 /** The template's file for one primitive, with the [[Markers]] applied: what the copy, and its share of the `XOps`
   * companion, are made from.
   */
-case class Copy(template: Template, primitive: Primitive):
+case class PrimitiveCopy(template: GenericTemplate, primitive: Primitive):
   val name: String = s"${primitive.name}${template.name}"
   val source: String = Markers(template, primitive)
 

@@ -1,7 +1,7 @@
 package specialize
 
 /** A template's public types, `X.scala`: the match type `X[N]`, the object `X` of [[Constructors]], and [[Ops]]. */
-class PublicFile(templates: Templates, template: Template):
+class PublicFile(templates: Templates, template: GenericTemplate):
   private val name = template.name
   private val param = template.param
 

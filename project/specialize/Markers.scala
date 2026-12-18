@@ -12,7 +12,7 @@ package specialize
   * They're comments, so they aren't in the parsed tree: they're applied to the text, which is parsed afterwards.
   */
 object Markers:
-  def apply(template: Template, primitive: Primitive): String =
+  def apply(template: GenericTemplate, primitive: Primitive): String =
     def isListed(primitives: String) =
       val copies = primitives.split(",").map(_.trim).toSet
       require(

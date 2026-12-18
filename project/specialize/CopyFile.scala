@@ -1,6 +1,6 @@
 package specialize
 
-import scala.meta.{Template as _, *}
+import scala.meta.*
 
 /** A template's copy for one primitive, `IntX.scala`: the template's class and companion, rewritten for the primitive
   * by [[Rewriter]], with the file's imports. It leaves out:
@@ -10,7 +10,7 @@ import scala.meta.{Template as _, *}
   *     itself can be private;
   *   - the template's comments, since the copy is private and the public types carry the docs.
   */
-class CopyFile(templates: Templates, copy: Copy):
+class CopyFile(templates: Templates, copy: PrimitiveCopy):
   private val source = withoutComments(copy.source)
   private val rewriter = Rewriter(templates, copy.template, Some(copy.primitive))
 
