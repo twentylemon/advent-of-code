@@ -22,7 +22,7 @@ object Templates:
               s"${file.getName}: a @specialize class's name starts with Generic, not ${cls.name.value}"
             )
             names.foreach(p => require(Primitive.supported.contains(p), s"${file.getName}: can't specialize for $p"))
-            Some(Template(file.getName, dir, source, tree, cls, tparam, names.map(Primitive.supported)))
+            Some(Template(file.getName, dir, tree, cls, tparam, names.map(Primitive.supported)))
           case _ => sys.error(s"${file.getName}: ${cls.name.value} has more than one @specialize type parameter")
       }
 
@@ -35,12 +35,11 @@ case class Templates(all: Seq[Template]):
   def named(name: String): Option[Template] = all.find(name == "Generic" + _.name)
 
 /** The class `Generic<name>` in `file`, whose type parameter `tparam` is `@specialize(primitives)`, and its companion.
-  * `source` and `tree` are the whole file, and `dir` is its directory relative to the source root.
+  * `tree` is the whole file, and `dir` is its directory relative to the source root.
   */
 case class Template(
     file: String,
     dir: String,
-    source: String,
     tree: Source,
     cls: Defn.Class,
     tparam: Type.Param,
@@ -48,6 +47,7 @@ case class Template(
 ):
   val name: String = cls.name.value.stripPrefix("Generic")
   val param: String = tparam.name.value
+  val source: String = tree.pos.input.text
   val pkg: String = tree.collect { case p: Pkg => p.ref.syntax }.head
 
   /** The file's imports, without the `scala.math` type classes' `Implicits`. */
