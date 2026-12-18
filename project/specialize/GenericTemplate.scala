@@ -19,7 +19,7 @@ object Templates:
           case Seq((tparam, names)) =>
             require(
               cls.name.value.startsWith("Generic"),
-              s"${file.getName}: a @specialize class's name starts with Generic, not ${cls.name.value}",
+              s"${file.getName}: a @specialize class' name starts with Generic, not ${cls.name.value}",
             )
             names.foreach(p => require(Primitive.supported.contains(p), s"${file.getName}: can't specialize for $p"))
             Some(GenericTemplate(file.getName, dir, tree, cls, tparam, names.map(Primitive.supported)))
