@@ -57,9 +57,7 @@ case class Template(
     .filterNot(isTypeClassOps)
     .distinct
 
-  lazy val copies: Seq[Copy] = primitives.map(Copy(this, _))
-
-  lazy val parts: Seq[Stat] = partsIn(tree)
+  val parts: Seq[Stat] = partsIn(tree)
 
   /** The template's class and companion, among the statements of `tree`, which is the template's file or a copy's. */
   def partsIn(tree: Source): Seq[Stat] = tree.collect { case pkg: Pkg => pkg.body.stats.filter(isPart) }.flatten
@@ -69,27 +67,35 @@ case class Template(
     case obj: Defn.Object => obj.name.value == s"Generic$name"
     case _ => false
 
-  lazy val companion: Option[Defn.Object] = parts.collectFirst { case obj: Defn.Object => obj }
+  val companion: Option[Defn.Object] = parts.collectFirst { case obj: Defn.Object => obj }
 
   /** The names of the methods whose only type parameter is `N`, such as `origin`. */
-  lazy val genericMethods: Set[String] = parts.flatMap(_.collect {
+  val genericMethods: Set[String] = parts.flatMap(_.collect {
     case method: Defn.Def if method.paramClauseGroups.headOption.exists(g => declaresOnly(g.tparamClause, param)) =>
       method.name.value
   }).toSet
 
-  lazy val fields: List[Term.Param] = cls.ctor.paramClauses.headOption.toList.flatMap(_.values)
+  val fields: List[Term.Param] = cls.ctor.paramClauses.headOption.toList.flatMap(_.values)
 
   /** The class's public methods that don't override. */
-  lazy val methods: Seq[Defn.Def] = cls.templ.body.stats.collect {
+  val methods: Seq[Defn.Def] = cls.templ.body.stats.collect {
     case method: Defn.Def if isPublic(method.mods) && !overrides(method.mods) =>
       if method.decltpe.isEmpty then sys.error(s"Generic$name.${method.name.value} needs a result type")
       method
   }
 
+  /** The doc comment directly before `tree`, if it has one. */
+  def doc(tree: Tree): Option[String] = docs
+    .find(doc => doc.pos.end <= tree.pos.start && source.substring(doc.pos.end, tree.pos.start).trim.isEmpty)
+    .map(_.text)
+
+  private val docs =
+    tree.tokens.collect { case comment: Token.Comment if comment.text.startsWith("/**") => comment }
+
   /** The companion's public and package-private methods that don't override, and the class's own constructor unless
     * it's private or the companion defines it as an `apply`.
     */
-  lazy val constructors: Seq[Constructor] =
+  val constructors: Seq[Constructor] =
     val companionMethods = companion.toList.flatMap(_.templ.body.stats.collect {
       case method: Defn.Def if isOffered(method.mods) => constructor(method)
     })
@@ -134,13 +140,7 @@ case class Template(
   private def privateWithin(mods: List[Mod]): Option[String] =
     mods.collectFirst { case Mod.Private(within) if within.syntax.nonEmpty => within.syntax }
 
-  /** The doc comment directly before `tree`, if it has one. */
-  def doc(tree: Tree): Option[String] = docs
-    .find(doc => doc.pos.end <= tree.pos.start && source.substring(doc.pos.end, tree.pos.start).trim.isEmpty)
-    .map(_.text)
-
-  private lazy val docs =
-    tree.tokens.collect { case comment: Token.Comment if comment.text.startsWith("/**") => comment }
+  val copies: Seq[Copy] = primitives.map(Copy(this, _))
 
 /** The template's file for one primitive, with the [[Markers]] applied: what the copy, and its share of the `XOps`
   * companion, are made from.
@@ -149,7 +149,7 @@ case class Copy(template: Template, primitive: Primitive):
   val name: String = s"${primitive.name}${template.name}"
   val source: String = Markers(template, primitive)
 
-  lazy val implicits: Seq[Stat] = template
+  val implicits: Seq[Stat] = template
     .partsIn(parse(source))
     .collect { case companion: Defn.Object => companion.templ.body.stats.filter(isImplicit) }
     .flatten
