@@ -40,8 +40,9 @@ class Ops(templates: Templates, template: Template):
     val group = method.paramClauseGroups.headOption
     val tparams = group.map(_.tparamClause).filter(_.values.nonEmpty).map(publicText).getOrElse("")
     val params = group.map(_.paramClauses.map(clause).mkString).getOrElse("")
-    val colon = if method.name.value.last.isLetterOrDigit || method.name.value.last == '_' then ":" else " :"
-    s"$doc$annotations  def ${method.name.value}$tparams$params$colon ${publicText(method.decltpe.get)}"
+    val signature = s"${method.name.value}$tparams$params"
+    val colon = if signature.last.isLetterOrDigit || signature.last == ')' || signature.last == ']' then ":" else " :"
+    s"$doc$annotations  def $signature$colon ${publicText(method.decltpe.get)}"
   }
 
   private def clause(params: Term.ParamClause) =
