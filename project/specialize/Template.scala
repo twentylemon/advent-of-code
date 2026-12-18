@@ -12,8 +12,7 @@ object Templates:
     if !source.contains("@specialize") then Nil
     else
       val tree = parse(source)
-      lazy val dir =
-        IO.relativize(sourceRoot, file.getParentFile).getOrElse(sys.error(s"$file isn't under $sourceRoot"))
+      val dir = IO.relativize(sourceRoot, file.getParentFile).getOrElse(sys.error(s"$file isn't under $sourceRoot"))
       tree.collect { case cls: Defn.Class => cls }.flatMap { cls =>
         cls.tparamClause.values.flatMap(tparam => specializedTo(tparam).map((tparam, _))) match
           case Nil => None
