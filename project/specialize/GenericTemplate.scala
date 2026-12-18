@@ -185,6 +185,4 @@ def isImplicit(stat: Stat): Boolean = stat match
   case _: Defn.GivenAlias | _: Defn.ExtensionGroup => true
   case _ => false
 
-def isTypeClassOps(imp: String): Boolean = typeClassOps.pattern.matcher(imp).matches()
-
-private val typeClassOps = """import scala\.math\.\w+\.Implicits\.\*""".r
+def isTypeClassOps(imp: String): Boolean = imp.matches("""import scala\.math\.\w+\.Implicits\.\*""")
