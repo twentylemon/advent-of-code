@@ -3,461 +3,435 @@ package org.lemon.advent.lib.geometry
 import org.lemon.advent.*
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
-import org.lemon.advent.lib.geometry.Coord.*
 
 import org.scalacheck.*
 import org.scalacheck.Prop.*
 
-import scala.util.Try
+import scala.math.Integral.Implicits.*
+import scala.math.Ordering.Implicits.*
 
-class PointTest extends UnitTest:
-  def big(coord: Coord) = Point(BigInt(coord.x), BigInt(coord.y))
+abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) extends UnitTest:
+  import num.given
+
+  given Arbitrary[Point[N]] = Arbitrary(Gen.resultOf((x: N, y: N) => Point(x, y)))
+  given Shrink[Point[N]] = Shrink { case Point(x, y) => Shrink.shrink((x, y)).map(Point(_, _)) }
+
+  def big(point: Point[N]) = Point(num.toBigInt(point.x), num.toBigInt(point.y))
+  def unitVector(direction: Direction) = Point.origin[N].move(direction)
+
+  test("apply builds the copy for the type") {
+    check((x: N, y: N) => Point(x, y).getClass.getSimpleName == s"${num.copy}Point")
+  }
+
+  test("origin builds the copy for the type") {
+    Point.origin[N].getClass.getSimpleName shouldBe s"${num.copy}Point"
+  }
 
   test("ordering matches tuple ordering") {
-    check((points: List[Coord]) => points.sorted.map(p => (p.x, p.y)) == points.map(p => (p.x, p.y)).sorted)
+    check((points: List[Point[N]]) => points.sorted.map(p => (p.x, p.y)) == points.map(p => (p.x, p.y)).sorted)
   }
 
   test("left and right are opposites") {
-    check((coord: Coord) => coord == coord.left.right)
+    check((point: Point[N]) => point == point.left.right)
   }
 
   test("shiftLeft(n) and shiftRight(n) are opposites") {
-    check((coord: Coord, n: Int) => coord == coord.shiftLeft(n).shiftRight(n))
+    check((point: Point[N], n: N) => point == point.shiftLeft(n).shiftRight(n))
   }
 
   test("up and down are opposites") {
-    check((coord: Coord) => coord == coord.up.down)
+    check((point: Point[N]) => point == point.up.down)
   }
 
   test("shiftUp(n) and shiftDown(n) are opposites") {
-    check((coord: Coord, n: Int) => coord == coord.shiftUp(n).shiftDown(n))
+    check((point: Point[N], n: N) => point == point.shiftUp(n).shiftDown(n))
   }
 
   test("unary - is * -1") {
-    check((coord: Coord) => -coord == coord * -1)
+    check((point: Point[N]) => -point == point * `-1`)
   }
 
   test("+ unitUp is up") {
-    check((coord: Coord) => coord + unitUp == coord.up)
+    check((point: Point[N]) => point + Point.unitUp[N] == point.up)
   }
 
   test("+ unitDown is down") {
-    check((coord: Coord) => coord + unitDown == coord.down)
+    check((point: Point[N]) => point + Point.unitDown[N] == point.down)
   }
 
   test("+ unitLeft is left") {
-    check((coord: Coord) => coord + unitLeft == coord.left)
+    check((point: Point[N]) => point + Point.unitLeft[N] == point.left)
   }
 
   test("+ unitRight is right") {
-    check((coord: Coord) => coord + unitRight == coord.right)
+    check((point: Point[N]) => point + Point.unitRight[N] == point.right)
   }
 
   test("- unitUp is down") {
-    check((coord: Coord) => coord - unitUp == coord.down)
+    check((point: Point[N]) => point - Point.unitUp[N] == point.down)
   }
 
   test("- unitDown is up") {
-    check((coord: Coord) => coord - unitDown == coord.up)
+    check((point: Point[N]) => point - Point.unitDown[N] == point.up)
   }
 
   test("- unitLeft is right") {
-    check((coord: Coord) => coord - unitLeft == coord.right)
+    check((point: Point[N]) => point - Point.unitLeft[N] == point.right)
   }
 
   test("- unitRight is left") {
-    check((coord: Coord) => coord - unitRight == coord.left)
+    check((point: Point[N]) => point - Point.unitRight[N] == point.left)
   }
 
   test("move(Up) is up") {
-    check((coord: Coord) => coord.move(Direction.Up) == coord.up)
+    check((point: Point[N]) => point.move(Direction.Up) == point.up)
   }
 
   test("move(Down) is down") {
-    check((coord: Coord) => coord.move(Direction.Down) == coord.down)
+    check((point: Point[N]) => point.move(Direction.Down) == point.down)
   }
 
   test("move(Left) is left") {
-    check((coord: Coord) => coord.move(Direction.Left) == coord.left)
+    check((point: Point[N]) => point.move(Direction.Left) == point.left)
   }
 
   test("move(Right) is right") {
-    check((coord: Coord) => coord.move(Direction.Right) == coord.right)
+    check((point: Point[N]) => point.move(Direction.Right) == point.right)
   }
 
   test("shift(Up, n) is shiftUp(n)") {
-    check((coord: Coord, n: Int) => coord.shift(Direction.Up, n) == coord.shiftUp(n))
+    check((point: Point[N], n: N) => point.shift(Direction.Up, n) == point.shiftUp(n))
   }
 
   test("shift(Down, n) is shiftDown(n)") {
-    check((coord: Coord, n: Int) => coord.shift(Direction.Down, n) == coord.shiftDown(n))
+    check((point: Point[N], n: N) => point.shift(Direction.Down, n) == point.shiftDown(n))
   }
 
   test("shift(Left, n) is shiftLeft(n)") {
-    check((coord: Coord, n: Int) => coord.shift(Direction.Left, n) == coord.shiftLeft(n))
+    check((point: Point[N], n: N) => point.shift(Direction.Left, n) == point.shiftLeft(n))
   }
 
   test("shift(Right, n) is shiftRight(n)") {
-    check((coord: Coord, n: Int) => coord.shift(Direction.Right, n) == coord.shiftRight(n))
+    check((point: Point[N], n: N) => point.shift(Direction.Right, n) == point.shiftRight(n))
   }
 
   test("+ direction is move(direction)") {
-    check((coord: Coord, dir: Direction) => coord + dir == coord.move(dir))
+    check((point: Point[N], dir: Direction) => point + dir == point.move(dir))
   }
 
   test("- direction is move(direction.turnAround)") {
-    check((coord: Coord, dir: Direction) => coord - dir == coord.move(dir.turnAround))
+    check((point: Point[N], dir: Direction) => point - dir == point.move(dir.turnAround))
   }
 
   test("walk nth element is shift by n") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(0, 100))
-    check((coord: Coord, dir: Direction, n: Int) => coord.walk(dir).nth(n) == coord.shift(dir, n))
+    check((point: Point[N], dir: Direction, n: Int) => point.walk(dir).nth(n) == point.shift(dir, fromInt(n)))
   }
 
   test("walk(step) first element is self") {
-    check((coord: Coord, step: Coord) => coord.walk(step).next() == coord)
+    check((point: Point[N], step: Point[N]) => point.walk(step).next() == point)
   }
 
-  test("walk(step) nth element is coord + step * n") {
+  test("walk(step) nth element is point + step * n") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(0, 100))
-    check((coord: Coord, step: Coord, n: Int) => coord.walk(step).nth(n) == coord + step * n)
+    check((point: Point[N], step: Point[N], n: Int) => point.walk(step).nth(n) == point + step * fromInt(n))
   }
 
-  test("walk(step) with zero steps is always coord") {
+  test("walk(step) with zero steps is always point") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(0, 100))
-    check((coord: Coord, n: Int) => coord.walk(Coord.origin).nth(n) == coord)
+    check((point: Point[N], n: Int) => point.walk(Point.origin[N]).nth(n) == point)
   }
 
   test("left is left direction") {
-    check((coord: Coord) => coord.directionTo(coord.left) == Some(Direction.Left))
+    check((point: Point[N]) => point.directionTo(point.left) == Some(Direction.Left))
   }
 
   test("right is right direction") {
-    check((coord: Coord) => coord.directionTo(coord.right) == Some(Direction.Right))
+    check((point: Point[N]) => point.directionTo(point.right) == Some(Direction.Right))
   }
 
   test("up is up direction") {
-    check((coord: Coord) => coord.directionTo(coord.up) == Some(Direction.Up))
+    check((point: Point[N]) => point.directionTo(point.up) == Some(Direction.Up))
   }
 
   test("down is down direction") {
-    check((coord: Coord) => coord.directionTo(coord.down) == Some(Direction.Down))
+    check((point: Point[N]) => point.directionTo(point.down) == Some(Direction.Down))
   }
 
   test("direction to self is None") {
-    check((coord: Coord) => coord.directionTo(coord) == None)
+    check((point: Point[N]) => point.directionTo(point) == None)
   }
 
   test("direction off line is None") {
-    check((coord: Coord) => coord.directionTo(coord.up.left) == None)
+    check((point: Point[N]) => point.directionTo(point.up.left) == None)
   }
 
-  test("adjacent has 4 distinct coords") {
-    check((coord: Coord) => coord.adjacent.distinct.size == 4)
+  test("adjacent has 4 distinct points") {
+    check((point: Point[N]) => point.adjacent.distinct.size == 4)
   }
 
-  test("surrounding has 8 distinct coords") {
-    check((coord: Coord) => coord.surrounding.distinct.size == 8)
+  test("surrounding has 8 distinct points") {
+    check((point: Point[N]) => point.surrounding.distinct.size == 8)
   }
 
   test("manhattan distance of adjacent is 1") {
-    check((coord: Coord) => coord.adjacent.forall(_.manhattan(coord) == 1))
+    check((point: Point[N]) => point.adjacent.forall(_.manhattan(point) == `1`[N]))
   }
 
   test("manhattan distance of diagonal is 2") {
-    check((coord: Coord) =>
-      Seq(coord.up.left, coord.up.right, coord.down.left, coord.down.right).forall(_.manhattan(coord) == 2)
+    check((point: Point[N]) =>
+      Seq(point.up.left, point.up.right, point.down.left, point.down.right).forall(_.manhattan(point) == fromInt[N](2))
     )
   }
 
   test("manhattan is symmetric") {
-    check((c1: Coord, c2: Coord) => c1.manhattan(c2) == c2.manhattan(c1))
+    check((p1: Point[N], p2: Point[N]) => p1.manhattan(p2) == p2.manhattan(p1))
   }
 
   test("manhattan obeys the triangle inequality") {
-    check((a: Coord, b: Coord, c: Coord) =>
+    check((a: Point[N], b: Point[N], c: Point[N]) =>
       val (p, q, r) = (big(a), big(b), big(c))
       p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
     )
   }
 
   test("chessboard is at most manhattan") {
-    check((a: Coord, b: Coord) =>
+    check((a: Point[N], b: Point[N]) =>
       val (p, q) = (big(a), big(b))
       p.chessboard(q) <= p.manhattan(q)
     )
   }
 
   test("chessboard distance to self is 0") {
-    check((coord: Coord) => coord.chessboard(coord) == 0)
+    check((point: Point[N]) => point.chessboard(point) == `0`[N])
   }
 
   test("chessboard distance of surrounding is 1") {
-    check((coord: Coord) => coord.surrounding.forall(_.chessboard(coord) == 1))
+    check((point: Point[N]) => point.surrounding.forall(_.chessboard(point) == `1`[N]))
   }
 
   test("chessboard is symmetric") {
-    check((c1: Coord, c2: Coord) => c1.chessboard(c2) == c2.chessboard(c1))
+    check((p1: Point[N], p2: Point[N]) => p1.chessboard(p2) == p2.chessboard(p1))
   }
 
   test("euclidean distance to self is 0") {
-    check((coord: Coord) => coord.euclidean(coord) == 0)
+    check((point: Point[N]) => point.euclidean(point) == `0`[N])
   }
 
   test("euclidean distance of adjacent is 1") {
-    check((coord: Coord) => coord.adjacent.forall(_.euclidean(coord) == 1))
+    check((point: Point[N]) => point.adjacent.forall(_.euclidean(point) == `1`[N]))
   }
 
   test("euclidean distance of diagonal is 2") {
-    check((coord: Coord) =>
-      Seq(coord.up.left, coord.up.right, coord.down.left, coord.down.right).forall(_.euclidean(coord) == 2)
+    check((point: Point[N]) =>
+      Seq(point.up.left, point.up.right, point.down.left, point.down.right).forall(_.euclidean(point) == fromInt[N](2))
     )
   }
 
   test("euclidean is symmetric") {
-    check((c1: Coord, c2: Coord) => c1.euclidean(c2) == c2.euclidean(c1))
+    check((p1: Point[N], p2: Point[N]) => p1.euclidean(p2) == p2.euclidean(p1))
   }
 
   test("surrounding contains all adjacent") {
-    check((coord: Coord) => coord.adjacent.toSet.subsetOf(coord.surrounding.toSet))
+    check((point: Point[N]) => point.adjacent.toSet.subsetOf(point.surrounding.toSet))
   }
 
   test("bounding box defines opposing corners") {
-    check((c1: Coord, c2: Coord) =>
-      val area = c1.bounding(c2)
-      val coords = Set(c1, c2)
-      coords == Set(area.topLeft, area.bottomRight) || coords == Set(area.topRight, area.bottomLeft)
+    check((p1: Point[N], p2: Point[N]) =>
+      val rect = p1.bounding(p2)
+      val points = Set(p1, p2)
+      points == Set(rect.topLeft, rect.bottomRight) || points == Set(rect.topRight, rect.bottomLeft)
     )
   }
 
-  test("within distance 0 is just the coord") {
-    given Arbitrary[(Coord, Coord) => Int] = Arbitrary(Gen.oneOf(
-      Gen.const((a: Coord, b: Coord) => a.manhattan(b)),
-      Gen.const((a: Coord, b: Coord) => a.chessboard(b))
+  test("within distance 0 is just the point") {
+    given Arbitrary[(Point[N], Point[N]) => N] = Arbitrary(Gen.oneOf(
+      Gen.const((a: Point[N], b: Point[N]) => a.manhattan(b)),
+      Gen.const((a: Point[N], b: Point[N]) => a.chessboard(b))
     ))
-    check((coord: Coord, metric: (Coord, Coord) => Int) => coord.within(0, metric).toSeq == Seq(coord))
+    check((point: Point[N], metric: (Point[N], Point[N]) => N) => point.within(`0`, metric).toSeq == Seq(point))
   }
 
-  test("within contains the coord") {
+  test("within contains the point") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(0, 10))
-    given Arbitrary[(Coord, Coord) => Int] = Arbitrary(Gen.oneOf(
-      Gen.const((a: Coord, b: Coord) => a.manhattan(b)),
-      Gen.const((a: Coord, b: Coord) => a.chessboard(b))
+    given Arbitrary[(Point[N], Point[N]) => N] = Arbitrary(Gen.oneOf(
+      Gen.const((a: Point[N], b: Point[N]) => a.manhattan(b)),
+      Gen.const((a: Point[N], b: Point[N]) => a.chessboard(b))
     ))
-    check((coord: Coord, d: Int, metric: (Coord, Coord) => Int) => coord.within(d, metric).contains(coord))
+    check((point: Point[N], d: Int, metric: (Point[N], Point[N]) => N) =>
+      point.within(fromInt(d), metric).contains(point)
+    )
   }
 
   test("within distance d has correct bounds") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(1, 10))
-    given Arbitrary[(Coord, Coord) => Int] = Arbitrary(Gen.oneOf(
-      Gen.const((a: Coord, b: Coord) => a.manhattan(b)),
-      Gen.const((a: Coord, b: Coord) => a.chessboard(b))
+    given Arbitrary[(Point[N], Point[N]) => N] = Arbitrary(Gen.oneOf(
+      Gen.const((a: Point[N], b: Point[N]) => a.manhattan(b)),
+      Gen.const((a: Point[N], b: Point[N]) => a.chessboard(b))
     ))
-    check((coord: Coord, d: Int, metric: (Coord, Coord) => Int) =>
-      coord.within(d, metric).forall(c => metric(coord, c) <= d)
+    check((point: Point[N], d: Int, metric: (Point[N], Point[N]) => N) =>
+      point.within(fromInt(d), metric).forall(p => metric(point, p) <= fromInt(d))
     )
   }
 
   test("within is every point in the surrounding square that is within distance") {
-    val metrics = Map[String, (Coord, Coord) => Int](
+    val metrics = Map[String, (Point[N], Point[N]) => N](
       "manhattan" -> (_ `manhattan` _),
       "chessboard" -> (_ `chessboard` _),
       "euclidean" -> (_ `euclidean` _),
     )
     val gen =
       for
-        coord <- Gen.resultOf((x: Byte, y: Byte) => Coord(x, y))
+        point <- Gen.resultOf((x: Byte, y: Byte) => Point(fromInt[N](x), fromInt[N](y)))
         d <- Gen.chooseNum(0, 10)
         metric <- Gen.oneOf(metrics.keys)
-      yield (coord, d, metric)
+      yield (point, fromInt[N](d), metric)
 
-    check(forAll(gen) { (coord: Coord, d: Int, name: String) =>
+    check(forAll(gen) { (point: Point[N], d: N, name: String) =>
       val metric = metrics(name)
-      val square = Area(coord.x - d to coord.x + d, coord.y - d to coord.y + d)
-      val within = coord.within(d, metric).toSeq
-      within.distinct == within && within.toSet == square.filter(metric(coord, _) <= d).toSet
+      val square = Rect(Interval(point.x - d, point.x + d), Interval(point.y - d, point.y + d))
+      val within = point.within(d, metric).toSeq
+      within.distinct == within && within.toSet == square.iterator.filter(metric(point, _) <= d).toSet
     })
   }
 
   test("flip twice is identity") {
-    check((coord: Coord) => coord.flip.flip == coord)
+    check((point: Point[N]) => point.flip.flip == point)
   }
 
   for
     (src, dest) <- Seq((Direction.Up, Direction.Left), (Direction.Down, Direction.Right))
   do
     test(s"flip mirrors $src and $dest") {
-      src.unitVector.flip shouldBe dest.unitVector
-      dest.unitVector.flip shouldBe src.unitVector
+      unitVector(src).flip shouldBe unitVector(dest)
+      unitVector(dest).flip shouldBe unitVector(src)
     }
 
   test("rotateRight four times is identity") {
-    check((coord: Coord) => coord.rotateRight.rotateRight.rotateRight.rotateRight == coord)
+    check((point: Point[N]) => point.rotateRight.rotateRight.rotateRight.rotateRight == point)
   }
 
   test("rotateLeft four times is identity") {
-    check((coord: Coord) =>
-      coord.rotateLeft.rotateLeft.rotateLeft.rotateLeft == coord
+    check((point: Point[N]) =>
+      point.rotateLeft.rotateLeft.rotateLeft.rotateLeft == point
     )
   }
 
   test("rotateRight three times is rotateLeft") {
-    check((coord: Coord) => coord.rotateRight.rotateRight.rotateRight == coord.rotateLeft)
+    check((point: Point[N]) => point.rotateRight.rotateRight.rotateRight == point.rotateLeft)
   }
 
   test("rotateLeft three times is rotateRight") {
-    check((coord: Coord) => coord.rotateLeft.rotateLeft.rotateLeft == coord.rotateRight)
+    check((point: Point[N]) => point.rotateLeft.rotateLeft.rotateLeft == point.rotateRight)
   }
 
   test("rotateRight and rotateLeft are inverses") {
-    check((coord: Coord) => coord.rotateRight.rotateLeft == coord)
+    check((point: Point[N]) => point.rotateRight.rotateLeft == point)
   }
 
   test("rotateRight turns right") {
-    check((dir: Direction) => dir.unitVector.rotateRight == dir.turnRight.unitVector)
+    check((dir: Direction) => unitVector(dir).rotateRight == unitVector(dir.turnRight))
   }
 
   test("rotateLeft turns left") {
-    check((dir: Direction) => dir.unitVector.rotateLeft == dir.turnLeft.unitVector)
+    check((dir: Direction) => unitVector(dir).rotateLeft == unitVector(dir.turnLeft))
   }
 
   test("rotateRight around center four times is identity") {
-    check((coord: Coord, about: Coord) =>
-      coord.rotateRight(about).rotateRight(about).rotateRight(about).rotateRight(about) == coord
+    check((point: Point[N], about: Point[N]) =>
+      point.rotateRight(about).rotateRight(about).rotateRight(about).rotateRight(about) == point
     )
   }
 
   test("rotateRight around origin is same as rotateRight") {
-    check((coord: Coord) => coord.rotateRight(Coord.origin) == coord.rotateRight)
+    check((point: Point[N]) => point.rotateRight(Point.origin[N]) == point.rotateRight)
   }
 
   test("rotateLeft around center four times is identity") {
-    check((coord: Coord, about: Coord) =>
-      coord.rotateLeft(about).rotateLeft(about).rotateLeft(about).rotateLeft(about) == coord
+    check((point: Point[N], about: Point[N]) =>
+      point.rotateLeft(about).rotateLeft(about).rotateLeft(about).rotateLeft(about) == point
     )
   }
 
   test("rotateLeft around origin is same as rotateLeft") {
-    check((coord: Coord) => coord.rotateLeft(Coord.origin) == coord.rotateLeft)
+    check((point: Point[N]) => point.rotateLeft(Point.origin[N]) == point.rotateLeft)
   }
 
   test("rotateRight around center three times is rotateLeft around center") {
-    check((coord: Coord, about: Coord) =>
-      coord.rotateRight(about).rotateRight(about).rotateRight(about) == coord.rotateLeft(about)
+    check((point: Point[N], about: Point[N]) =>
+      point.rotateRight(about).rotateRight(about).rotateRight(about) == point.rotateLeft(about)
     )
   }
 
   test("rotateLeft around center three times is rotateRight around center") {
-    check((coord: Coord, about: Coord) =>
-      coord.rotateLeft(about).rotateLeft(about).rotateLeft(about) == coord.rotateRight(about)
+    check((point: Point[N], about: Point[N]) =>
+      point.rotateLeft(about).rotateLeft(about).rotateLeft(about) == point.rotateRight(about)
     )
   }
 
   test("cross is antisymmetric") {
-    check((lhs: Coord, rhs: Coord) => lhs.cross(rhs) == -rhs.cross(lhs))
+    check((lhs: Point[N], rhs: Point[N]) => lhs.cross(rhs) == -rhs.cross(lhs))
   }
 
   test("cross with itself is zero") {
-    check((coord: Coord) => coord.cross(coord) == 0)
+    check((point: Point[N]) => point.cross(point) == `0`[N])
   }
 
   test("cross with a scaled copy is zero") {
-    check((coord: Coord, n: Int) => coord.cross(coord * n) == 0)
+    check((point: Point[N], n: N) => point.cross(point * n) == `0`[N])
   }
 
   test("cross with the rotateRight is positive") {
-    check((coord: Coord) =>
-      val p = big(coord)
-      coord != Coord.origin ==> (p.cross(p.rotateRight) > 0)
+    check((point: Point[N]) =>
+      val p = big(point)
+      point != Point.origin[N] ==> (p.cross(p.rotateRight) > 0)
     )
   }
 
   test("cross with the rotateLeft is negative") {
-    check((coord: Coord) =>
-      val p = big(coord)
-      coord != Coord.origin ==> (p.cross(p.rotateLeft) < 0)
+    check((point: Point[N]) =>
+      val p = big(point)
+      point != Point.origin[N] ==> (p.cross(p.rotateLeft) < 0)
     )
   }
 
   test("cross with the turnRight is 1") {
-    check((dir: Direction) => dir.unitVector.cross(dir.turnRight.unitVector) == 1)
+    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnRight)) == `1`[N])
   }
 
   test("cross with the turnLeft is -1") {
-    check((dir: Direction) => dir.unitVector.cross(dir.turnLeft.unitVector) == -1)
+    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnLeft)) == `-1`[N])
   }
 
   test("reduce is idempotent") {
-    check((coord: Coord) => coord.reduce.reduce == coord.reduce)
+    check((point: Point[N]) => point.reduce.reduce == point.reduce)
   }
 
   test("reduce keeps the direction") {
-    check((coord: Coord) =>
-      val reduced = coord.reduce
-      reduced.cross(coord) == 0 && reduced.x.sign == coord.x.sign && reduced.y.sign == coord.y.sign
+    check((point: Point[N]) =>
+      val reduced = point.reduce
+      reduced.cross(point) == `0`[N] && reduced.x.sign == point.x.sign && reduced.y.sign == point.y.sign
     )
   }
 
   test("reduce leaves coprime components") {
-    check((coord: Coord) => coord != Coord.origin ==> (coord.reduce.x.gcd(coord.reduce.y) == 1))
+    check((point: Point[N]) => point != Point.origin[N] ==> (point.reduce.x.gcd(point.reduce.y) == `1`[N]))
   }
 
   test("reduce scales back to the original") {
-    check((coord: Coord) => coord != Coord.origin ==> (coord.reduce * coord.x.gcd(coord.y) == coord))
+    check((point: Point[N]) => point != Point.origin[N] ==> (point.reduce * point.x.gcd(point.y) == point))
   }
 
   test("reduce of the origin is the origin") {
-    Coord.origin.reduce shouldBe Coord.origin
+    Point.origin[N].reduce shouldBe Point.origin[N]
   }
 
   test("reduce of axis aligned vectors are unit vectors") {
-    check((dir: Direction, n: Int) =>
-      (n != 0 && n != Int.MinValue) ==> ((dir.unitVector * n).reduce == dir.unitVector * n.sign)
+    check((dir: Direction, n: N) =>
+      (n != `0`[N] && !num.min.contains(n)) ==> ((unitVector(dir) * n).reduce == unitVector(dir) * n.sign)
     )
   }
 
-  test("reduce at the min value keeps the direction") {
-    Coord(Int.MinValue, Int.MinValue).reduce shouldBe Coord(-1, -1)
-    Coord(Int.MinValue, 0).reduce shouldBe Coord(-1, 0)
-    Coord(Int.MinValue, 6).reduce shouldBe Coord(Int.MinValue / 2, 3)
-  }
-
-  test("isDefinedAt is true exactly when the grid has a value at coord") {
-    check(forAll(Gen.listOf(Gen.listOf(Gen.const(0))), Gen.choose(-1, 10), Gen.choose(-1, 10)) { (grid, x, y) =>
-      grid.isDefinedAt(Coord(x, y)) == Try(grid(Coord(x, y))).isSuccess
-    })
-  }
-
-  test("isDefinedAt is true exactly when the lines have a char at coord") {
-    check(forAll(Gen.listOf(Gen.alphaStr), Gen.choose(-1, 10), Gen.choose(-1, 10)) { (lines, x, y) =>
-      lines.isDefinedAt(Coord(x, y)) == Try(lines(Coord(x, y))).isSuccess
-    })
-  }
-
-  val gridAndCoord =
-    for
-      grid <- Gen.nonEmptyListOf(Gen.nonEmptyListOf(Arbitrary.arbitrary[Int]))
-      y <- Gen.choose(0, grid.size - 1)
-      x <- Gen.choose(0, grid(y).size - 1)
-    yield (grid, Coord(x, y))
-
-  test("updated grid has the value at coord") {
-    check(forAll(gridAndCoord, Arbitrary.arbitrary[Int]) { case ((grid, coord), value) =>
-      grid.updated(coord, value)(coord) == value
-    })
-  }
-
-  test("updated leaves the shape and every other cell unchanged") {
-    check(forAll(gridAndCoord, Arbitrary.arbitrary[Int]) { case ((grid, coord), value) =>
-      val updated = grid.updated(coord, value)
-      val others = grid.indices.flatMap(y => grid(y).indices.map(Coord(_, y))).filter(_ != coord)
-      updated.map(_.size) == grid.map(_.size) && others.forall(c => updated(c) == grid(c))
-    })
-  }
-
-  test("gridToMap maps each coord to its char in the lines") {
-    check(forAll(Gen.listOf(Gen.alphaStr)) { lines =>
-      val grid = Coord.gridToMap(lines.mkString("\n"))
-      grid.forall((coord, c) => lines(coord) == c) && grid.size == lines.map(_.length).sum
-    })
-  }
+class IntPointTest extends PointTest[Int]
+class LongPointTest extends PointTest[Long]
+class BigIntPointTest extends PointTest[BigInt]
