@@ -49,14 +49,14 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
   def front: N = zRange.min
   def back: N = zRange.max
 
-  def topLeftFront: Point3[N] = GenericPoint3(left, top, front)
-  def topRightFront: Point3[N] = GenericPoint3(right, top, front)
-  def bottomLeftFront: Point3[N] = GenericPoint3(left, bottom, front)
-  def bottomRightFront: Point3[N] = GenericPoint3(right, bottom, front)
-  def topLeftBack: Point3[N] = GenericPoint3(left, top, back)
-  def topRightBack: Point3[N] = GenericPoint3(right, top, back)
-  def bottomLeftBack: Point3[N] = GenericPoint3(left, bottom, back)
-  def bottomRightBack: Point3[N] = GenericPoint3(right, bottom, back)
+  def topLeftFront: Point3[N] = Point3(left, top, front)
+  def topRightFront: Point3[N] = Point3(right, top, front)
+  def bottomLeftFront: Point3[N] = Point3(left, bottom, front)
+  def bottomRightFront: Point3[N] = Point3(right, bottom, front)
+  def topLeftBack: Point3[N] = Point3(left, top, back)
+  def topRightBack: Point3[N] = Point3(right, top, back)
+  def bottomLeftBack: Point3[N] = Point3(left, bottom, back)
+  def bottomRightBack: Point3[N] = Point3(right, bottom, back)
 
   def corners: Seq[Point3[N]] = Seq(
     topLeftFront,
@@ -88,14 +88,14 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
 
   /** @return all the points in the cuboid, by z, then y, then x */
   def iterator: Iterator[Point3[N]] =
-    for z <- zRange.iterator; y <- yRange.iterator; x <- xRange.iterator yield GenericPoint3(x, y, z)
+    for z <- zRange.iterator; y <- yRange.iterator; x <- xRange.iterator yield Point3(x, y, z)
 
-  def leftFace: Cuboid[N] = copy(xRange = GenericInterval(left, left))
-  def rightFace: Cuboid[N] = copy(xRange = GenericInterval(right, right))
-  def topFace: Cuboid[N] = copy(yRange = GenericInterval(top, top))
-  def bottomFace: Cuboid[N] = copy(yRange = GenericInterval(bottom, bottom))
-  def frontFace: Cuboid[N] = copy(zRange = GenericInterval(front, front))
-  def backFace: Cuboid[N] = copy(zRange = GenericInterval(back, back))
+  def leftFace: Cuboid[N] = copy(xRange = Interval(left, left))
+  def rightFace: Cuboid[N] = copy(xRange = Interval(right, right))
+  def topFace: Cuboid[N] = copy(yRange = Interval(top, top))
+  def bottomFace: Cuboid[N] = copy(yRange = Interval(bottom, bottom))
+  def frontFace: Cuboid[N] = copy(zRange = Interval(front, front))
+  def backFace: Cuboid[N] = copy(zRange = Interval(back, back))
 
   /** @return the 6 faces, each a cuboid one wide along its axis */
   def faces: Seq[Cuboid[N]] = Seq(leftFace, rightFace, topFace, bottomFace, frontFace, backFace)
@@ -105,13 +105,13 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
     * @return the non-empty octants of this cuboid
     */
   def octants: Seq[Cuboid[N]] =
-    for x <- xRange.halves; y <- yRange.halves; z <- zRange.halves yield GenericCuboid(x, y, z)
+    for x <- xRange.halves; y <- yRange.halves; z <- zRange.halves yield Cuboid(x, y, z)
 
-  def expand(n: N): Cuboid[N] = GenericCuboid(xRange.expand(n), yRange.expand(n), zRange.expand(n))
-  def contract(n: N): Cuboid[N] = GenericCuboid(xRange.contract(n), yRange.contract(n), zRange.contract(n))
+  def expand(n: N): Cuboid[N] = Cuboid(xRange.expand(n), yRange.expand(n), zRange.expand(n))
+  def contract(n: N): Cuboid[N] = Cuboid(xRange.contract(n), yRange.contract(n), zRange.contract(n))
 
   def translate(offset: Point3[N]): Cuboid[N] =
-    GenericCuboid(xRange.shift(offset.x), yRange.shift(offset.y), zRange.shift(offset.z))
+    Cuboid(xRange.shift(offset.x), yRange.shift(offset.y), zRange.shift(offset.z))
 
   def encloses(rhs: Cuboid[N]): Boolean =
     rhs.isEmpty ||
@@ -122,7 +122,7 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
   def intersects(rhs: Cuboid[N]): Boolean = overlaps(rhs)
 
   def intersect(rhs: Cuboid[N]): Cuboid[N] =
-    GenericCuboid(xRange & rhs.xRange, yRange & rhs.yRange, zRange & rhs.zRange)
+    Cuboid(xRange & rhs.xRange, yRange & rhs.yRange, zRange & rhs.zRange)
   def &(rhs: Cuboid[N]): Cuboid[N] = intersect(rhs)
 
   /** Returns the points in this cuboid that are not in `rhs`, as disjoint cuboids.
@@ -134,23 +134,23 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
     if isEmpty then Seq.empty
     else if common.isEmpty then Seq(this)
     else
-      (GenericDiet(xRange) - common.xRange).iterator.map(x => GenericCuboid(x, yRange, zRange)).toSeq ++
-        (GenericDiet(yRange) - common.yRange).iterator.map(y => GenericCuboid(common.xRange, y, zRange)) ++
-        (GenericDiet(zRange) - common.zRange).iterator.map(z =>
-          GenericCuboid(common.xRange, common.yRange, z)
+      (Diet(xRange) - common.xRange).iterator.map(x => Cuboid(x, yRange, zRange)).toSeq ++
+        (Diet(yRange) - common.yRange).iterator.map(y => Cuboid(common.xRange, y, zRange)) ++
+        (Diet(zRange) - common.zRange).iterator.map(z =>
+          Cuboid(common.xRange, common.yRange, z)
         )
 
   def --(rhs: Cuboid[N]): Seq[Cuboid[N]] = diff(rhs)
 
   def clamp(point: Point3[N]): Point3[N] =
-    GenericPoint3(xRange.clamp(point.x), yRange.clamp(point.y), zRange.clamp(point.z))
+    Point3(xRange.clamp(point.x), yRange.clamp(point.y), zRange.clamp(point.z))
 
   def wrap(point: Point3[N]): Point3[N] =
-    GenericPoint3(xRange.wrap(point.x), yRange.wrap(point.y), zRange.wrap(point.z))
+    Point3(xRange.wrap(point.x), yRange.wrap(point.y), zRange.wrap(point.z))
 
-  def xy: Rect[N] = GenericRect(xRange, yRange)
-  def xz: Rect[N] = GenericRect(xRange, zRange)
-  def yz: Rect[N] = GenericRect(yRange, zRange)
+  def xy: Rect[N] = Rect(xRange, yRange)
+  def xz: Rect[N] = Rect(xRange, zRange)
+  def yz: Rect[N] = Rect(yRange, zRange)
 
   override def hashCode: Int =
     (xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##) * (0x9e3779b9 * 0x9e3779b9) + zRange.##

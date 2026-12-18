@@ -70,30 +70,30 @@ private case class GenericPoint[@specialize(Int, Long) N: Integral](x: N, y: N) 
     */
   def within(distance: N, metric: (Point[N], Point[N]) => N): Iterator[Point[N]] =
     for
-      dy <- GenericInterval(-distance, distance).iterator
-      max = GenericInterval(`0`, distance).reverseIterator
-        .find(dx => metric(this, GenericPoint(x + dx, y + dy)) <= distance)
+      dy <- Interval(-distance, distance).iterator
+      max = Interval(`0`, distance).reverseIterator
+        .find(dx => metric(this, Point(x + dx, y + dy)) <= distance)
         .getOrElse(`-1`)
-      dx <- GenericInterval(-max, max).iterator
-    yield GenericPoint(x + dx, y + dy)
+      dx <- Interval(-max, max).iterator
+    yield Point(x + dx, y + dy)
 
-  def xInterval(rhs: Point[N]): Interval[N] = GenericInterval(x min rhs.x, x max rhs.x)
-  def yInterval(rhs: Point[N]): Interval[N] = GenericInterval(y min rhs.y, y max rhs.y)
-  def bounding(rhs: Point[N]): Rect[N] = GenericRect(xRange = xInterval(rhs), yRange = yInterval(rhs))
+  def xInterval(rhs: Point[N]): Interval[N] = Interval(x min rhs.x, x max rhs.x)
+  def yInterval(rhs: Point[N]): Interval[N] = Interval(y min rhs.y, y max rhs.y)
+  def bounding(rhs: Point[N]): Rect[N] = Rect(xRange = xInterval(rhs), yRange = yInterval(rhs))
 
-  def flip: Point[N] = GenericPoint(x = y, y = x)
+  def flip: Point[N] = Point(x = y, y = x)
 
-  def rotateRight: Point[N] = GenericPoint(x = -y, y = x)
+  def rotateRight: Point[N] = Point(x = -y, y = x)
   def rotateRight(about: Point[N]): Point[N] = (this - about).rotateRight + about
-  def rotateLeft: Point[N] = GenericPoint(x = y, y = -x)
+  def rotateLeft: Point[N] = Point(x = y, y = -x)
   def rotateLeft(about: Point[N]): Point[N] = (this - about).rotateLeft + about
 
-  def +(rhs: Point[N]): Point[N] = GenericPoint(x + rhs.x, y + rhs.y)
+  def +(rhs: Point[N]): Point[N] = Point(x + rhs.x, y + rhs.y)
   def +(direction: Direction): Point[N] = move(direction)
-  def -(rhs: Point[N]): Point[N] = GenericPoint(x - rhs.x, y - rhs.y)
+  def -(rhs: Point[N]): Point[N] = Point(x - rhs.x, y - rhs.y)
   def -(direction: Direction): Point[N] = move(direction.turnAround)
-  def *(n: N): Point[N] = GenericPoint(x * n, y * n)
-  def unary_- : Point[N] = GenericPoint(-x, -y)
+  def *(n: N): Point[N] = Point(x * n, y * n)
+  def unary_- : Point[N] = Point(-x, -y)
 
   /** Returns the 2d cross product. It is positive when `rhs` turns clockwise from this vector, negative when it
     * turns counterclockwise, and `0` when the two are collinear.
@@ -106,19 +106,34 @@ private case class GenericPoint[@specialize(Int, Long) N: Integral](x: N, y: N) 
     * @return the reduced vector
     */
   def reduce: Point[N] =
-    if x == `0` then GenericPoint(`0`, y.sign)
-    else if y == `0` then GenericPoint(x.sign, `0`)
+    if x == `0` then Point(`0`, y.sign)
+    else if y == `0` then Point(x.sign, `0`)
     else
       val gcd = x.gcd(y)
-      val reduced = GenericPoint(x / gcd, y / gcd)
+      val reduced = Point(x / gcd, y / gcd)
       if gcd < `0` then -reduced else reduced
 
   def directionTo(rhs: Point[N]): Option[Direction] =
-    val GenericPoint(dx, dy) = (rhs - this).runtimeChecked
+    val Point(dx, dy) = rhs - this
     if dx == `0` && dy < `0` then Some(Direction.Up)
     else if dx == `0` && dy > `0` then Some(Direction.Down)
     else if dx < `0` && dy == `0` then Some(Direction.Left)
     else if dx > `0` && dy == `0` then Some(Direction.Right)
     else None
 
-  override def hashCode: Int = x.## * 0x9e3779b9 + y.##
+  override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntPoint => x == that.x && y == that.y
+    // specialize: [Long]
+    // case that: LongPoint => x == that.x && y == that.y
+    // specialize: end
+    case that: PointOps[?] => x == that.x && y == that.y
+    case _ => false
+
+  override def hashCode: Int =
+    // specialize: [Int]
+    // x * 0x9e3779b9 + y
+    // specialize: [Long]
+    // scala.runtime.Statics.longHash(x) * 0x9e3779b9 + scala.runtime.Statics.longHash(y)
+    // specialize: end
+    x.## * 0x9e3779b9 + y.## // specialize: template

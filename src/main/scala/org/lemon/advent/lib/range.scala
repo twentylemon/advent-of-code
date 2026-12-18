@@ -111,7 +111,7 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
           if result == stop then more = false else current = result + step
           result
 
-  def indices: Interval[N] = if isEmpty then GenericInterval.empty else GenericInterval(`0`, length - `1`)
+  def indices: Interval[N] = if isEmpty then GenericInterval.empty else Interval(`0`, length - `1`)
 
   def slice(from: N, until: N): Interval[N] = // specialize: override [Int]
     if isEmpty then this
@@ -119,7 +119,7 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
       val clampedFrom = (from max `0`) min length
       val clampedUntil = (until max `0`) min length
       if clampedFrom >= clampedUntil then GenericInterval.empty
-      else GenericInterval(start + clampedFrom, start + clampedUntil - `1`)
+      else Interval(start + clampedFrom, start + clampedUntil - `1`)
 
   def take(n: N): Interval[N] = slice(`0`, n) // specialize: override [Int]
   def takeRight(n: N): Interval[N] = slice(length - n, length) // specialize: override [Int]
@@ -145,7 +145,7 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
     if isEmpty then Seq.empty
     else
       val mid = midpoint
-      GenericInterval(start, mid) +: Option.when(mid < end)(GenericInterval(mid + `1`, end)).toSeq
+      Interval(start, mid) +: Option.when(mid < end)(Interval(mid + `1`, end)).toSeq
 
   def sum: N =
     val two = fromInt[N](2)
@@ -169,8 +169,8 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
     if isEmpty then throw UnsupportedOperationException("init of empty interval")
     else dropRight(`1`)
 
-  override def tails: Iterator[Interval[N]] = GenericInterval(`0`, length).iterator.map(drop)
-  override def inits: Iterator[Interval[N]] = GenericInterval(`0`, length).iterator.map(dropRight)
+  override def tails: Iterator[Interval[N]] = Interval(`0`, length).iterator.map(drop)
+  override def inits: Iterator[Interval[N]] = Interval(`0`, length).iterator.map(dropRight)
 
   def indexOf(elem: N): N = if contains(elem) then elem - start else `-1`
   def lastIndexOf(elem: N): N = indexOf(elem)
@@ -180,14 +180,14 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
   def intersects(rhs: Interval[N]): Boolean = nonEmpty && rhs.nonEmpty && start <= rhs.end && rhs.start <= end
 
   def intersect(rhs: Interval[N]): Interval[N] =
-    if !intersects(rhs) then GenericInterval.empty else GenericInterval(start max rhs.start, end min rhs.end)
+    if !intersects(rhs) then GenericInterval.empty else Interval(start max rhs.start, end min rhs.end)
 
   def &(rhs: Interval[N]): Interval[N] = intersect(rhs)
 
-  def shift(n: N): Interval[N] = GenericInterval(start + n, end + n)
-  def growStart(n: N): Interval[N] = GenericInterval(start - n, end)
-  def growEnd(n: N): Interval[N] = GenericInterval(start, end + n)
-  def expand(n: N): Interval[N] = GenericInterval(start - n, end + n)
+  def shift(n: N): Interval[N] = Interval(start + n, end + n)
+  def growStart(n: N): Interval[N] = Interval(start - n, end)
+  def growEnd(n: N): Interval[N] = Interval(start, end + n)
+  def expand(n: N): Interval[N] = Interval(start - n, end + n)
   def contract(n: N): Interval[N] = expand(-n)
 
   /** @return the value in this interval closest to `value` */
@@ -209,6 +209,7 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
 
 private object GenericDiet:
   given [N]: Conversion[GenericDiet[N], Diet[N]] = _.asInstanceOf[Diet[N]] // specialize: template
+  private[lib] def apply[N: Integral](intervals: TreeMap[N, N]): Diet[N] = new GenericDiet(intervals)
 
   def empty[N: Integral]: Diet[N] = GenericDiet(TreeMap.empty[N, N])
 
@@ -279,7 +280,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
       floor.exists((s, e) => start >= s && end <= e)
 
   def contains(range: Range): Boolean = contains(GenericInterval[N](range))
-  def contains(range: NumericRange[N]): Boolean = contains(GenericInterval(range))
+  def contains(range: NumericRange[N]): Boolean = contains(Interval(range))
   def contains(interval: Interval[N]): Boolean = contains(interval.start, interval.end)
 
   override def apply(value: N): Boolean = contains(value)
@@ -320,13 +321,13 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
         case Some((s, e)) if GenericDiet.reaches(s, mergeEnd) =>
           if e >= mergeEnd then // single interval merge hot path
             if s == mergeStart then this // `s..e` encloses `start..end`
-            else GenericDiet(intervals.removed(s).updated(mergeStart, e))
+            else Diet(intervals.removed(s).updated(mergeStart, e))
           else
             // at least one overlap, collect the rest
             val absorbed = intervals.iteratorFrom(start).takeWhile((s2, _) => GenericDiet.reaches(s2, mergeEnd)).toList
             val finalEnd = absorbed.last._2 max mergeEnd
-            GenericDiet((intervals -- absorbed.iterator.map(_._1)).updated(mergeStart, finalEnd))
-        case _ => GenericDiet(intervals.updated(mergeStart, mergeEnd))
+            Diet((intervals -- absorbed.iterator.map(_._1)).updated(mergeStart, finalEnd))
+        case _ => Diet(intervals.updated(mergeStart, mergeEnd))
 
   /** Adds a range to this diet. The range is converted to increasing, so `5 to 3 by -1` will still add `3 to 5`.
     *
@@ -335,7 +336,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
     * @throws IllegalArgumentException if the range has a step other than 1
     */
   def add(range: Range): Diet[N] = add(GenericInterval[N](range))
-  def add(range: NumericRange[N]): Diet[N] = add(GenericInterval(range))
+  def add(range: NumericRange[N]): Diet[N] = add(Interval(range))
   def add(interval: Interval[N]): Diet[N] = add(interval.start, interval.end)
 
   def +(value: N): Diet[N] = add(value)
@@ -375,7 +376,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
         if e > end then removed.updated(end + `1`, e) else removed
       }
 
-      GenericDiet(finalIntervals)
+      Diet(finalIntervals)
 
   /** Removes a range from this diet. The range is converted to increasing, so `5 to 3 by -1` will still remove `3 to 5`.
     *
@@ -384,7 +385,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
     * @throws IllegalArgumentException if the range has a step other than 1
     */
   def remove(range: Range): Diet[N] = remove(GenericInterval[N](range))
-  def remove(range: NumericRange[N]): Diet[N] = remove(GenericInterval(range))
+  def remove(range: NumericRange[N]): Diet[N] = remove(Interval(range))
   def remove(interval: Interval[N]): Diet[N] = remove(interval.start, interval.end)
 
   def -(value: N): Diet[N] = remove(value)
@@ -418,7 +419,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
         .takeWhile((s, _) => s <= end)
         .map((otherStart, otherEnd) => (start max otherStart, end min otherEnd))
 
-    GenericDiet(small.intervals.flatMap(overlaps))
+    Diet(small.intervals.flatMap(overlaps))
 
   def &(rhs: Diet[N]): Diet[N] = intersect(rhs)
 
@@ -433,7 +434,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
   def --(rhs: Diet[N]): Diet[N] = diff(rhs)
 
   /** @return an iterator over this diet's intervals, in increasing order */
-  def iterator: Iterator[Interval[N]] = intervals.iterator.map((start, end) => GenericInterval(start, end))
+  def iterator: Iterator[Interval[N]] = intervals.iterator.map((start, end) => Interval(start, end))
 
   /** @return an iterator over all discrete values in this diet */
   def valuesIterator: Iterator[N] = iterator.flatten
@@ -445,7 +446,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (inte
     */
   def gaps: Iterator[Interval[N]] =
     intervals.iterator.sliding2.map { case ((_, end), (nextStart, _)) =>
-      GenericInterval(end + `1`, nextStart - `1`)
+      Interval(end + `1`, nextStart - `1`)
     }
 
   def min: N = intervals.head._1
