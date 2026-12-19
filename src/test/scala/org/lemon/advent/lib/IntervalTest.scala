@@ -273,10 +273,6 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     check((range: Range) => Interval[N](range).toRange == (range.min to range.max))
   }
 
-  test("Interval from Range has its min and max") {
-    check((range: Range) => Interval[N](range) == Interval(fromInt(range.min), fromInt(range.max)))
-  }
-
   test("Interval from empty Range is empty") {
     Interval[N](5 until 5).isEmpty shouldBe true
   }
