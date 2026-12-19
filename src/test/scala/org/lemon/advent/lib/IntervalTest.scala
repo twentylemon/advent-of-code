@@ -274,15 +274,15 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("Interval from empty Range is empty") {
-    Interval[N](5 until 5).isEmpty shouldBe true
+    check((n: Int) => Interval[N](n until n).isEmpty)
   }
 
   test("Interval from NumericRange preserves values") {
-    check((range: Range) => Interval(range.toNumericRange[N]).toRange == (range.min to range.max))
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(range(a, b)) == interval(a, b) })
   }
 
   test("Interval from empty NumericRange is empty") {
-    Interval((5 until 5).toNumericRange[N]).isEmpty shouldBe true
+    check((n: N) => Interval(NumericRange(n, n, `1`)).isEmpty)
   }
 
   test("Interval from descending Range normalizes to ascending") {
