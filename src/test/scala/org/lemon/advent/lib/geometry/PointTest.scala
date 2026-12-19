@@ -52,35 +52,35 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("+ unitUp is up") {
-    check((point: Point[N]) => point + Point.unitUp[N] == point.up)
+    check((point: Point[N]) => point + Point.unitUp == point.up)
   }
 
   test("+ unitDown is down") {
-    check((point: Point[N]) => point + Point.unitDown[N] == point.down)
+    check((point: Point[N]) => point + Point.unitDown == point.down)
   }
 
   test("+ unitLeft is left") {
-    check((point: Point[N]) => point + Point.unitLeft[N] == point.left)
+    check((point: Point[N]) => point + Point.unitLeft == point.left)
   }
 
   test("+ unitRight is right") {
-    check((point: Point[N]) => point + Point.unitRight[N] == point.right)
+    check((point: Point[N]) => point + Point.unitRight == point.right)
   }
 
   test("- unitUp is down") {
-    check((point: Point[N]) => point - Point.unitUp[N] == point.down)
+    check((point: Point[N]) => point - Point.unitUp == point.down)
   }
 
   test("- unitDown is up") {
-    check((point: Point[N]) => point - Point.unitDown[N] == point.up)
+    check((point: Point[N]) => point - Point.unitDown == point.up)
   }
 
   test("- unitLeft is right") {
-    check((point: Point[N]) => point - Point.unitLeft[N] == point.right)
+    check((point: Point[N]) => point - Point.unitLeft == point.right)
   }
 
   test("- unitRight is left") {
-    check((point: Point[N]) => point - Point.unitRight[N] == point.left)
+    check((point: Point[N]) => point - Point.unitRight == point.left)
   }
 
   test("move(Up) is up") {
@@ -139,7 +139,7 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
 
   test("walk(step) with zero steps is always point") {
     given Arbitrary[Int] = Arbitrary(Gen.chooseNum(0, 100))
-    check((point: Point[N], n: Int) => point.walk(Point.origin[N]).nth(n) == point)
+    check((point: Point[N], n: Int) => point.walk(Point.origin).nth(n) == point)
   }
 
   test("left is left direction") {
@@ -175,12 +175,12 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("manhattan distance of adjacent is 1") {
-    check((point: Point[N]) => point.adjacent.forall(_.manhattan(point) == `1`[N]))
+    check((point: Point[N]) => point.adjacent.forall(_.manhattan(point) == `1`))
   }
 
   test("manhattan distance of diagonal is 2") {
     check((point: Point[N]) =>
-      Seq(point.up.left, point.up.right, point.down.left, point.down.right).forall(_.manhattan(point) == fromInt[N](2))
+      Seq(point.up.left, point.up.right, point.down.left, point.down.right).forall(_.manhattan(point) == fromInt(2))
     )
   }
 
@@ -203,11 +203,11 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("chessboard distance to self is 0") {
-    check((point: Point[N]) => point.chessboard(point) == `0`[N])
+    check((point: Point[N]) => point.chessboard(point) == `0`)
   }
 
   test("chessboard distance of surrounding is 1") {
-    check((point: Point[N]) => point.surrounding.forall(_.chessboard(point) == `1`[N]))
+    check((point: Point[N]) => point.surrounding.forall(_.chessboard(point) == `1`))
   }
 
   test("chessboard is symmetric") {
@@ -215,16 +215,16 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("euclidean distance to self is 0") {
-    check((point: Point[N]) => point.euclidean(point) == `0`[N])
+    check((point: Point[N]) => point.euclidean(point) == `0`)
   }
 
   test("euclidean distance of adjacent is 1") {
-    check((point: Point[N]) => point.adjacent.forall(_.euclidean(point) == `1`[N]))
+    check((point: Point[N]) => point.adjacent.forall(_.euclidean(point) == `1`))
   }
 
   test("euclidean distance of diagonal is 2") {
     check((point: Point[N]) =>
-      Seq(point.up.left, point.up.right, point.down.left, point.down.right).forall(_.euclidean(point) == fromInt[N](2))
+      Seq(point.up.left, point.up.right, point.down.left, point.down.right).forall(_.euclidean(point) == fromInt(2))
     )
   }
 
@@ -282,10 +282,10 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
     )
     val gen =
       for
-        point <- Gen.resultOf((x: Byte, y: Byte) => Point(fromInt[N](x), fromInt[N](y)))
+        point <- Gen.resultOf((x: Byte, y: Byte) => Point(fromInt(x), fromInt(y)))
         d <- Gen.chooseNum(0, 10)
         metric <- Gen.oneOf(metrics.keys)
-      yield (point, fromInt[N](d), metric)
+      yield (point, fromInt(d), metric)
 
     check(forAll(gen) { (point: Point[N], d: N, name: String) =>
       val metric = metrics(name)
@@ -344,7 +344,7 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("rotateRight around origin is same as rotateRight") {
-    check((point: Point[N]) => point.rotateRight(Point.origin[N]) == point.rotateRight)
+    check((point: Point[N]) => point.rotateRight(Point.origin) == point.rotateRight)
   }
 
   test("rotateLeft around center four times is identity") {
@@ -354,7 +354,7 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("rotateLeft around origin is same as rotateLeft") {
-    check((point: Point[N]) => point.rotateLeft(Point.origin[N]) == point.rotateLeft)
+    check((point: Point[N]) => point.rotateLeft(Point.origin) == point.rotateLeft)
   }
 
   test("rotateRight around center three times is rotateLeft around center") {
@@ -374,33 +374,33 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("cross with itself is zero") {
-    check((point: Point[N]) => point.cross(point) == `0`[N])
+    check((point: Point[N]) => point.cross(point) == `0`)
   }
 
   test("cross with a scaled copy is zero") {
-    check((point: Point[N], n: N) => point.cross(point * n) == `0`[N])
+    check((point: Point[N], n: N) => point.cross(point * n) == `0`)
   }
 
   test("cross with the rotateRight is positive") {
     check((point: Point[N]) =>
       val p = big(point)
-      point != Point.origin[N] ==> (p.cross(p.rotateRight) > 0)
+      point != Point.origin ==> (p.cross(p.rotateRight) > 0)
     )
   }
 
   test("cross with the rotateLeft is negative") {
     check((point: Point[N]) =>
       val p = big(point)
-      point != Point.origin[N] ==> (p.cross(p.rotateLeft) < 0)
+      point != Point.origin ==> (p.cross(p.rotateLeft) < 0)
     )
   }
 
   test("cross with the turnRight is 1") {
-    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnRight)) == `1`[N])
+    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnRight)) == `1`)
   }
 
   test("cross with the turnLeft is -1") {
-    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnLeft)) == `-1`[N])
+    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnLeft)) == `-1`)
   }
 
   test("reduce is idempotent") {
@@ -410,16 +410,16 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   test("reduce keeps the direction") {
     check((point: Point[N]) =>
       val reduced = point.reduce
-      reduced.cross(point) == `0`[N] && reduced.x.sign == point.x.sign && reduced.y.sign == point.y.sign
+      reduced.cross(point) == `0` && reduced.x.sign == point.x.sign && reduced.y.sign == point.y.sign
     )
   }
 
   test("reduce leaves coprime components") {
-    check((point: Point[N]) => point != Point.origin[N] ==> (point.reduce.x.gcd(point.reduce.y) == `1`[N]))
+    check((point: Point[N]) => point != Point.origin ==> (point.reduce.x.gcd(point.reduce.y) == `1`))
   }
 
   test("reduce scales back to the original") {
-    check((point: Point[N]) => point != Point.origin[N] ==> (point.reduce * point.x.gcd(point.y) == point))
+    check((point: Point[N]) => point != Point.origin ==> (point.reduce * point.x.gcd(point.y) == point))
   }
 
   test("reduce of the origin is the origin") {
@@ -428,7 +428,7 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
 
   test("reduce of axis aligned vectors are unit vectors") {
     check((dir: Direction, n: N) =>
-      (n != `0`[N] && !num.min.contains(n)) ==> ((unitVector(dir) * n).reduce == unitVector(dir) * n.sign)
+      (n != `0` && !num.min.contains(n)) ==> ((unitVector(dir) * n).reduce == unitVector(dir) * n.sign)
     )
   }
 
