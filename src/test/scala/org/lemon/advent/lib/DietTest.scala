@@ -6,96 +6,117 @@ import org.scalacheck.{Gen, Prop}
 import org.scalacheck.Prop.*
 import org.scalacheck.commands.Commands
 
+import scala.math.Integral.Implicits.*
+import scala.math.Ordering.Implicits.*
 import scala.util.Try
 
-class DietTest extends UnitTest:
+abstract class DietTest[N](using num: Num[N]) extends UnitTest:
+  import num.given
+
+  test("apply builds the copy for the type") {
+    check((n: N, range: Range) =>
+      val numericRange = range.toNumericRange[N]
+      Seq(
+        Diet.empty[N],
+        Diet(n),
+        Diet(Seq(n)),
+        Diet[N](range),
+        Diet[N](Seq(range)),
+        Diet(numericRange),
+        Diet(Seq(numericRange)),
+        Diet(Interval(n, n)),
+        Diet(Seq(Interval(n, n))),
+        Diet(Seq((n, n))),
+      ).forall(_.getClass.getSimpleName == s"${num.copy}Diet")
+    )
+  }
+
   test("min of an empty diet throws NoSuchElementException") {
-    a[NoSuchElementException] should be thrownBy Diet.empty[Int].min
+    a[NoSuchElementException] should be thrownBy Diet.empty[N].min
   }
 
   test("max of an empty diet throws NoSuchElementException") {
-    a[NoSuchElementException] should be thrownBy Diet.empty[Int].max
+    a[NoSuchElementException] should be thrownBy Diet.empty[N].max
   }
 
   test("toString of an empty diet is Diet()") {
-    Diet.empty[Int].toString shouldBe "Diet()"
+    Diet.empty[N].toString shouldBe "Diet()"
   }
 
   test("toString formats a single value") {
-    check((n: Int) => Diet(n).toString == s"Diet($n)")
+    check((n: N) => Diet(n).toString == s"Diet($n)")
   }
 
   test("toString formats an interval") {
-    check((a: Int, b: Int) => a != b ==> (Diet(Interval(a min b, a max b)).toString == s"Diet(${a min b}..${a max b})"))
+    check((a: N, b: N) => a != b ==> (Diet(Interval(a min b, a max b)).toString == s"Diet(${a min b}..${a max b})"))
   }
 
   test("toString formats separate values") {
     val separateValues =
       for
         count <- Gen.choose(2, 10)
-        first <- Gen.choose(-1000, 1000)
+        first <- Gen.choose(num.min, num.max - fromInt(1000))
         gaps <- Gen.listOfN(count - 1, Gen.choose(2, 100))
-      yield gaps.scanLeft(first)(_ + _)
+      yield gaps.scanLeft(first)(_ + fromInt(_))
     check(forAll(separateValues) { values => Diet(values).toString == values.sorted.mkString("Diet(", ", ", ")") })
   }
 
   test("toString formats separate intervals") {
-    val separateRanges =
+    val separateIntervals =
       for
         count <- Gen.choose(2, 5)
-        first <- Gen.choose(-1000, 1000)
+        first <- Gen.choose(num.min, num.max - fromInt(1000))
         specs <- Gen.listOfN(count, for len <- Gen.choose(1, 50); gap <- Gen.choose(2, 100) yield (len, gap))
       yield specs.scanLeft((first, first)) { case ((_, prevEnd), (len, gap)) =>
-        val start = prevEnd + gap
-        (start, start + len - 1)
-      }.tail.map((s, e) => s to e)
-    check(forAll(separateRanges) { ranges =>
-      Diet(ranges).toString == ranges
-        .map(r => if r.size == 1 then r.min.toString else s"${r.min}..${r.max}")
+        val start = prevEnd + fromInt(gap)
+        (start, start + fromInt(len - 1))
+      }.tail
+    check(forAll(separateIntervals) { intervals =>
+      Diet(intervals).toString == intervals
+        .map((s, e) => if s == e then s.toString else s"$s..$e")
         .mkString("Diet(", ", ", ")")
     })
   }
 
-  class DietCommands(blockSize: Int, block: Gen[Int]) extends Commands:
-    type State = Set[Int]
-    final class Sut(var diet: Diet[Int])
+  class DietCommands(blockSize: N, block: Gen[N]) extends Commands:
+    type State = Set[N]
+    final class Sut(var diet: Diet[N])
 
-    def first(b: Int) = b * blockSize
-    def last(b: Int) = first(b + 1) - 1
-    def values(blocks: Range) =
-      if blocks.isEmpty then blocks
-      else if blocks.step > 0 then first(blocks.min) to last(blocks.max)
-      else last(blocks.max) to first(blocks.min) by -1
-    def runs(state: State): Seq[(Int, Int)] =
+    def first(b: N) = b * blockSize
+    def last(b: N) = first(b + `1`) - `1`
+    def values(blocks: Interval[N]) = Interval(first(blocks.start), last(blocks.end))
+    def blockOf(n: N) = (n - (n +% blockSize)) / blockSize
+    def runs(state: State): Seq[(N, N)] =
       state.toSeq.sorted
-        .foldLeft(List.empty[(Int, Int)]) {
-          case ((s, e) :: rest, b) if b == e + 1 => (s, b) :: rest
+        .foldLeft(List.empty[(N, N)]) {
+          case ((s, e) :: rest, b) if b == e + `1` => (s, b) :: rest
           case (acc, b) => (b, b) :: acc
         }
         .reverse
         .map((s, e) => (first(s), last(e)))
 
     val blocks =
+      val lastBlock = num.max / blockSize
       for
         from <- block
-        length <- Gen.choose(0, 20)
-        ascending = from to (from.toLong + length).min(Int.MaxValue / blockSize).toInt
-        blocks <- Gen.oneOf(ascending, ascending.reverse, from until from)
-      yield blocks
+        length <- Gen.choose(0, 20).map(fromInt[N])
+        to = if from > lastBlock - length then lastBlock else from + length
+        empty <- Gen.prob(0.1)
+      yield if empty then Interval(to, from) else Interval(from, to)
     val value = Gen.oneOf(block.map(first), block.map(last), block.flatMap(b => Gen.choose(first(b), last(b))))
     val valueRange =
       for
         a <- value
         b <- value
-        range <- Gen.oneOf((a min b) to (a max b), (a max b) to (a min b) by -1, a until a)
-      yield range
+        empty <- Gen.prob(0.1)
+      yield if empty then (a max b, a min b) else (a min b, a max b)
 
     override def canCreateNewSut(newState: State, initSuts: Iterable[State], runningSuts: Iterable[Sut]) = true
     override def newSut(state: State) =
-      Sut(if blockSize == 1 then Diet(state) else Diet(state.toList.map(b => values(b to b))))
+      Sut(if blockSize == `1` then Diet(state) else Diet(state.toList.map(b => values(Interval(b, b)))))
     override def destroySut(sut: Sut) = ()
     override def initialPreCondition(state: State) = true
-    override def genInitialState = Gen.containerOf[Set, Int](block)
+    override def genInitialState = Gen.containerOf[Set, N](block)
     override def genCommand(state: State) =
       val commands = Seq(
         blocks.map(Add(_)),
@@ -104,7 +125,7 @@ class DietTest extends UnitTest:
         Gen.listOf(blocks).map(Intersect(_)),
         Gen.listOf(blocks).map(Diff(_)),
         value.map(Contains(_)),
-        valueRange.map(ContainsRange(_)),
+        valueRange.map(ContainsRange(_, _)),
         Gen.const(IsEmpty),
         Gen.const(NonEmpty),
         Gen.const(Min),
@@ -117,40 +138,40 @@ class DietTest extends UnitTest:
       )
       val unitOnly = Seq(block.map(AddValue(_)), block.map(RemoveValue(_)), Gen.const(ValuesIterator))
       val blockOnly = Seq(Gen.const(Gaps))
-      Gen.oneOf(if blockSize == 1 then commands ++ unitOnly else commands ++ blockOnly).flatMap(identity)
+      Gen.oneOf(if blockSize == `1` then commands ++ unitOnly else commands ++ blockOnly).flatMap(identity)
 
-    abstract class Update(f: Diet[Int] => Diet[Int], model: State => State) extends SuccessCommand:
-      type Result = Diet[Int]
+    abstract class Update(f: Diet[N] => Diet[N], model: State => State) extends SuccessCommand:
+      type Result = Diet[N]
       override def run(sut: Sut) =
         sut.diet = f(sut.diet)
         sut.diet
       override def nextState(state: State) = model(state)
       override def preCondition(state: State) = true
-      override def postCondition(state: State, diet: Diet[Int]): Prop =
+      override def postCondition(state: State, diet: Diet[N]): Prop =
         val intervals = diet.iterator.toSeq
-        intervals.forall(_.nonEmpty) && intervals.sliding2.forall((a, b) => a.end.toLong + 1 < b.start.toLong) &&
+        intervals.forall(_.nonEmpty) &&
+        intervals.sliding2.forall((a, b) => num.toBigInt(a.end) + 1 < num.toBigInt(b.start)) &&
         intervals.map(i => (i.start, i.end)) == runs(model(state))
 
-    case class AddValue(n: Int) extends Update(_ + n, _ + n)
-    case class Add(blocks: Range) extends Update(_ + values(blocks), _ ++ blocks)
-    case class RemoveValue(n: Int) extends Update(_ - n, _ - n)
-    case class Remove(blocks: Range) extends Update(_ - values(blocks), _ -- blocks)
-    case class Union(rhs: List[Range]) extends Update(_ ++ Diet(rhs.map(values)), _ ++ rhs.flatten)
-    case class Intersect(rhs: List[Range]) extends Update(_ & Diet(rhs.map(values)), _ & rhs.flatten.toSet)
-    case class Diff(rhs: List[Range]) extends Update(_ -- Diet(rhs.map(values)), _ -- rhs.flatten)
+    case class AddValue(n: N) extends Update(_ + n, _ + n)
+    case class Add(blocks: Interval[N]) extends Update(_ + values(blocks), _ ++ blocks)
+    case class RemoveValue(n: N) extends Update(_ - n, _ - n)
+    case class Remove(blocks: Interval[N]) extends Update(_ - values(blocks), _ -- blocks)
+    case class Union(rhs: List[Interval[N]]) extends Update(_ ++ Diet(rhs.map(values)), _ ++ rhs.flatten)
+    case class Intersect(rhs: List[Interval[N]]) extends Update(_ & Diet(rhs.map(values)), _ & rhs.flatten.toSet)
+    case class Diff(rhs: List[Interval[N]]) extends Update(_ -- Diet(rhs.map(values)), _ -- rhs.flatten)
 
-    abstract class Query[R](f: Diet[Int] => R, model: State => R) extends Command:
+    abstract class Query[R](f: Diet[N] => R, model: State => R) extends Command:
       type Result = R
       override def run(sut: Sut) = f(sut.diet)
       override def nextState(state: State) = state
       override def preCondition(state: State) = true
       override def postCondition(state: State, result: Try[R]): Prop = result.toOption == Try(model(state)).toOption
 
-    case class Contains(n: Int) extends Query(_.contains(n), _.contains(Math.floorDiv(n, blockSize)))
-    case class ContainsRange(range: Range) extends Query(
-          _.contains(range),
-          state =>
-            range.isEmpty || (Math.floorDiv(range.min, blockSize) to Math.floorDiv(range.max, blockSize)).forall(state),
+    case class Contains(n: N) extends Query(_.contains(n), _.contains(blockOf(n)))
+    case class ContainsRange(start: N, end: N) extends Query(
+          _.contains(start, end),
+          state => start > end || Interval(blockOf(start), blockOf(end)).forall(state),
         )
     case object IsEmpty extends Query(_.isEmpty, _.isEmpty)
     case object NonEmpty extends Query(_.nonEmpty, _.nonEmpty)
@@ -161,7 +182,7 @@ class DietTest extends UnitTest:
     case object IntervalsIterator extends Query(_.iterator.map(i => (i.start, i.end)).toSeq, runs)
     case object Gaps extends Query(
           _.gaps.map(i => (i.start, i.end)).toSeq,
-          state => if state.isEmpty then Seq.empty else runs((state.min to state.max).toSet -- state),
+          state => if state.isEmpty then Seq.empty else runs(Interval(state.min, state.max).toSet -- state),
         )
     case object GapsMatchDiff extends Query(
           diet =>
@@ -169,17 +190,22 @@ class DietTest extends UnitTest:
           _ => true,
         )
     case object ValuesIterator extends Query(_.valuesIterator.toSeq, _.toSeq.sorted)
-    case object Size extends Query(_.size, _.size * blockSize)
+    case object Size extends Query(_.size, state => fromInt[N](state.size) * blockSize)
 
   test("operations match a Set and keep the diet valid") {
     val nearZeroAndTheLimits = Gen.oneOf(
-      Gen.choose(-50, 50),
-      Gen.choose(Int.MinValue, Int.MinValue + 50),
-      Gen.choose(Int.MaxValue - 50, Int.MaxValue),
+      Gen.choose(-50, 50).map(fromInt[N]),
+      Gen.choose(num.min, num.min + fromInt(50)),
+      Gen.choose(num.max - fromInt(50), num.max),
     )
-    check(DietCommands(1, nearZeroAndTheLimits).property())
+    check(DietCommands(`1`, nearZeroAndTheLimits).property())
   }
 
   test("operations on huge diets match a Set of blocks and keep the diet valid") {
-    check(DietCommands(1 << 24, Gen.chooseNum(-128, 127)).property())
+    val blockSize = num.max / fromInt(128) + `1`
+    check(DietCommands(blockSize, Gen.chooseNum(-128, 127).map(fromInt[N])).property())
   }
+
+class IntDietTest extends DietTest[Int]
+class LongDietTest extends DietTest[Long]
+class BigIntDietTest extends DietTest[BigInt]
