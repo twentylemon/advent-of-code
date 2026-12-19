@@ -69,12 +69,7 @@ class Constructors(templates: Templates, template: GenericTemplate):
   /** {{{
     *   ${copied-docs}
     *   inline def apply[N](x: N, y: N): Point[N] =
-    *     val point = inline erasedValue[N] match
-    *       case _: Int => IntPoint.apply(x.asInstanceOf[Int], y.asInstanceOf[Int])
-    *       case _: Long => LongPoint.apply(x.asInstanceOf[Long], y.asInstanceOf[Long])
-    *       case _ =>
-    *         ...
-    *     point.asInstanceOf[Point[N]]
+    *     ${dispatch}
     * }}}
     */
   private def inlineOverload(c: Constructor, base: String, single: Boolean): String =
@@ -84,12 +79,10 @@ class Constructors(templates: Templates, template: GenericTemplate):
     val default =
       if c.params.isEmpty || infersParam(c) then "" else s"(using DefaultsTo[$param, ${primitives.head.name}])"
     val calls = primitives.map(primitive => primitive -> copyCall(c, primitive))
-    val cases = calls.map((primitive, call) => s"      case _: ${primitive.name} => $call")
     val targetName = if single then "" else s"""  @targetName("$base")\n"""
     val result = c.result.fold(s"$name[$param]")(publicText(_))
     val signature = s"${doc(c)}$targetName  ${access(c)}inline def ${c.name}[$param]$params$default: $result ="
-    val body = s"    val $value = inline erasedValue[$param] match" +: (cases ++ fallback(c, calls)) :+
-      s"    $value.asInstanceOf[$result]"
+    val body = Dispatch(value, result, param, c.bounds.headOption, templateCall(c)).lines(calls).map("    " + _)
     (signature +: body).mkString("\n")
 
   /** {{{
@@ -107,36 +100,19 @@ class Constructors(templates: Templates, template: GenericTemplate):
     }
     s"${primitive.name}$name.${c.name}$cast"
 
-  /** The `inline` overload's last case, for an `N` that's only known at run time: it picks the copy by the `Integral`
-    * the caller passes.
-    * {{{
-    *       case _ =>
-    *         val evidence = summonInline[Integral[N]]
-    *         evidence match
-    *           case scala.math.Numeric.IntIsIntegral => IntPoint.apply(x.asInstanceOf[Int], y.asInstanceOf[Int])
-    *           case scala.math.Numeric.LongIsIntegral => LongPoint.apply(x.asInstanceOf[Long], y.asInstanceOf[Long])
-    *           case _ => GenericPoint.apply[N](x, y)(using evidence)
+  /** {{{
+    * GenericPoint.apply[N](x, y)
     * }}}
     */
-  private def fallback(c: Constructor, calls: Seq[(Primitive, String)]): Seq[String] =
-    val toTemplate = args(c) { p =>
+  private def templateCall(c: Constructor): String =
+    val cast = args(c) { p =>
       val arg = p.name.value
       val tpe = p.decltpe.get
       if repeated(p).isDefined then s"$arg*"
       else if opsText(tpe) == publicText(tpe) then arg
       else s"$arg.asInstanceOf[${publicText(tpe)}]"
     }
-    c.bounds.headOption match
-      case Some(bound) =>
-        require(
-          bound == "Integral",
-          s"${template.file}: Generic$name.${c.name} is bound by $bound, but its copies are picked by `Integral`",
-        )
-        val opening =
-          Seq("      case _ =>", s"        val evidence = summonInline[$bound[$param]]", "        evidence match")
-        val branches = calls.map { case (primitive, call) => s"          case ${primitive.integralName} => $call" }
-        opening ++ branches :+ s"          case _ => Generic$name.${c.name}[$param]$toTemplate(using evidence)"
-      case None => Seq("      case _ =>", s"        Generic$name.${c.name}[$param]$toTemplate")
+    s"Generic$name.${c.name}[$param]$cast"
 
   /** The constructor's `${copied-docs}` on a line of their own, or nothing. */
   private def doc(c: Constructor) = c.doc.map(doc => s"  $doc\n").getOrElse("")
@@ -151,14 +127,7 @@ class Constructors(templates: Templates, template: GenericTemplate):
   /** The public type, with each template type `X[N]` as `XOps[N]`, so that a call can infer `N`: `Interval[N]` is
     * `IntervalOps[N]` in `inline def apply[N](interval: IntervalOps[N]): Diet[N]`.
     */
-  private def opsText(tree: Tree): String =
-    def publicName(tpe: Type) = tpe.syntax.stripPrefix("Generic")
-    val patches = tree.collect {
-      case applied: Type.Apply
-          if templates.all.exists(_.name == publicName(applied.tpe)) && isOnly(applied.argClause, param) =>
-        Patch(applied.pos.start, applied.pos.end, s"${publicName(applied.tpe)}Ops[$param]")
-    }
-    patched(tree, patches)
+  private def opsText(tree: Tree): String = templates.retyped(tree, param)(name => s"${name}Ops[$param]")
 
   private def infersParam(c: Constructor) = c.params.exists(p => mentionsParam(p.decltpe.get))
 

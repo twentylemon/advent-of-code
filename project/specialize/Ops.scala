@@ -6,8 +6,8 @@ import scala.meta.*
   *   - the trait declares the template class's fields and its public methods that don't override, with their docs and
   *     the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The template extends
   *     `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`;
-  *   - the companion converts the template to its public type, for the template's own code, and holds each copy's
-  *     givens and extensions from the template's companion, so the copies themselves can be private.
+  *   - the companion converts the template to its public type, for the template's own code, and offers the givens and
+  *     extensions of the template's companion for any `N`. The ones that bound `N` [[Dispatch]] to the copies'.
   */
 class Ops(templates: Templates, template: GenericTemplate):
   import template.{name, param}
@@ -22,8 +22,8 @@ class Ops(templates: Templates, template: GenericTemplate):
     * object PointOps:
     *   private[geometry] given [N]: Conversion[GenericPoint[N], Point[N]] = _.asInstanceOf[Point[N]]
     *   ...
-    *   given given_Ordering_Point_Int: Ordering[Point[Int]] = Ordering.by[Point[Int], Int](_.x).orElseBy(_.y)
-    *   ...
+    *   inline given [N: Integral, A <: PointOps[N]](using A =:= Point[N]): Ordering[A] =
+    *     ...
     * }}}
     */
   def code: String =
@@ -93,26 +93,79 @@ class Ops(templates: Templates, template: GenericTemplate):
     val using = params.mod.map(_.syntax + " ").getOrElse("")
     params.values.map(p => s"${p.name.value}: ${publicText(p.decltpe.get)}").mkString(s"($using", ", ", ")")
 
-  /** {{{
-    *   given given_Ordering_Point_Int: Ordering[Point[Int]] = Ordering.by[Point[Int], Int](_.x).orElseBy(_.y)
-    *   extension (vertices: Seq[Point[Int]])
-    *     ${copied-docs}
-    *     @targetName("shoelaceArea_Int") def shoelaceArea: Int = ...
+  private def implicits: Seq[String] = template.implicits.map {
+    case alias: Defn.GivenAlias if alias.paramClauseGroups.isEmpty => "  " + publicText(alias)
+    case alias: Defn.GivenAlias => boundOf(alias).fold(unboundedGiven(alias))(dispatchingGiven(alias, _))
+    case group => inlineExtension(group.asInstanceOf[Defn.ExtensionGroup])
+  }
+
+  /** The compiler can't infer `N` from what a `Point[N]` reduces to, such as `IntPoint`, but it can from the bound on
+    * `A`. Without the evidence, it infers `Nothing` for `A` in `Seq[Point[Int]]((1, 2))`.
+    * {{{
+    *   inline given [N: Integral, A <: PointOps[N]](using A =:= Point[N]): Ordering[A] =
+    *     ${dispatch}
     * }}}
     */
-  private def implicits: Seq[String] =
-    for
-      copy <- template.copies
-      rewriter = Rewriter(templates, template, Some(copy.primitive))
-      stat <- copy.implicits
-    yield stat match
-      case alias: Defn.GivenAlias =>
-        val typeNames =
-          alias.decltpe.collect { case t: Type.Name if t.value != param => t.value.stripPrefix("Generic") }
-        val givenName = s"given_${typeNames.mkString("_")}_${copy.primitive.name}"
-        "  " + rewriter(alias).replaceFirst("^given ", s"given $givenName: ")
-      case group =>
-        val renames = group.collect { case method: Defn.Def =>
-          Patch(method.pos.start, method.pos.start, s"""@targetName("${method.name.value}_${copy.primitive.name}") """)
-        }
-        "  " + rewriter(group, renames)
+  private def dispatchingGiven(alias: Defn.GivenAlias, bound: String): String =
+    val result = templates.retyped(alias.decltpe, param) { tpe =>
+      require(tpe == name, s"${template.file}: Generic$name's given ${alias.decltpe.syntax} converts to or from $tpe")
+      "A"
+    }
+    val copies = template.copies.map(copy => copy.primitive -> s"${copy.name}.${givenName(alias, copy.primitive.name)}")
+    val onTemplate = s"Generic$name.${givenName(alias, param)}[$param]"
+    val body = Dispatch("instance", result, param, Some(bound), onTemplate).lines(copies).map("    " + _)
+    val signature = s"[$param: $bound, A <: ${name}Ops[$param]](using A =:= $name[$param]): $result"
+    (s"  inline given $signature =" +: body).mkString("\n")
+
+  /** The name that the compiler gives an anonymous given, with the type `n` for `N`: `given_Conversion_Int_Int_Point` for
+    * `Conversion[(N, N), Point[N]]` and `Int`.
+    */
+  private def givenName(alias: Defn.GivenAlias, n: String): String =
+    def names(tpe: Type): Seq[String] = tpe match
+      case Type.Tuple(types) => types.flatMap(names)
+      case applied: Type.Apply => names(applied.tpe)
+      case tpe => Seq(if tpe.syntax == param then n else tpe.syntax.stripPrefix("Generic"))
+    val types = alias.decltpe match
+      case applied: Type.Apply => names(applied.tpe) ++ applied.argClause.values.flatMap(names)
+      case tpe => names(tpe)
+    s"given_${types.mkString("_")}"
+
+  /** A conversion from `X[N]`. Its result is an `A >: Point[N]`, for the same reason as in [[dispatchingGiven]].
+    * {{{
+    *   given [N, A >: Point[N]]: Conversion[RectOps[N], Iterator[A]] = _.iterator
+    * }}}
+    */
+  private def unboundedGiven(alias: Defn.GivenAlias): String =
+    val others =
+      alias.decltpe.collect { case applied: Type.Apply if isOnly(applied.argClause, param) => applied.tpe.syntax }
+    val output = others.filter(_ != name) match
+      case Seq(output) => output
+      case _ => sys.error(s"${template.file}: Generic$name's given ${alias.decltpe.syntax} needs a bound on $param")
+    val tpe = templates.retyped(alias.decltpe, param)(tpe => if tpe == name then s"${name}Ops[$param]" else "A")
+    s"  given [$param, A >: $output[$param]]: $tpe = ${publicText(alias.body)}"
+
+  /** {{{
+    *   extension [N: Integral](vertices: Seq[PointOps[N]])
+    *     ${copied-docs}
+    *     inline def shoelaceArea: N =
+    *       ${dispatch}
+    * }}}
+    */
+  private def inlineExtension(group: Defn.ExtensionGroup): String =
+    val receiver = group.paramClauseGroup.toSeq.flatMap(_.paramClauses).flatMap(_.values).head
+    val (value, tpe) = (receiver.name.value, receiver.decltpe.get)
+    val methods = group.body.collect { case method: Defn.Def =>
+      val member = method.name.value
+      require(method.paramClauseGroups.isEmpty, s"${template.file}: the extension $member has parameters")
+      val result = publicText(method.decltpe.getOrElse(sys.error(s"${template.file}: $member needs a result type")))
+      val copies = template.copies.map { copy =>
+        val copyText = Rewriter(templates, template, Some(copy.primitive))
+        copy.primitive -> s"${copy.name}.$member($value.asInstanceOf[${copyText(tpe)}])"
+      }
+      val onTemplate = s"Generic$name.$member[$param]($value.asInstanceOf[${publicText(tpe)}])"
+      val body = Dispatch("result", result, param, boundOf(group), onTemplate).lines(copies).map("      " + _)
+      val doc = template.doc(method).map(doc => s"    $doc\n").getOrElse("")
+      (s"$doc    inline def $member: $result =" +: body).mkString("\n")
+    }
+    val ops = templates.retyped(tpe, param)(name => s"${name}Ops[$param]")
+    (s"  extension ${group.paramClauseGroup.get.tparamClause.pos.text}($value: $ops)" +: methods).mkString("\n")

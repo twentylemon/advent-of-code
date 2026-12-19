@@ -34,6 +34,15 @@ case class Templates(all: Seq[GenericTemplate]):
   /** The template whose class is `name`, such as `GenericPoint`. */
   def named(name: String): Option[GenericTemplate] = all.find(name == "Generic" + _.name)
 
+  /** The text of `tree`, with each template type, `X[N]` or `GenericX[N]`, as `rename("X")`. */
+  def retyped(tree: Tree, param: String)(rename: String => String): String =
+    val patches = tree.collect {
+      case applied: Type.Apply if isOnly(applied.argClause, param) =>
+        val name = applied.tpe.syntax.stripPrefix("Generic")
+        Option.when(all.exists(_.name == name))(Patch(applied.pos.start, applied.pos.end, rename(name)))
+    }
+    patched(tree, patches.flatten)
+
 /** The class `Generic<name>` in `file`, whose type parameter `tparam` is `@specialize(primitives)`, and its companion.
   * `tree` is the whole file, and `dir` is its directory relative to the source root.
   */
@@ -68,6 +77,9 @@ case class GenericTemplate(
     case _ => false
 
   val companion: Option[Defn.Object] = parts.collectFirst { case obj: Defn.Object => obj }
+
+  /** The companion's givens and extensions. */
+  val implicits: Seq[Stat] = companion.toSeq.flatMap(_.templ.body.stats).filter(isImplicit)
 
   /** The names of the methods whose only type parameter is `N`, such as `origin`. */
   val genericMethods: Set[String] = parts.flatMap(_.collect {
@@ -136,17 +148,10 @@ case class GenericTemplate(
 
   val copies: Seq[PrimitiveCopy] = primitives.map(PrimitiveCopy(this, _))
 
-/** The template's file for one primitive, with the [[Markers]] applied: what the copy, and its share of the `XOps`
-  * companion, are made from.
-  */
+/** The template's file for one primitive, with the [[Markers]] applied. */
 case class PrimitiveCopy(template: GenericTemplate, primitive: Primitive):
   val name: String = s"${primitive.name}${template.name}"
   val source: String = Markers(template, primitive)
-
-  val implicits: Seq[Stat] = template
-    .partsIn(parse(source))
-    .collect { case companion: Defn.Object => companion.templ.body.stats.filter(isImplicit) }
-    .flatten
 
 /** A way to make an `X` that the object `X` offers: `result` is the declared result type, or `None` for the class's
   * own constructor, whose result is `X[N]`, and `privateWithin` is the package it's private to, if it isn't public.
@@ -182,5 +187,13 @@ def isOnly(clause: Type.ArgClause, param: String): Boolean = clause.values match
   case _ => false
 
 def isImplicit(stat: Stat): Boolean = stat.is[Defn.GivenAlias] || stat.is[Defn.ExtensionGroup]
+
+/** The bound on `N` in a given or an extension, such as `Integral` in `given [N: Integral]: Ordering[Point[N]]`. */
+def boundOf(stat: Stat): Option[String] =
+  val groups = stat match
+    case alias: Defn.GivenAlias => alias.paramClauseGroups
+    case group: Defn.ExtensionGroup => group.paramClauseGroup.toSeq
+    case _ => Seq.empty
+  groups.flatMap(_.tparamClause.values).flatMap(_.bounds.context).headOption.map(_.syntax)
 
 def isTypeClassOps(imp: String): Boolean = imp.matches("""import scala\.math\.\w+\.Implicits\.\*""")
