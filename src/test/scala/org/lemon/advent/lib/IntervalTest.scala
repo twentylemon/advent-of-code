@@ -249,9 +249,10 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
       size <- Gen.choose(BigInt(1), (max - 1000 - num.toBigInt(start) + 1).min(max - 2000))
     yield (start, start + num.fromBigInt(size - 1))
 
-  def interval(a: N, b: N) = Interval(a, b)
   def range(a: N, b: N) = NumericRange.inclusive(a, b, `1`)
   def small(from: Int, to: Int): Gen[N] = Gen.choose(from, to).map(fromInt)
+  def insideOrOut(a: N, b: N): Gen[N] =
+    Gen.oneOf(arbitrary[N], Gen.choose(a, b), Gen.oneOf(a - `1`, a, b, b + `1`))
   given Arbitrary[NumericRange[N]] = Arbitrary(for
     (a, b) <- rangeIntervalGen
     ascending <- arbitrary[Boolean]
@@ -300,42 +301,38 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("isEmpty matches NumericRange") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).isEmpty == range(a, b).isEmpty })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).isEmpty == range(a, b).isEmpty })
   }
 
   test("nonEmpty matches NumericRange") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).nonEmpty == range(a, b).nonEmpty })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).nonEmpty == range(a, b).nonEmpty })
   }
 
   test("size matches NumericRange") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).size == range(a, b).size })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).size == range(a, b).size })
   }
 
   test("knownSize matches NumericRange") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).knownSize == range(a, b).knownSize })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).knownSize == range(a, b).knownSize })
   }
 
   test("knownSize is -1 when the length doesn't fit in an Int") {
     val intMax = fromInt[N](Int.MaxValue)
     val gen = for a <- Gen.chooseNum(num.min, num.max - intMax); b <- Gen.chooseNum(a + intMax, num.max) yield (a, b)
-    check(forAll(gen) { (a, b) => interval(a, b).knownSize == -1 })
+    check(forAll(gen) { (a, b) => Interval(a, b).knownSize == -1 })
   }
 
   test("sum matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).sum == range(a, b).sum })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).sum == range(a, b).sum })
   }
 
   test("length matches NumericRange") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).length == fromInt(range(a, b).length) })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).length == fromInt(range(a, b).length) })
   }
 
   test("contains matches NumericRange") {
-    val gen =
-      for
-        (a, b) <- rangeIntervalGen
-        x <- Gen.oneOf(arbitrary[N], Gen.choose(a, b))
-      yield (a, b, x)
-    check(forAll(gen) { (a, b, x) => interval(a, b).contains(x) == range(a, b).contains(x) })
+    val gen = for (a, b) <- rangeIntervalGen; x <- insideOrOut(a, b) yield (a, b, x)
+    check(forAll(gen) { (a, b, x) => Interval(a, b).contains(x) == range(a, b).contains(x) })
   }
 
   test("containsSlice matches NumericRange") {
@@ -346,7 +343,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         d <- Gen.choose(c, b + fromInt(10))
       yield (a, b, c, d)
     check(forAll(gen) { (a, b, c, d) =>
-      interval(a, b).containsSlice(interval(c, d)) == range(a, b).containsSlice(range(c, d))
+      Interval(a, b).containsSlice(Interval(c, d)) == range(a, b).containsSlice(range(c, d))
     })
   }
 
@@ -354,82 +351,83 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     val gen =
       for
         (a, b) <- rangeIntervalGen
-        i <- Gen.choose(0, (b - a).toInt)
+        i <- Gen.chooseNum(0, (b - a).toInt)
       yield (a, b, i)
-    check(forAll(gen) { (a, b, i) => interval(a, b)(fromInt(i)) == range(a, b)(i) })
+    check(forAll(gen) { (a, b, i) => Interval(a, b)(fromInt(i)) == range(a, b)(i) })
   }
 
   test("apply throws IndexOutOfBoundsException outside the interval") {
     val gen =
       for
-        (a, b) <- edgeIntervalGen
-        i <- Gen.oneOf(Gen.choose(-5, -1), Gen.choose((b - a).toInt + 1, (b - a).toInt + 5))
+        (a, b) <- rangeIntervalGen
+        past <- small(1, 5)
+        i <- Gen.oneOf(-past, b - a + past)
       yield (a, b, i)
-    check(forAll(gen) { (a, b, i) => Prop.throws(classOf[IndexOutOfBoundsException])(interval(a, b)(fromInt(i))) })
+    check(forAll(gen) { (a, b, i) => Prop.throws(classOf[IndexOutOfBoundsException])(Interval(a, b)(i)) })
   }
 
   test("head matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).head == range(a, b).head })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).head == range(a, b).head })
   }
 
   test("headOption matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).headOption == range(a, b).headOption })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).headOption == range(a, b).headOption })
   }
 
   test("last matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).last == range(a, b).last })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).last == range(a, b).last })
   }
 
   test("lastOption matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).lastOption == range(a, b).lastOption })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).lastOption == range(a, b).lastOption })
   }
 
   test("min matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).min == range(a, b).min })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).min == range(a, b).min })
   }
 
   test("minOption matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).minOption == range(a, b).minOption })
+    check(forAll(shortIntervalGen) { (a, b) => Interval(a, b).minOption == range(a, b).minOption })
   }
 
   test("max matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).max == range(a, b).max })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).max == range(a, b).max })
   }
 
   test("maxOption matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).maxOption == range(a, b).maxOption })
+    check(forAll(shortIntervalGen) { (a, b) => Interval(a, b).maxOption == range(a, b).maxOption })
   }
 
   test("midpoint matches the middle of NumericRange, rounding down") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).midpoint == range(a, b)((range(a, b).length - 1) / 2) })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).midpoint == range(a, b)((range(a, b).length - 1) / 2) })
   }
 
   test("iterator matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).iterator.toSeq == range(a, b).iterator.toSeq })
+    check(forAll(shortIntervalGen) { (a, b) => Interval(a, b).iterator.toSeq == range(a, b).iterator.toSeq })
   }
 
   test("iterator throws NoSuchElementException after the end") {
-    check(forAll(edgeIntervalGen) { (a, b) =>
-      val it = interval(a, b).iterator
+    check(forAll(shortIntervalGen) { (a, b) =>
+      val it = Interval(a, b).iterator
       it.foreach(_ => ())
       Prop.throws(classOf[NoSuchElementException])(it.next())
     })
   }
 
   test("reverseIterator matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).reverseIterator.toSeq == range(a, b).reverse })
+    check(forAll(shortIntervalGen) { (a, b) => Interval(a, b).reverseIterator.toSeq == range(a, b).reverse })
   }
 
   test("reverseIterator throws NoSuchElementException after the start") {
-    check(forAll(edgeIntervalGen) { (a, b) =>
-      val it = interval(a, b).reverseIterator
+    check(forAll(shortIntervalGen) { (a, b) =>
+      val it = Interval(a, b).reverseIterator
       it.foreach(_ => ())
       Prop.throws(classOf[NoSuchElementException])(it.next())
     })
   }
 
   test("indices matches NumericRange") {
-    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).indices.toSeq == range(a, b).indices.map(fromInt[N]) })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).indices.toRange == range(a, b).indices })
   }
 
   test("slice matches NumericRange") {
@@ -440,7 +438,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         until <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, from, until)
     check(forAll(gen) { (a, b, from, until) =>
-      interval(a, b).slice(fromInt[N](from), fromInt[N](until)).toSeq == range(a, b).slice(from, until).toSeq
+      Interval(a, b).slice(fromInt[N](from), fromInt[N](until)).toSeq == range(a, b).slice(from, until).toSeq
     })
   }
 
@@ -450,7 +448,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         (a, b) <- edgeIntervalGen
         n <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, n)
-    check(forAll(gen) { (a, b, n) => interval(a, b).take(fromInt[N](n)).toSeq == range(a, b).take(n).toSeq })
+    check(forAll(gen) { (a, b, n) => Interval(a, b).take(fromInt[N](n)).toSeq == range(a, b).take(n).toSeq })
   }
 
   test("takeRight matches NumericRange") {
@@ -459,7 +457,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         (a, b) <- edgeIntervalGen
         n <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, n)
-    check(forAll(gen) { (a, b, n) => interval(a, b).takeRight(fromInt[N](n)).toSeq == range(a, b).takeRight(n).toSeq })
+    check(forAll(gen) { (a, b, n) => Interval(a, b).takeRight(fromInt[N](n)).toSeq == range(a, b).takeRight(n).toSeq })
   }
 
   test("drop matches NumericRange") {
@@ -468,7 +466,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         (a, b) <- edgeIntervalGen
         n <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, n)
-    check(forAll(gen) { (a, b, n) => interval(a, b).drop(fromInt[N](n)).toSeq == range(a, b).drop(n).toSeq })
+    check(forAll(gen) { (a, b, n) => Interval(a, b).drop(fromInt[N](n)).toSeq == range(a, b).drop(n).toSeq })
   }
 
   test("dropRight matches NumericRange") {
@@ -477,7 +475,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         (a, b) <- edgeIntervalGen
         n <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, n)
-    check(forAll(gen) { (a, b, n) => interval(a, b).dropRight(fromInt[N](n)).toSeq == range(a, b).dropRight(n).toSeq })
+    check(forAll(gen) { (a, b, n) => Interval(a, b).dropRight(fromInt[N](n)).toSeq == range(a, b).dropRight(n).toSeq })
   }
 
   test("splitAt matches NumericRange") {
@@ -487,25 +485,25 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         n <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, n)
     check(forAll(gen) { (a, b, n) =>
-      val (il, ir) = interval(a, b).splitAt(fromInt[N](n))
+      val (il, ir) = Interval(a, b).splitAt(fromInt[N](n))
       val (rl, rr) = range(a, b).splitAt(n)
       il.toSeq == rl.toSeq && ir.toSeq == rr.toSeq
     })
   }
 
   test("halves are non-empty") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).halves.forall(_.nonEmpty) })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).halves.forall(_.nonEmpty) })
   }
 
   test("the union of the halves is the interval") {
     check(forAll(intervalGen) { (a, b) =>
-      interval(a, b).halves.foldLeft(Diet.empty[N])(_ + _) == Diet(interval(a, b))
+      Interval(a, b).halves.foldLeft(Diet.empty[N])(_ + _) == Diet(Interval(a, b))
     })
   }
 
   test("the first half ends before the second starts") {
     check(forAll(intervalGen) { (a, b) =>
-      interval(a, b).halves match
+      Interval(a, b).halves match
         case Seq(first, second) => first.end < second.start
         case _ => true
     })
@@ -513,7 +511,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
 
   test("the first half is the same length as the second, or one longer") {
     check(forAll(intervalGen) { (a, b) =>
-      interval(a, b).halves match
+      Interval(a, b).halves match
         case Seq(first, second) => first.length == second.length || first.length == second.length + `1`
         case Seq(only) => only.length == `1`
         case _ => false
@@ -530,73 +528,70 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   test("segmentLength matches NumericRange") {
     val gen = for (a, b, p) <- predicateGen; from <- Gen.chooseNum(-1, (b - a).toInt + 2) yield (a, b, p, from)
     check(forAll(gen) { (a, b, p, from) =>
-      interval(a, b).segmentLength(p, fromInt(from)) == fromInt(range(a, b).segmentLength(p, from))
+      Interval(a, b).segmentLength(p, fromInt(from)) == fromInt(range(a, b).segmentLength(p, from))
     })
   }
 
   test("indexWhere matches NumericRange") {
     val gen = for (a, b, p) <- predicateGen; from <- Gen.chooseNum(-1, (b - a).toInt + 2) yield (a, b, p, from)
     check(forAll(gen) { (a, b, p, from) =>
-      interval(a, b).indexWhere(p, fromInt(from)) == fromInt(range(a, b).indexWhere(p, from))
+      Interval(a, b).indexWhere(p, fromInt(from)) == fromInt(range(a, b).indexWhere(p, from))
     })
   }
 
   test("takeWhile matches NumericRange") {
-    check(forAll(predicateGen) { (a, b, p) => interval(a, b).takeWhile(p).toSeq == range(a, b).takeWhile(p) })
+    check(forAll(predicateGen) { (a, b, p) => Interval(a, b).takeWhile(p).toSeq == range(a, b).takeWhile(p) })
   }
 
   test("dropWhile matches NumericRange") {
-    check(forAll(predicateGen) { (a, b, p) => interval(a, b).dropWhile(p).toSeq == range(a, b).dropWhile(p) })
+    check(forAll(predicateGen) { (a, b, p) => Interval(a, b).dropWhile(p).toSeq == range(a, b).dropWhile(p) })
   }
 
   test("span matches NumericRange") {
     check(forAll(predicateGen) { (a, b, p) =>
-      val (taken, dropped) = interval(a, b).span(p)
+      val (taken, dropped) = Interval(a, b).span(p)
       (taken.toSeq, dropped.toSeq) == range(a, b).span(p)
     })
   }
 
   test("tail matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).tail.toSeq == range(a, b).tail.toSeq })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).tail.toNumericRange == range(a, b).tail })
   }
 
   test("init matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).init.toSeq == range(a, b).init.toSeq })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).init.toNumericRange == range(a, b).init })
   }
 
   test("tails matches NumericRange") {
     check(forAll(shortIntervalGen) { (a, b) =>
-      interval(a, b).tails.map(i => range(i.start, i.end)).toSeq == range(a, b).tails.toSeq
+      Interval(a, b).tails.map(i => range(i.start, i.end)).toSeq == range(a, b).tails.toSeq
     })
   }
 
   test("inits matches NumericRange") {
     check(forAll(shortIntervalGen) { (a, b) =>
-      interval(a, b).inits.map(i => range(i.start, i.end)).toSeq == range(a, b).inits.toSeq
+      Interval(a, b).inits.map(i => range(i.start, i.end)).toSeq == range(a, b).inits.toSeq
     })
   }
 
   test("indexOf matches NumericRange") {
-    val gen =
-      for (a, b) <- shortIntervalGen; x <- Gen.oneOf(arbitrary[N], Gen.choose(a - fromInt(5), b + fromInt(5)))
-      yield (a, b, x)
-    check(forAll(gen) { (a, b, x) => interval(a, b).indexOf(x) == fromInt(range(a, b).indexOf(x)) })
+    val gen = for (a, b) <- rangeIntervalGen; x <- insideOrOut(a, b) yield (a, b, x)
+    check(forAll(gen) { (a, b, x) => Interval(a, b).indexOf(x) == fromInt(range(a, b).indexOf(x)) })
   }
 
   test("lastIndexOf matches NumericRange") {
-    val gen =
-      for (a, b) <- shortIntervalGen; x <- Gen.oneOf(arbitrary[N], Gen.choose(a - fromInt(5), b + fromInt(5)))
-      yield (a, b, x)
-    check(forAll(gen) { (a, b, x) => interval(a, b).lastIndexOf(x) == fromInt(range(a, b).lastIndexOf(x)) })
+    val gen = for (a, b) <- rangeIntervalGen; x <- insideOrOut(a, b) yield (a, b, x)
+    check(forAll(gen) { (a, b, x) => Interval(a, b).lastIndexOf(x) == fromInt(range(a, b).lastIndexOf(x)) })
   }
 
   test("isDefinedAt matches NumericRange") {
     val gen =
       for
-        (a, b) <- edgeIntervalGen
-        i <- Gen.choose(-5, (b - a).toInt + 5)
+        (a, b) <- rangeIntervalGen
+        last = (b - a).toInt
+        i <- Gen.oneOf(arbitrary[Int], Gen.choose(0, last), Gen.oneOf(-1, 0, last, last + 1))
       yield (a, b, i)
-    check(forAll(gen) { (a, b, i) => interval(a, b).isDefinedAt(fromInt(i)) == range(a, b).isDefinedAt(i) })
+    check(forAll(gen) { (a, b, i) => Interval(a, b).isDefinedAt(fromInt(i)) == range(a, b).isDefinedAt(i) })
   }
 
   test("toRange roundtrips") {
@@ -605,19 +600,19 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         a <- Gen.chooseNum(Int.MinValue + 1, Int.MaxValue)
         b <- Gen.chooseNum(a, Int.MaxValue)
       yield (a, b)
-    check(forAll(gen) { (a, b) => interval(fromInt(a), fromInt(b)).toRange == (a to b) })
+    check(forAll(gen) { (a, b) => Interval(fromInt(a), fromInt(b)).toRange == (a to b) })
   }
 
   test("toNumericRange roundtrips") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).toNumericRange == range(a, b) })
+    check(forAll(rangeIntervalGen) { (a, b) => Interval(a, b).toNumericRange == range(a, b) })
   }
 
   test("isInclusive is always true") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).isInclusive })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).isInclusive })
   }
 
   test("toString formats correctly") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).toString == s"Interval($a..$b)" })
+    check(forAll(intervalGen) { (a, b) => Interval(a, b).toString == s"Interval($a..$b)" })
   }
 
   test("intersects is symmetric") {
@@ -627,14 +622,14 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         (c, d) <- intervalGen
       yield (a, b, c, d)
     check(forAll(gen) { (a, b, c, d) =>
-      interval(a, b).intersects(interval(c, d)) == interval(c, d).intersects(interval(a, b))
+      Interval(a, b).intersects(Interval(c, d)) == Interval(c, d).intersects(Interval(a, b))
     })
   }
 
   test("intersects matches NumericRange") {
     val bound = small(-128, 127)
     check(forAll(bound, bound, bound, bound) { (a, b, c, d) =>
-      interval(a, b).intersects(interval(c, d)) == range(a, b).exists(range(c, d).contains)
+      Interval(a, b).intersects(Interval(c, d)) == range(a, b).exists(range(c, d).contains)
     })
   }
 
@@ -645,32 +640,32 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         (c, d) <- intervalGen
       yield (a, b, c, d)
     check(forAll(gen) { (a, b, c, d) =>
-      interval(a, b).intersect(interval(c, d)) == interval(c, d).intersect(interval(a, b))
+      Interval(a, b).intersect(Interval(c, d)) == Interval(c, d).intersect(Interval(a, b))
     })
   }
 
   test("intersect of overlapping intervals") {
     val gen =
       for
-        (a, b) <- shortIntervalGen
+        (a, b) <- intervalGen
         c <- Gen.choose(a, b)
-        d <- Gen.choose(c, b + fromInt(100))
+        d <- Gen.choose(c, num.max)
       yield (a, b, c, d)
-    check(forAll(gen) { (a, b, c, d) => interval(a, b).intersect(interval(c, d)) == interval(a max c, b min d) })
+    check(forAll(gen) { (a, b, c, d) => Interval(a, b).intersect(Interval(c, d)) == Interval(a max c, b min d) })
   }
 
   test("intersect of disjoint intervals is empty") {
     val gen =
       for
-        (a, b) <- shortIntervalGen
+        (a, b) <- growableIntervalGen
         gap <- small(1, 100)
         len <- small(1, 100)
       yield (a, b, b + gap, b + gap + len)
-    check(forAll(gen) { (a, b, c, d) => interval(a, b).intersect(interval(c, d)).isEmpty })
+    check(forAll(gen) { (a, b, c, d) => Interval(a, b).intersect(Interval(c, d)).isEmpty })
   }
 
   test("ordering matches tuple ordering") {
-    val gen = Gen.listOf(intervalGen).map(_.map(interval(_, _)))
+    val gen = Gen.listOf(intervalGen).map(_.map(Interval(_, _)))
     check(forAll(gen) { intervals =>
       intervals.sorted.map(i => (i.start, i.end)) == intervals.map(i => (i.start, i.end)).sorted
     })
@@ -795,7 +790,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
 
   test("clamp lands in the interval") {
     val gen = for (a, b) <- intervalGen; value <- arbitrary[N] yield (a, b, value)
-    check(forAll(gen) { (a, b, value) => interval(a, b).contains(interval(a, b).clamp(value)) })
+    check(forAll(gen) { (a, b, value) => Interval(a, b).contains(Interval(a, b).clamp(value)) })
   }
 
   test("clamp is between the clamped value and any value in the interval") {
@@ -806,14 +801,14 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         value <- arbitrary[N]
       yield (a, b, inside, value)
     check(forAll(gen) { (a, b, inside, value) =>
-      val clamped = interval(a, b).clamp(value)
+      val clamped = Interval(a, b).clamp(value)
       (inside min value) <= clamped && clamped <= (inside max value)
     })
   }
 
   test("wrap lands in the interval") {
     val gen = for (a, b) <- rangeIntervalGen; value <- arbitrary[N] yield (a, b, value)
-    check(forAll(gen) { (a, b, value) => interval(a, b).contains(interval(a, b).wrap(value)) })
+    check(forAll(gen) { (a, b, value) => Interval(a, b).contains(Interval(a, b).wrap(value)) })
   }
 
   test("wrap keeps the value's remainder modulo the length") {
@@ -824,8 +819,8 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
         value <- Gen.choose((start + min).max(min), (start + max).min(max))
       yield (a, b, num.fromBigInt(value))
     check(forAll(gen) { (a, b, value) =>
-      val length = interval(a, b).length
-      interval(a, b).wrap(value) +% length == value +% length
+      val length = Interval(a, b).length
+      Interval(a, b).wrap(value) +% length == value +% length
     })
   }
 
@@ -844,14 +839,14 @@ abstract class BoundedIntervalTest[N](using num: Num[N]) extends IntervalTest[N]
     check(forAll(Gen.choose(0, 100)) { (n: Int) =>
       // take one extra so an iterator that wraps around fails instead of looping forever
       val start = num.max - fromInt(n)
-      interval(start, num.max).iterator.take(n + 2).toSeq == range(start, num.max)
+      Interval(start, num.max).iterator.take(n + 2).toSeq == range(start, num.max)
     })
   }
 
   test("reverseIterator stops at the type's min") {
     check(forAll(Gen.choose(0, 100)) { (n: Int) =>
       val end = num.min + fromInt(n)
-      interval(num.min, end).reverseIterator.take(n + 2).toSeq == range(num.min, end).reverse
+      Interval(num.min, end).reverseIterator.take(n + 2).toSeq == range(num.min, end).reverse
     })
   }
 
@@ -859,11 +854,7 @@ class BigIntIntervalTest extends IntervalTest[BigInt]
 class IntIntervalTest extends BoundedIntervalTest[Int]
 class LongIntervalTest extends BoundedIntervalTest[Long]:
   val intSliceGen =
-    for
-      (a, b) <- edgeIntervalGen
-      from <- Gen.choose(-5, (b - a).toInt + 5)
-      until <- Gen.choose(-5, (b - a).toInt + 5)
-    yield (Interval(a, b), from, until)
+    for (a, b) <- intervalGen; from <- arbitrary[Int]; until <- arbitrary[Int] yield (Interval(a, b), from, until)
 
   test("slice(Int, Int) is slice(Long, Long)") {
     check(forAll(intSliceGen) { (i, from, until) => i.slice(from, until) == i.slice(from.toLong, until.toLong) })
