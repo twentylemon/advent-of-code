@@ -6,8 +6,7 @@ import scala.meta.*
   * by [[Rewriter]], with the file's imports. It leaves out:
   *   - the file's other code, so a template can share its file with other code;
   *   - the `scala.math` type classes' `Implicits` imports;
-  *   - the companion's givens and extensions, which [[Ops]] puts in the public `XOps` companion instead, so the copy
-  *     itself can be private;
+  *   - the companion's givens that don't bound `N`, which have nothing to specialize, so [[Ops]] writes them once;
   *   - the template's comments, since the copy is private and the public types carry the docs.
   */
 class CopyFile(templates: Templates, copy: PrimitiveCopy):
@@ -38,14 +37,14 @@ class CopyFile(templates: Templates, copy: PrimitiveCopy):
   private def kept(pkg: Pkg): Seq[Patch] = pkg.body.stats.flatMap {
     case imp: Import if isTypeClassOps(imp.pos.text) => Seq(dropLines(imp))
     case imp: Import => rewriter.patches(imp)
-    case companion: Defn.Object if copy.template.isPart(companion) => withoutImplicits(companion)
+    case companion: Defn.Object if copy.template.isPart(companion) => withoutUnbounded(companion)
     case stat if copy.template.isPart(stat) => rewriter.patches(stat)
     case stat => Seq(dropLines(stat))
   }
 
-  private def withoutImplicits(companion: Defn.Object): Seq[Patch] =
-    val (implicits, rest) = companion.templ.body.stats.partition(isImplicit)
-    implicits.map(dropLines) ++ rewriter.patches(companion.name) ++
+  private def withoutUnbounded(companion: Defn.Object): Seq[Patch] =
+    val (unbounded, rest) = companion.templ.body.stats.partition(stat => isImplicit(stat) && boundOf(stat).isEmpty)
+    unbounded.map(dropLines) ++ rewriter.patches(companion.name) ++
       companion.templ.inits.flatMap(rewriter.patches) ++ rest.flatMap(rewriter.patches)
 
   private def dropLines(tree: Tree) =
