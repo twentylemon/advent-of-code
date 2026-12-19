@@ -254,6 +254,10 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     j <- Gen.choose(-10000, 10000)
     if i != j
   yield i to j by (j - i).sign)
+  given Arbitrary[NumericRange[N]] = Arbitrary(for
+    (a, b) <- rangeIntervalGen
+    ascending <- arbitrary[Boolean]
+  yield if ascending then range(a, b) else NumericRange.inclusive(b, a, `-1`))
 
   test("apply builds the copy for the type") {
     check((a: N, b: N) =>
@@ -278,15 +282,13 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("Interval from NumericRange preserves values") {
-    check(forAll(rangeIntervalGen) { (a, b) => Interval(range(a, b)) == interval(a, b) })
+    check((range: NumericRange[N]) =>
+      Interval(range).toNumericRange == NumericRange.inclusive(range.min, range.max, `1`)
+    )
   }
 
   test("Interval from empty NumericRange is empty") {
     check((n: N) => Interval(NumericRange(n, n, `1`)).isEmpty)
-  }
-
-  test("Interval from descending Range normalizes to ascending") {
-    Interval[N](10 to 5 by -1) shouldBe Interval[N](5 to 10)
   }
 
   test("Interval rejects Range with step != 1 or -1") {
@@ -296,8 +298,8 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("Interval rejects NumericRange with step != 1 or -1") {
-    check(forAll(arbitrary[Range], Gen.choose(2, 100)) { (range, k) =>
-      Prop.throws(classOf[IllegalArgumentException])(Interval((range by range.step * k).toNumericRange[N]))
+    check(forAll(arbitrary[NumericRange[N]], Gen.choose(2, 100)) { (range, k) =>
+      Prop.throws(classOf[IllegalArgumentException])(Interval(range by range.step * fromInt(k)))
     })
   }
 
@@ -332,8 +334,17 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("contains matches NumericRange") {
-    val gen = for (a, b) <- rangeIntervalGen; x <- arbitrary[N] yield (a, b, x)
+    val gen =
+      for
+        (a, b) <- rangeIntervalGen
+        x <- Gen.oneOf(arbitrary[N], Gen.choose(a, b))
+      yield (a, b, x)
     check(forAll(gen) { (a, b, x) => interval(a, b).contains(x) == range(a, b).contains(x) })
+  }
+
+  test("contains every value from start to end, however long the interval") {
+    val gen = for (a, b) <- intervalGen; x <- Gen.choose(a, b) yield (a, b, x)
+    check(forAll(gen) { (a, b, x) => interval(a, b).contains(x) })
   }
 
   test("containsSlice matches NumericRange") {
