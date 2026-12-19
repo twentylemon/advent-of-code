@@ -686,21 +686,6 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     })
   }
 
-  test("iterator stops at the type's max") {
-    check(forAll(Gen.choose(0, 100)) { (n: Int) =>
-      // take one extra so an iterator that wraps around fails instead of looping forever
-      val start = num.max - fromInt(n)
-      interval(start, num.max).iterator.take(n + 2).toSeq == range(start, num.max)
-    })
-  }
-
-  test("reverseIterator stops at the type's min") {
-    check(forAll(Gen.choose(0, 100)) { (n: Int) =>
-      val end = num.min + fromInt(n)
-      interval(num.min, end).reverseIterator.take(n + 2).toSeq == range(num.min, end).reverse
-    })
-  }
-
   test("shift moves every value") {
     val gen = for (a, b) <- shortIntervalGen; n <- small(-1000, 1000) yield (a, b, n)
     check(forAll(gen) { (a, b, n) => Interval(a, b).shift(n).toSeq == range(a, b).map(_ + n) })
@@ -862,9 +847,27 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     )
   }
 
-class IntIntervalTest extends IntervalTest[Int]
+abstract class BoundedIntervalTest[N](using num: Num[N]) extends IntervalTest[N]:
+  import num.given
+
+  test("iterator stops at the type's max") {
+    check(forAll(Gen.choose(0, 100)) { (n: Int) =>
+      // take one extra so an iterator that wraps around fails instead of looping forever
+      val start = num.max - fromInt(n)
+      interval(start, num.max).iterator.take(n + 2).toSeq == range(start, num.max)
+    })
+  }
+
+  test("reverseIterator stops at the type's min") {
+    check(forAll(Gen.choose(0, 100)) { (n: Int) =>
+      val end = num.min + fromInt(n)
+      interval(num.min, end).reverseIterator.take(n + 2).toSeq == range(num.min, end).reverse
+    })
+  }
+
 class BigIntIntervalTest extends IntervalTest[BigInt]
-class LongIntervalTest extends IntervalTest[Long]:
+class IntIntervalTest extends BoundedIntervalTest[Int]
+class LongIntervalTest extends BoundedIntervalTest[Long]:
   val intSliceGen =
     for
       (a, b) <- shortIntervalGen
