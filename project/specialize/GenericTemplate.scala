@@ -34,17 +34,14 @@ case class Templates(all: Seq[GenericTemplate]):
   /** The template whose class is `name`, such as `GenericPoint`. */
   def named(name: String): Option[GenericTemplate] = all.find(name == "Generic" + _.name)
 
-  /** Whether `tree` mentions a template type, `X[N]` or `GenericX[N]`. */
-  def mentionedIn(tree: Tree, param: String): Boolean = retyped(tree, param)(_ => "") != tree.pos.text
+  /** The templates' public types in `tree`, such as `Point[N]`. */
+  def publicTypesIn(tree: Tree, param: String): Seq[Type.Apply] = tree.collect {
+    case applied: Type.Apply if isOnly(applied.argClause, param) && all.exists(_.name == applied.tpe.syntax) => applied
+  }
 
-  /** The text of `tree`, with each template type, `X[N]` or `GenericX[N]`, as `rename("X")`. */
+  /** The text of `tree`, with each template's public type `X[N]` as `rename("X")`. */
   def retyped(tree: Tree, param: String)(rename: String => String): String =
-    val patches = tree.collect {
-      case applied: Type.Apply if isOnly(applied.argClause, param) =>
-        val name = applied.tpe.syntax.stripPrefix("Generic")
-        Option.when(all.exists(_.name == name))(Patch(applied.pos.start, applied.pos.end, rename(name)))
-    }
-    patched(tree, patches.flatten)
+    patched(tree, publicTypesIn(tree, param).map(tpe => Patch(tpe.pos.start, tpe.pos.end, rename(tpe.tpe.syntax))))
 
 /** The class `Generic<name>` in `file`, whose type parameter `tparam` is `@specialize(primitives)`, and its companion.
   * `tree` is the whole file, and `dir` is its directory relative to the source root.
@@ -62,27 +59,23 @@ case class GenericTemplate(
   val source: String = tree.pos.input.text
   val pkg: String = tree.collect { case p: Pkg => p.ref.syntax }.head
 
+  private val stats: Seq[Stat] = tree.collect { case p: Pkg => p.body.stats }.flatten
+
   /** The file's imports, without the `scala.math` type classes' `Implicits`. */
-  val imports: Seq[String] = tree
-    .collect { case p: Pkg => p.body.stats.collect { case imp: Import => imp.pos.text } }
-    .flatten
-    .filterNot(isTypeClassOps)
-    .distinct
+  val imports: Seq[String] = stats.collect { case imp: Import => imp.pos.text }.filterNot(isTypeClassOps)
 
-  val parts: Seq[Stat] = partsIn(tree)
-
-  /** The template's class and companion, among the statements of `tree`, which is the template's file or a copy's. */
-  def partsIn(tree: Source): Seq[Stat] = tree.collect { case pkg: Pkg => pkg.body.stats.filter(isPart) }.flatten
+  /** The template's class and companion. */
+  val parts: Seq[Stat] = stats.filter(isPart)
 
   def isPart(stat: Stat): Boolean = stat match
     case cls: Defn.Class => cls.name.value == s"Generic$name"
     case obj: Defn.Object => obj.name.value == s"Generic$name"
     case _ => false
 
-  val companion: Option[Defn.Object] = parts.collectFirst { case obj: Defn.Object => obj }
+  private val companionStats: Seq[Stat] = parts.collect { case obj: Defn.Object => obj.templ.body.stats }.flatten
 
   /** The companion's givens and extensions. */
-  val implicits: Seq[Stat] = companion.toSeq.flatMap(_.templ.body.stats).filter(isImplicit)
+  val implicits: Seq[Stat] = companionStats.filter(isImplicit)
 
   /** The names of the methods whose only type parameter is `N`, such as `origin`. */
   val genericMethods: Set[String] = parts.flatMap(_.collect {
@@ -90,7 +83,7 @@ case class GenericTemplate(
       method.name.value
   }).toSet
 
-  val fields: Seq[Term.Param] = cls.ctor.paramClauses.headOption.toSeq.flatMap(_.values)
+  val fields: Seq[Param] = cls.ctor.paramClauses.headOption.toSeq.flatMap(_.values).map(Param(_))
 
   /** The class's public methods that don't override. */
   val methods: Seq[Defn.Def] = cls.templ.body.stats.collect {
@@ -112,19 +105,13 @@ case class GenericTemplate(
   private val docs =
     tree.tokens.collect { case comment: Token.Comment if comment.text.startsWith("/**") => comment }
 
-  /** The companion's public and package-private methods that don't override, and the class's own constructor unless
-    * it's private or the companion defines it as an `apply`.
-    */
+  /** The class's own constructor unless it's private, and the companion's public and package-private methods. */
   val constructors: Seq[Constructor] =
-    val companionMethods = companion.toSeq.flatMap(_.templ.body.stats.collect {
-      case method: Defn.Def if isOffered(method.mods) => constructor(method)
-    })
-    val inCompanion =
-      companionMethods.exists(m => m.name == "apply" && m.params.map(_.syntax) == fields.map(_.syntax))
-    val ctor =
-      if !isPublic(cls.ctor.mods) || inCompanion then Seq.empty
-      else Seq(Constructor("apply", fields, bounds(tparam), result = None, doc = None, privateWithin = None))
-    ctor ++ companionMethods
+    val ctor = Constructor("apply", fields, boundOf(tparam), result = None, doc = None, privateWithin = None)
+    val companionMethods = companionStats.collect {
+      case method: Defn.Def if isPublic(method.mods) || privateWithin(method.mods).isDefined => constructor(method)
+    }
+    Option.when(isPublic(cls.ctor.mods))(ctor).toSeq ++ companionMethods
 
   private def constructor(method: Defn.Def): Constructor =
     val qualified = s"$file: Generic$name.${method.name.value}"
@@ -137,14 +124,10 @@ case class GenericTemplate(
       .head
     val params = group.toSeq.flatMap(_.paramClauses) match
       case Seq() => Seq.empty
-      case Seq(clause) => clause.values
+      case Seq(clause) => clause.values.map(Param(_))
       case _ => sys.error(s"$qualified has more than one parameter list")
     val result = method.decltpe.getOrElse(sys.error(s"$qualified needs a result type"))
-    Constructor(method.name.value, params, bounds(methodParam), Some(result), doc(method), privateWithin(method.mods))
-
-  private def bounds(tparam: Type.Param) = tparam.bounds.context.map(_.syntax)
-
-  private def isOffered(mods: Seq[Mod]) = !overrides(mods) && (isPublic(mods) || privateWithin(mods).isDefined)
+    Constructor(method.name.value, params, boundOf(methodParam), Some(result), doc(method), privateWithin(method.mods))
 
   private def isPublic(mods: Seq[Mod]) = !mods.exists(mod => mod.is[Mod.Private] || mod.is[Mod.Protected])
 
@@ -161,13 +144,23 @@ case class PrimitiveCopy(template: GenericTemplate, primitive: Primitive):
   val name: String = s"${primitive.name}${template.name}"
   val source: String = Markers(template, primitive)
 
+object Param:
+  def apply(param: Term.Param): Param = Param(param.name.value, param.decltpe.get)
+
+/** A parameter of a method or a constructor. */
+case class Param(name: String, tpe: Type):
+  /** The parameter's type without the `*`, if it's repeated. */
+  def repeated: Option[Type] = tpe match
+    case Type.Repeated(tpe) => Some(tpe)
+    case _ => None
+
 /** A way to make an `X` that the object `X` offers: `result` is the declared result type, or `None` for the class's
   * own constructor, whose result is `X[N]`, and `privateWithin` is the package it's private to, if it isn't public.
   */
 case class Constructor(
     name: String,
-    params: Seq[Term.Param],
-    bounds: Seq[String],
+    params: Seq[Param],
+    bound: Option[String],
     result: Option[Type],
     doc: Option[String],
     privateWithin: Option[String],
@@ -202,6 +195,8 @@ def boundOf(stat: Stat): Option[String] =
     case alias: Defn.GivenAlias => alias.paramClauseGroups
     case group: Defn.ExtensionGroup => group.paramClauseGroup.toSeq
     case _ => Seq.empty
-  groups.flatMap(_.tparamClause.values).flatMap(_.bounds.context).headOption.map(_.syntax)
+  groups.flatMap(_.tparamClause.values).flatMap(boundOf).headOption
+
+def boundOf(tparam: Type.Param): Option[String] = tparam.bounds.context.headOption.map(_.syntax)
 
 def isTypeClassOps(imp: String): Boolean = imp.matches("""import scala\.math\.\w+\.Implicits\.\*""")
