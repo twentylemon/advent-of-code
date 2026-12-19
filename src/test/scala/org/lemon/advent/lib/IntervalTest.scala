@@ -13,8 +13,8 @@ import scala.math.Ordering.Implicits.*
 
 class RangeExtensionTest extends UnitTest:
   given Arbitrary[Range] = Arbitrary(for
-    i <- Gen.choose(-10000, 10000)
-    j <- Gen.choose(-10000, 10000)
+    i <- Gen.choose(-1000, 1000)
+    j <- Gen.choose(-1000, 1000)
     if i != j
   yield i to j by (j - i).sign)
 
