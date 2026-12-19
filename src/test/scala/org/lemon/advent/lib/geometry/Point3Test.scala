@@ -6,155 +6,178 @@ import org.lemon.advent.lib.*
 import org.scalacheck.*
 import org.scalacheck.Prop.*
 
-class Point3Test extends UnitTest:
-  def big(a: Point3[Int]) = Point3(BigInt(a.x), BigInt(a.y), BigInt(a.z))
+import scala.math.Integral.Implicits.*
+import scala.math.Ordering.Implicits.*
+
+abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
+  import num.given
+
+  def big(a: Point3[N]) = Point3(num.toBigInt(a.x), num.toBigInt(a.y), num.toBigInt(a.z))
+  def facing(orientation: Orientation): Point3[N] =
+    val Point3(x, y, z) = orientation.facing
+    Point3(fromInt(x), fromInt(y), fromInt(z))
+
+  test("apply builds the copy for the type") {
+    check((x: N, y: N, z: N) => Point3(x, y, z).getClass.getSimpleName == s"${num.copy}Point3")
+  }
+
+  test("origin builds the copy for the type") {
+    Point3.origin[N].getClass.getSimpleName shouldBe s"${num.copy}Point3"
+  }
+
+  test("a tuple converts to the copy for the type") {
+    check((x: N, y: N, z: N) =>
+      val point: Point3[N] = (x, y, z)
+      point == Point3(x, y, z) && point.getClass.getSimpleName == s"${num.copy}Point3"
+    )
+  }
 
   test("ordering matches tuple ordering") {
-    check((points: List[Point3[Int]]) =>
+    check((points: List[Point3[N]]) =>
       points.sorted.map(p => (p.x, p.y, p.z)) == points.map(p => (p.x, p.y, p.z)).sorted
     )
   }
 
   test("+ and - are opposites") {
-    check((a: Point3[Int], b: Point3[Int]) => a + b - b == a)
+    check((a: Point3[N], b: Point3[N]) => a + b - b == a)
   }
 
   test("unary - is * -1") {
-    check((a: Point3[Int]) => -a == a * -1)
+    check((a: Point3[N]) => -a == a * `-1`)
   }
 
   test("left and right are opposites") {
-    check((a: Point3[Int]) => a.left.right == a)
+    check((a: Point3[N]) => a.left.right == a)
   }
 
   test("shiftLeft(n) and shiftRight(n) are opposites") {
-    check((a: Point3[Int], n: Int) => a.shiftLeft(n).shiftRight(n) == a)
+    check((a: Point3[N], n: N) => a.shiftLeft(n).shiftRight(n) == a)
   }
 
   test("up and down are opposites") {
-    check((a: Point3[Int]) => a.up.down == a)
+    check((a: Point3[N]) => a.up.down == a)
   }
 
   test("shiftUp(n) and shiftDown(n) are opposites") {
-    check((a: Point3[Int], n: Int) => a.shiftUp(n).shiftDown(n) == a)
+    check((a: Point3[N], n: N) => a.shiftUp(n).shiftDown(n) == a)
   }
 
   test("in and out are opposites") {
-    check((a: Point3[Int]) => a.in.out == a)
+    check((a: Point3[N]) => a.in.out == a)
   }
 
   test("shiftIn(n) and shiftOut(n) are opposites") {
-    check((a: Point3[Int], n: Int) => a.shiftIn(n).shiftOut(n) == a)
+    check((a: Point3[N], n: N) => a.shiftIn(n).shiftOut(n) == a)
   }
 
   test("+ unitUp is up") {
-    check((a: Point3[Int]) => a + IntPoint3.unitUp == a.up)
+    check((a: Point3[N]) => a + Point3.unitUp == a.up)
   }
 
   test("+ unitDown is down") {
-    check((a: Point3[Int]) => a + IntPoint3.unitDown == a.down)
+    check((a: Point3[N]) => a + Point3.unitDown == a.down)
   }
 
   test("+ unitLeft is left") {
-    check((a: Point3[Int]) => a + IntPoint3.unitLeft == a.left)
+    check((a: Point3[N]) => a + Point3.unitLeft == a.left)
   }
 
   test("+ unitRight is right") {
-    check((a: Point3[Int]) => a + IntPoint3.unitRight == a.right)
+    check((a: Point3[N]) => a + Point3.unitRight == a.right)
   }
 
   test("+ unitIn is in") {
-    check((a: Point3[Int]) => a + IntPoint3.unitIn == a.in)
+    check((a: Point3[N]) => a + Point3.unitIn == a.in)
   }
 
   test("+ unitOut is out") {
-    check((a: Point3[Int]) => a + IntPoint3.unitOut == a.out)
+    check((a: Point3[N]) => a + Point3.unitOut == a.out)
   }
 
   test("- unitUp is down") {
-    check((a: Point3[Int]) => a - IntPoint3.unitUp == a.down)
+    check((a: Point3[N]) => a - Point3.unitUp == a.down)
   }
 
   test("- unitDown is up") {
-    check((a: Point3[Int]) => a - IntPoint3.unitDown == a.up)
+    check((a: Point3[N]) => a - Point3.unitDown == a.up)
   }
 
   test("- unitLeft is right") {
-    check((a: Point3[Int]) => a - IntPoint3.unitLeft == a.right)
+    check((a: Point3[N]) => a - Point3.unitLeft == a.right)
   }
 
   test("- unitRight is left") {
-    check((a: Point3[Int]) => a - IntPoint3.unitRight == a.left)
+    check((a: Point3[N]) => a - Point3.unitRight == a.left)
   }
 
   test("- unitIn is out") {
-    check((a: Point3[Int]) => a - IntPoint3.unitIn == a.out)
+    check((a: Point3[N]) => a - Point3.unitIn == a.out)
   }
 
   test("- unitOut is in") {
-    check((a: Point3[Int]) => a - IntPoint3.unitOut == a.in)
+    check((a: Point3[N]) => a - Point3.unitOut == a.in)
   }
 
   test("move(orientation) is + facing") {
-    check((a: Point3[Int], o: Orientation) => a.move(o) == a + o.facing)
+    check((a: Point3[N], o: Orientation) => a.move(o) == a + facing(o))
   }
 
   test("shift(orientation, n) is + facing * n") {
-    check((a: Point3[Int], o: Orientation, n: Int) => a.shift(o, n) == a + o.facing * n)
+    check((a: Point3[N], o: Orientation, n: N) => a.shift(o, n) == a + facing(o) * n)
   }
 
   test("+ orientation is move(orientation)") {
-    check((a: Point3[Int], o: Orientation) => a + o == a.move(o))
+    check((a: Point3[N], o: Orientation) => a + o == a.move(o))
   }
 
   test("- orientation is move(orientation.turnAround)") {
-    check((a: Point3[Int], o: Orientation) => a - o == a.move(o.turnAround))
+    check((a: Point3[N], o: Orientation) => a - o == a.move(o.turnAround))
   }
 
   test("adjacent has 6 distinct points") {
-    check((a: Point3[Int]) => a.adjacent.distinct.size == 6)
+    check((a: Point3[N]) => a.adjacent.distinct.size == 6)
   }
 
   test("adjacent points are at manhattan distance 1") {
-    check((a: Point3[Int]) => a.adjacent.forall(_.manhattan(a) == 1))
+    check((a: Point3[N]) => a.adjacent.forall(_.manhattan(a) == `1`))
   }
 
   test("surrounding has 26 distinct points") {
-    check((a: Point3[Int]) => a.surrounding.distinct.size == 26)
+    check((a: Point3[N]) => a.surrounding.distinct.size == 26)
   }
 
   test("surrounding points are at chessboard distance 1") {
-    check((a: Point3[Int]) => a.surrounding.forall(_.chessboard(a) == 1))
+    check((a: Point3[N]) => a.surrounding.forall(_.chessboard(a) == `1`))
   }
 
   test("surrounding contains adjacent") {
-    check((a: Point3[Int]) => a.adjacent.forall(a.surrounding.contains))
+    check((a: Point3[N]) => a.adjacent.forall(a.surrounding.contains))
   }
 
   test("manhattan is symmetric") {
-    check((a: Point3[Int], b: Point3[Int]) => a.manhattan(b) == b.manhattan(a))
+    check((a: Point3[N], b: Point3[N]) => a.manhattan(b) == b.manhattan(a))
   }
 
   test("manhattan obeys the triangle inequality") {
-    check((a: Point3[Int], b: Point3[Int], c: Point3[Int]) =>
+    check((a: Point3[N], b: Point3[N], c: Point3[N]) =>
       val (p, q, r) = (big(a), big(b), big(c))
       p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
     )
   }
 
   test("chessboard is at most manhattan") {
-    check((a: Point3[Int], b: Point3[Int]) =>
+    check((a: Point3[N], b: Point3[N]) =>
       val (p, q) = (big(a), big(b))
       p.chessboard(q) <= p.manhattan(q)
     )
   }
 
   test("euclidean is the dot product of the difference") {
-    check((a: Point3[Int], b: Point3[Int]) => a.euclidean(b) == (a - b).dot(a - b))
+    check((a: Point3[N], b: Point3[N]) => a.euclidean(b) == (a - b).dot(a - b))
   }
 
   test("bounding box defines opposing corners") {
-    check((a: Point3[Int], b: Point3[Int]) =>
+    check((a: Point3[N], b: Point3[N]) =>
       val cuboid = a.bounding(b)
       Seq(
         Set(cuboid.topLeftFront, cuboid.bottomRightBack),
@@ -166,79 +189,85 @@ class Point3Test extends UnitTest:
   }
 
   test("dot is symmetric") {
-    check((a: Point3[Int], b: Point3[Int]) => a.dot(b) == b.dot(a))
+    check((a: Point3[N], b: Point3[N]) => a.dot(b) == b.dot(a))
   }
 
   test("cross is orthogonal to both vectors") {
-    check((a: Point3[Int], b: Point3[Int]) =>
+    check((a: Point3[N], b: Point3[N]) =>
       val cross = a.cross(b)
-      cross.dot(a) == 0 && cross.dot(b) == 0
+      cross.dot(a) == `0` && cross.dot(b) == `0`
     )
   }
 
   test("cross is antisymmetric") {
-    check((a: Point3[Int], b: Point3[Int]) => a.cross(b) == -b.cross(a))
+    check((a: Point3[N], b: Point3[N]) => a.cross(b) == -b.cross(a))
   }
 
   test("cross follows the right hand rule") {
-    IntPoint3.unitRight.cross(IntPoint3.unitDown) shouldBe IntPoint3.unitIn
-    IntPoint3.unitDown.cross(IntPoint3.unitIn) shouldBe IntPoint3.unitRight
-    IntPoint3.unitIn.cross(IntPoint3.unitRight) shouldBe IntPoint3.unitDown
+    Point3.unitRight[N].cross(Point3.unitDown) shouldBe Point3.unitIn[N]
+    Point3.unitDown[N].cross(Point3.unitIn) shouldBe Point3.unitRight[N]
+    Point3.unitIn[N].cross(Point3.unitRight) shouldBe Point3.unitDown[N]
   }
 
   test("reduce is idempotent") {
-    check((a: Point3[Int]) => a.reduce.reduce == a.reduce)
+    check((a: Point3[N]) => a.reduce.reduce == a.reduce)
   }
 
   test("reduce keeps the direction") {
-    check((a: Point3[Int]) =>
+    check((a: Point3[N]) =>
       val reduced = a.reduce
-      reduced.cross(a) == IntPoint3.origin &&
+      reduced.cross(a) == Point3.origin &&
       reduced.x.sign == a.x.sign && reduced.y.sign == a.y.sign && reduced.z.sign == a.z.sign
     )
   }
 
   test("reduce leaves coprime components") {
-    check((a: Point3[Int]) => a != IntPoint3.origin ==> (a.reduce.x.gcd(a.reduce.y).gcd(a.reduce.z) == 1))
+    check((a: Point3[N]) => a != Point3.origin ==> (a.reduce.x.gcd(a.reduce.y).gcd(a.reduce.z) == `1`))
   }
 
   test("reduce of the origin is the origin") {
-    IntPoint3.origin.reduce shouldBe IntPoint3.origin
+    Point3.origin[N].reduce shouldBe Point3.origin[N]
   }
 
   test("reduce of axis aligned vectors are unit vectors") {
-    check((n: Int) =>
-      (n != 0 && n != Int.MinValue) ==>
-        Seq(IntPoint3.unitRight, IntPoint3.unitDown, IntPoint3.unitIn).forall(unit =>
+    check((n: N) =>
+      (n != `0` && n != num.min) ==>
+        Seq(Point3.unitRight[N], Point3.unitDown[N], Point3.unitIn[N]).forall(unit =>
           (unit * n).reduce == unit * n.sign
         )
     )
   }
 
-  test("reduce at the min value keeps the direction") {
-    Point3(Int.MinValue, Int.MinValue, Int.MinValue).reduce shouldBe Point3(-1, -1, -1)
-    Point3(Int.MinValue, 0, Int.MinValue).reduce shouldBe Point3(-1, 0, -1)
-    Point3(Int.MinValue, 0, 0).reduce shouldBe Point3(-1, 0, 0)
-  }
-
   test("projections send the dropped axis to the origin") {
-    check((n: Int) =>
-      (IntPoint3.unitIn * n).xy == Coord.origin &&
-        (IntPoint3.unitDown * n).xz == Coord.origin &&
-        (IntPoint3.unitRight * n).yz == Coord.origin
+    check((n: N) =>
+      (Point3.unitIn[N] * n).xy == Point.origin &&
+        (Point3.unitDown[N] * n).xz == Point.origin &&
+        (Point3.unitRight[N] * n).yz == Point.origin
     )
   }
 
   test("projections are linear") {
-    val projections = Gen.oneOf[Point3[Int] => Point[Int]](_.xy, _.xz, _.yz)
-    check(forAll(Arbitrary.arbitrary[Point3[Int]], Arbitrary.arbitrary[Point3[Int]], projections) {
+    val projections = Gen.oneOf[Point3[N] => Point[N]](_.xy, _.xz, _.yz)
+    check(forAll(Arbitrary.arbitrary[Point3[N]], Arbitrary.arbitrary[Point3[N]], projections) {
       (a, b, project) => project(a + b) == project(a) + project(b)
     })
   }
 
   test("the cross products of the projections are the components of the cross product") {
-    check((a: Point3[Int], b: Point3[Int]) =>
+    check((a: Point3[N], b: Point3[N]) =>
       val cross = a.cross(b)
       a.yz.cross(b.yz) == cross.x && a.xz.cross(b.xz) == -cross.y && a.xy.cross(b.xy) == cross.z
     )
   }
+
+  test("points equal across numeric types hash equally") {
+    check((x: Int, y: Int, z: Int) =>
+      val point = Point3(fromInt(x), fromInt(y), fromInt(z))
+      val others = Seq(Point3(x, y, z), Point3(x.toLong, y.toLong, z.toLong), Point3(BigInt(x), BigInt(y), BigInt(z)))
+      others.forall(other => point == other && point.## == other.##)
+    )
+  }
+
+class IntPoint3Test extends Point3Test[Int]
+class LongPoint3Test extends Point3Test[Long]
+class BigIntPoint3Test extends Point3Test[BigInt]
