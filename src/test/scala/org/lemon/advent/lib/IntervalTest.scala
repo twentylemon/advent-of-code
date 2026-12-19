@@ -40,12 +40,12 @@ class RangeExtensionTest extends UnitTest:
 abstract class TupleExtensionTest[N](using num: Num[N]) extends UnitTest:
   import num.given
 
-  test("toInterval creates empty interval when start > end") {
-    check((a: N, b: N) => a > b ==> (a, b).toInterval.isEmpty)
+  test("toInterval is empty exactly when start > end") {
+    check((a: N, b: N) => (a, b).toInterval.isEmpty == (a > b))
   }
 
   test("toInterval creates interval from tuple") {
-    check((a: N, b: N) => a <= b ==> { (a, b).toInterval.start == a && (a, b).toInterval.end == b })
+    check((a: N, b: N) => (a, b).toInterval.start == a && (a, b).toInterval.end == b)
   }
 
 class IntTupleExtensionTest extends TupleExtensionTest[Int]
