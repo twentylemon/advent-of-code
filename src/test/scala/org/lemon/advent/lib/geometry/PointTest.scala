@@ -432,6 +432,14 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
     )
   }
 
+  test("points equal across numeric types hash equally") {
+    check((x: Int, y: Int) =>
+      val point = Point(fromInt(x), fromInt(y))
+      val others = Seq(Point(x, y), Point(x.toLong, y.toLong), Point(BigInt(x), BigInt(y)))
+      others.forall(other => point == other && point.## == other.##)
+    )
+  }
+
 class IntPointTest extends PointTest[Int]
 class LongPointTest extends PointTest[Long]
 class BigIntPointTest extends PointTest[BigInt]
