@@ -10,7 +10,7 @@ import org.scalacheck.Prop.*
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) extends UnitTest:
+abstract class PointTest[N](using num: Num[N]) extends UnitTest:
   import num.given
 
   def big(point: Point[N]) = Point(num.toBigInt(point.x), num.toBigInt(point.y))

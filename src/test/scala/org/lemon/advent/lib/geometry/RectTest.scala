@@ -11,7 +11,7 @@ import org.scalacheck.Prop.*
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-abstract class RectTest[N](using num: Num[N], toIterator: Conversion[Rect[N], Iterator[Point[N]]]) extends UnitTest:
+abstract class RectTest[N](using num: Num[N]) extends UnitTest:
   import num.given
 
   val emptyRect: Gen[Rect[N]] =
