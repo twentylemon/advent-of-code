@@ -39,8 +39,8 @@ private object GenericInterval:
   given [N: Integral]: Ordering[Interval[N]] = Ordering.by[Interval[N], N](_.start).orElseBy(_.end)
 
   given Conversion[Range, Interval[Int]] = _.toInterval
-  given [N: Integral]: Conversion[NumericRange[N], Interval[N]] = GenericInterval(_)
-  given [N: Integral]: Conversion[(N, N), Interval[N]] = (tuple: (N, N)) => GenericInterval(tuple._1, tuple._2)
+  given [N: Integral]: Conversion[NumericRange[N], Interval[N]] = _.toInterval
+  given [N: Integral]: Conversion[(N, N), Interval[N]] = _.toInterval
 
 /** A discrete range of values between `start` and `end` inclusive.
   * Differs from a Range in that it is always inclusive and has a fixed step of 1.

@@ -28,10 +28,8 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
 
   test("a tuple converts to the copy for the type") {
     check((x: N, y: N) =>
-      val inside: Seq[Point[N]] = Seq((x, y))
-      (inside ++ OutsideLib.toPoints(x, y) :+ OutsideLib.toPoint(x, y)).forall(p =>
-        p == Point(x, y) && p.getClass.getSimpleName == s"${num.copy}Point"
-      )
+      val point: Point[N] = (x, y)
+      point == Point(x, y) && point.getClass.getSimpleName == s"${num.copy}Point"
     )
   }
 

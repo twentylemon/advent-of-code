@@ -7,7 +7,7 @@ import scala.math.Ordering.Implicits.*
 
 private object GenericPoint3:
   given [N: Integral]: Conversion[(N, N, N), Point3[N]] =
-    (coord: (N, N, N)) => GenericPoint3(x = coord._1, y = coord._2, z = coord._3)
+    (coord: (N, N, N)) => Point3(x = coord._1, y = coord._2, z = coord._3)
 
   given [N: Integral]: Ordering[Point3[N]] = Ordering.by[Point3[N], N](_.x).orElseBy(_.y).orElseBy(_.z)
 
