@@ -282,9 +282,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("Interval from NumericRange preserves values") {
-    check((range: NumericRange[N]) =>
-      Interval(range).toNumericRange == NumericRange.inclusive(range.min, range.max, `1`)
-    )
+    check((r: NumericRange[N]) => Interval(r).toNumericRange == range(r.min, r.max))
   }
 
   test("Interval from empty NumericRange is empty") {
