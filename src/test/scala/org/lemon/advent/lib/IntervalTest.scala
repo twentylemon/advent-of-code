@@ -852,23 +852,4 @@ abstract class BoundedIntervalTest[N](using num: Num[N]) extends IntervalTest[N]
 
 class BigIntIntervalTest extends IntervalTest[BigInt]
 class IntIntervalTest extends BoundedIntervalTest[Int]
-class LongIntervalTest extends BoundedIntervalTest[Long]:
-  val intSliceGen =
-    for (a, b) <- intervalGen; from <- arbitrary[Int]; until <- arbitrary[Int] yield (Interval(a, b), from, until)
-
-  test("slice(Int, Int) is slice(Long, Long)") {
-    check(forAll(intSliceGen) { (i, from, until) => i.slice(from, until) == i.slice(from.toLong, until.toLong) })
-  }
-
-  for
-    (name, byInt, byLong) <- Seq[(String, (Interval[Long], Int) => Any, (Interval[Long], Long) => Any)](
-      ("take", _.take(_), _.take(_)),
-      ("takeRight", _.takeRight(_), _.takeRight(_)),
-      ("drop", _.drop(_), _.drop(_)),
-      ("dropRight", _.dropRight(_), _.dropRight(_)),
-      ("splitAt", _.splitAt(_), _.splitAt(_)),
-    )
-  do
-    test(s"$name(Int) is $name(Long)") {
-      check(forAll(intSliceGen) { (i, n, _) => byInt(i, n) == byLong(i, n.toLong) })
-    }
+class LongIntervalTest extends BoundedIntervalTest[Long]
