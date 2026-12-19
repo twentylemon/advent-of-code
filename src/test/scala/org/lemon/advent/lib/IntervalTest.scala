@@ -240,7 +240,7 @@ class IntervalTest extends UnitTest:
   }
 
   test("Interval of Longs from Range preserves values") {
-    check((range: Range) => LongInterval(range) == Interval(range.min.toLong, range.max.toLong))
+    check((range: Range) => Interval[Long](range) == Interval(range.min.toLong, range.max.toLong))
   }
 
   test("Interval from empty Range is empty") {
@@ -800,4 +800,11 @@ class IntervalTest extends UnitTest:
       val length = interval(a, b).length
       interval(a, b).wrap(value) +% length == value +% length
     })
+  }
+
+  test("intervals equal across numeric types hash equally") {
+    check((start: Int, end: Int) =>
+      val (int, long) = (Interval(start, end), Interval(start.toLong, end.toLong))
+      int == long && int.## == long.##
+    )
   }

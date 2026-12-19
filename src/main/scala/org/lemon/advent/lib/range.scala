@@ -39,8 +39,8 @@ private object GenericInterval:
   given [N: Integral]: Ordering[Interval[N]] = Ordering.by[Interval[N], N](_.start).orElseBy(_.end)
 
   given Conversion[Range, Interval[Int]] = _.toInterval
-  given [N: Integral]: Conversion[NumericRange[N], Interval[N]] = GenericInterval(_)
-  given [N: Integral]: Conversion[(N, N), Interval[N]] = (tuple: (N, N)) => GenericInterval(tuple._1, tuple._2)
+  given [N: Integral]: Conversion[NumericRange[N], Interval[N]] = _.toInterval
+  given [N: Integral]: Conversion[(N, N), Interval[N]] = _.toInterval
 
 /** A discrete range of values between `start` and `end` inclusive.
   * Differs from a Range in that it is always inclusive and has a fixed step of 1.
@@ -203,6 +203,15 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
   def toNumericRange: NumericRange[N] = NumericRange.inclusive(start, end, `1`)
 
   override def toString: String = if isEmpty then "Interval.empty" else s"Interval($start..$end)"
+
+  override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntInterval => start == that.start && end == that.end
+    // specialize: [Long]
+    // case that: LongInterval => start == that.start && end == that.end
+    // specialize: end
+    case that: IntervalOps[?] => start == that.start && end == that.end
+    case _ => false
 
   override def hashCode: Int = start.## * 0x9e3779b9 + end.##
 
