@@ -203,7 +203,7 @@ abstract class CuboidTest[N](using num: Num[N]) extends UnitTest:
 
   test("translate moves every point") {
     val axis = Gen.chooseNum(num.min / fromInt(2), num.max / fromInt(2))
-    val offsets = Gen.zip(axis, axis, axis).map((x, y, z) => Point3(x, y, z))
+    val offsets = Gen.zip(axis, axis, axis).map(Point3(_, _, _))
     check(forAll(arbitrary[Cuboid[N]], offsets) { (cuboid, offset) =>
       cuboid.translate(offset).toSet == cuboid.map(_ + offset).toSet
     })
