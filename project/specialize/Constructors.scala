@@ -5,8 +5,8 @@ import scala.meta.*
 /** The object `X` in `X.scala`, with the template's [[GenericTemplate.constructors]]. Each gets an overload for each
   * copy and an `inline` one for any `N`:
   *   - a method private to a package, such as `private[lib]`, keeps that access;
-  *   - a method whose parameters don't mention `N` gets only the first copy's overload, and one without parameters
-  *     only the `inline` one, which takes `N` as a type argument;
+  *   - a method whose parameters don't mention `N` gets only the `inline` one, which takes `N` as a type argument. If
+  *     it has any parameters, `N` defaults to the first listed type, so `Interval(1 to 5)` is an `Interval[Int]`;
   *   - the `inline` one picks the copy by `N` where it's known, and otherwise by the `Integral` the caller passes.
   *
   * It has an `unapply` for each copy, so where `N` is known the extracted fields are primitive, and one for any `N`.
@@ -50,10 +50,8 @@ class Constructors(templates: Templates, template: GenericTemplate):
     * }}}
     */
   private def overloads(c: Constructor, base: String, single: Boolean): Seq[String] =
-    val mentions = c.params.exists(p => mentionsParam(p.decltpe.get))
-    val concrete = if c.params.isEmpty then Seq.empty else if mentions then primitives else primitives.take(1)
-    val generic = Option.when(c.params.isEmpty || mentions)(inlineOverload(c, base, single))
-    concrete.map(copyOverload(c, base, _)) ++ generic
+    val concrete = if infersParam(c) then primitives else Seq.empty
+    concrete.map(copyOverload(c, base, _)) :+ inlineOverload(c, base, single)
 
   /** {{{
     *   ${copied-docs}
@@ -83,11 +81,13 @@ class Constructors(templates: Templates, template: GenericTemplate):
     val shadowed = s"${template.file}: Generic$name.${c.name}'s parameter `$value` would be shadowed"
     require(!c.params.exists(_.name.value == value), s"$shadowed in the generated $name.${c.name}")
     val params = args(c)(p => s"${p.name.value}: ${opsText(p.decltpe.get)}")
+    val default =
+      if c.params.isEmpty || infersParam(c) then "" else s"(using DefaultsTo[$param, ${primitives.head.name}])"
     val calls = primitives.map(primitive => primitive -> copyCall(c, primitive))
     val cases = calls.map((primitive, call) => s"      case _: ${primitive.name} => $call")
     val targetName = if single then "" else s"""  @targetName("$base")\n"""
     val result = c.result.fold(s"$name[$param]")(publicText(_))
-    val signature = s"${doc(c)}$targetName  ${access(c)}inline def ${c.name}[$param]$params: $result ="
+    val signature = s"${doc(c)}$targetName  ${access(c)}inline def ${c.name}[$param]$params$default: $result ="
     val body = s"    val $value = inline erasedValue[$param] match" +: (cases ++ fallback(c, calls)) :+
       s"    $value.asInstanceOf[$result]"
     (signature +: body).mkString("\n")
@@ -159,6 +159,8 @@ class Constructors(templates: Templates, template: GenericTemplate):
         Patch(applied.pos.start, applied.pos.end, s"${publicName(applied.tpe)}Ops[$param]")
     }
     patched(tree, patches)
+
+  private def infersParam(c: Constructor) = c.params.exists(p => mentionsParam(p.decltpe.get))
 
   private def mentionsParam(tree: Tree) = tree.collect { case t: Type.Name if t.value == param => t }.nonEmpty
 
