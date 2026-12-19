@@ -13,9 +13,6 @@ import scala.math.Ordering.Implicits.*
 abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) extends UnitTest:
   import num.given
 
-  given Arbitrary[Point[N]] = Arbitrary(Gen.resultOf((x: N, y: N) => Point(x, y)))
-  given Shrink[Point[N]] = Shrink { case Point(x, y) => Shrink.shrink((x, y)).map(Point(_, _)) }
-
   def big(point: Point[N]) = Point(num.toBigInt(point.x), num.toBigInt(point.y))
   def unitVector(direction: Direction): Point[N] =
     val Coord(x, y) = direction.unitVector
@@ -428,7 +425,7 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
 
   test("reduce of axis aligned vectors are unit vectors") {
     check((dir: Direction, n: N) =>
-      (n != `0` && !num.min.contains(n)) ==> ((unitVector(dir) * n).reduce == unitVector(dir) * n.sign)
+      (n != `0` && n != num.min) ==> ((unitVector(dir) * n).reduce == unitVector(dir) * n.sign)
     )
   }
 
