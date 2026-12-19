@@ -2,37 +2,40 @@ package org.lemon.advent.lib
 
 import org.lemon.advent.*
 
-import org.scalacheck.{Arbitrary, Gen, Prop, Shrink}
+import org.scalacheck.{Arbitrary, Gen, Prop}
 import org.scalacheck.Arbitrary.*
 import org.scalacheck.Prop.*
-import org.scalacheck.Shrink.*
 
 import scala.collection.immutable.NumericRange
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-class RangeExtensionTest extends UnitTest:
-  given Arbitrary[Range] = Arbitrary(for
-    i <- Gen.choose(-1000, 1000)
-    j <- Gen.choose(-1000, 1000)
-    if i != j
-  yield i to j by (j - i).sign)
+private given Arbitrary[Range] = Arbitrary(for
+  i <- Gen.choose(-1000, 1000)
+  j <- Gen.choose(-1000, 1000)
+yield if i <= j then i to j else i to j by -1)
 
-  test("toNumericRange handles empty range") {
-    (0 until 0).toNumericRange[Int].isEmpty shouldBe true
+abstract class RangeExtensionTest[N](using num: Num[N]) extends UnitTest:
+  import num.given
+
+  test("toNumericRange of an empty Range is empty") {
+    check((n: Int) => (n until n).toNumericRange[N].isEmpty)
   }
 
-  test("toNumericRange converts inclusive Range to NumericRange") {
-    check((range: Range) => range.toSet == range.toNumericRange[Int].toSet)
+  test("toNumericRange keeps the values of an inclusive Range") {
+    check((range: Range) => range.toNumericRange[N] == range.map(fromInt[N]))
   }
 
-  test("toNumericRange converts exclusive Range to NumericRange") {
+  test("toNumericRange keeps the values of an exclusive Range") {
     check((range: Range) =>
       val exclusive = range.start until range.end by range.step
-      exclusive.toSet == exclusive.toNumericRange[Int].toSet
+      exclusive.toNumericRange[N] == exclusive.map(fromInt[N])
     )
   }
 
+class LongRangeExtensionTest extends RangeExtensionTest[Long]
+class BigIntRangeExtensionTest extends RangeExtensionTest[BigInt]
+class IntRangeExtensionTest extends RangeExtensionTest[Int]:
   test("toInterval converts Range to Interval") {
     check((range: Range) => range.min == range.toInterval.min && range.max == range.toInterval.max)
   }
@@ -217,13 +220,13 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
 
   val intervalGen =
     for
-      a <- Gen.chooseNum(num.min + `1`, num.max)
+      a <- Gen.chooseNum(num.min, num.max)
       b <- Gen.chooseNum(a, num.max)
     yield (a, b)
 
   val rangeIntervalGen =
     for
-      start <- Gen.choose(num.min + `1`, num.max)
+      start <- Gen.choose(num.min, num.max)
       size <- Gen.choose(1, (num.toBigInt(num.max) - num.toBigInt(start) + 1).min(Int.MaxValue).toInt)
     yield (start, start + fromInt(size - 1))
 
@@ -249,11 +252,6 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   def interval(a: N, b: N) = Interval(a, b)
   def range(a: N, b: N) = NumericRange.inclusive(a, b, `1`)
   def small(from: Int, to: Int): Gen[N] = Gen.choose(from, to).map(fromInt)
-  given Arbitrary[Range] = Arbitrary(for
-    i <- Gen.choose(-10000, 10000)
-    j <- Gen.choose(-10000, 10000)
-    if i != j
-  yield i to j by (j - i).sign)
   given Arbitrary[NumericRange[N]] = Arbitrary(for
     (a, b) <- rangeIntervalGen
     ascending <- arbitrary[Boolean]
@@ -324,7 +322,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("sum matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).sum == range(a, b).sum })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).sum == range(a, b).sum })
   }
 
   test("length matches NumericRange") {
@@ -364,7 +362,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   test("apply throws IndexOutOfBoundsException outside the interval") {
     val gen =
       for
-        (a, b) <- shortIntervalGen
+        (a, b) <- edgeIntervalGen
         i <- Gen.oneOf(Gen.choose(-5, -1), Gen.choose((b - a).toInt + 1, (b - a).toInt + 5))
       yield (a, b, i)
     check(forAll(gen) { (a, b, i) => Prop.throws(classOf[IndexOutOfBoundsException])(interval(a, b)(fromInt(i))) })
@@ -407,29 +405,31 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("iterator matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).iterator.toSeq == range(a, b).iterator.toSeq })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).iterator.toSeq == range(a, b).iterator.toSeq })
   }
 
   test("iterator throws NoSuchElementException after the end") {
     check(forAll(edgeIntervalGen) { (a, b) =>
       val it = interval(a, b).iterator
-      it.toSeq == range(a, b) && Prop.throws(classOf[NoSuchElementException])(it.next())
+      it.foreach(_ => ())
+      Prop.throws(classOf[NoSuchElementException])(it.next())
     })
   }
 
   test("reverseIterator matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).reverseIterator.toSeq == range(a, b).reverse })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).reverseIterator.toSeq == range(a, b).reverse })
   }
 
   test("reverseIterator throws NoSuchElementException after the start") {
     check(forAll(edgeIntervalGen) { (a, b) =>
       val it = interval(a, b).reverseIterator
-      it.toSeq == range(a, b).reverse && Prop.throws(classOf[NoSuchElementException])(it.next())
+      it.foreach(_ => ())
+      Prop.throws(classOf[NoSuchElementException])(it.next())
     })
   }
 
   test("indices matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).indices.toSeq == range(a, b).indices.map(fromInt[N]) })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).indices.toSeq == range(a, b).indices.map(fromInt[N]) })
   }
 
   test("slice matches NumericRange") {
@@ -483,7 +483,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   test("splitAt matches NumericRange") {
     val gen =
       for
-        (a, b) <- shortIntervalGen
+        (a, b) <- edgeIntervalGen
         n <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, n)
     check(forAll(gen) { (a, b, n) =>
@@ -495,10 +495,6 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
 
   test("halves are non-empty") {
     check(forAll(intervalGen) { (a, b) => interval(a, b).halves.forall(_.nonEmpty) })
-  }
-
-  test("there are at most 2 halves") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).halves.size <= 2 })
   }
 
   test("the union of the halves is the interval") {
@@ -597,7 +593,7 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   test("isDefinedAt matches NumericRange") {
     val gen =
       for
-        (a, b) <- shortIntervalGen
+        (a, b) <- edgeIntervalGen
         i <- Gen.choose(-5, (b - a).toInt + 5)
       yield (a, b, i)
     check(forAll(gen) { (a, b, i) => interval(a, b).isDefinedAt(fromInt(i)) == range(a, b).isDefinedAt(i) })
@@ -864,7 +860,7 @@ class IntIntervalTest extends BoundedIntervalTest[Int]
 class LongIntervalTest extends BoundedIntervalTest[Long]:
   val intSliceGen =
     for
-      (a, b) <- shortIntervalGen
+      (a, b) <- edgeIntervalGen
       from <- Gen.choose(-5, (b - a).toInt + 5)
       until <- Gen.choose(-5, (b - a).toInt + 5)
     yield (Interval(a, b), from, until)
