@@ -314,9 +314,7 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   }
 
   test("rotateLeft four times is identity") {
-    check((point: Point[N]) =>
-      point.rotateLeft.rotateLeft.rotateLeft.rotateLeft == point
-    )
+    check((point: Point[N]) => point.rotateLeft.rotateLeft.rotateLeft.rotateLeft == point)
   }
 
   test("rotateRight three times is rotateLeft") {
