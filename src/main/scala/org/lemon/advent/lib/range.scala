@@ -38,7 +38,7 @@ private object GenericInterval:
 
   given [N: Integral]: Ordering[Interval[N]] = Ordering.by[Interval[N], N](_.start).orElseBy(_.end)
 
-  given [N: Integral]: Conversion[Range, Interval[N]] = GenericInterval[N](_)
+  given Conversion[Range, Interval[Int]] = _.toInterval
   given [N: Integral]: Conversion[NumericRange[N], Interval[N]] = GenericInterval(_)
   given [N: Integral]: Conversion[(N, N), Interval[N]] = (tuple: (N, N)) => GenericInterval(tuple._1, tuple._2)
 

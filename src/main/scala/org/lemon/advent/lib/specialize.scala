@@ -82,8 +82,8 @@ import scala.annotation.StaticAnnotation
   *
   * === 4. The companion ===
   * The companion's methods declare `[N: Integral]`, as `origin` does. The object `Point` gets each of them, and picks
-  * the copy by `N`. Its givens and extensions, such as the `Ordering`, go to `PointOps`'s companion, once per copy,
-  * where the compiler finds them for a `Point[Int]` or a `Point[Long]`.
+  * the copy by `N`. Its givens and extensions, such as the `Ordering`, go to the copies' companions, and `PointOps`'s
+  * companion picks one by `N` in the same way. The compiler finds them there for a `Point` of any type.
   *
   * === 5. Code for some copies only ===
   * A line ending in `// specialize: override [Int]` gets `override` in the listed copies. `Interval` needs it, because
