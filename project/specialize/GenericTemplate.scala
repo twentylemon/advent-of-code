@@ -34,6 +34,9 @@ case class Templates(all: Seq[GenericTemplate]):
   /** The template whose class is `name`, such as `GenericPoint`. */
   def named(name: String): Option[GenericTemplate] = all.find(name == "Generic" + _.name)
 
+  /** Whether `tree` mentions a template type, `X[N]` or `GenericX[N]`. */
+  def mentionedIn(tree: Tree, param: String): Boolean = retyped(tree, param)(_ => "") != tree.pos.text
+
   /** The text of `tree`, with each template type, `X[N]` or `GenericX[N]`, as `rename("X")`. */
   def retyped(tree: Tree, param: String)(rename: String => String): String =
     val patches = tree.collect {
@@ -94,6 +97,11 @@ case class GenericTemplate(
     case method: Defn.Def if isPublic(method.mods) && !overrides(method.mods) =>
       if method.decltpe.isEmpty then sys.error(s"Generic$name.${method.name.value} needs a result type")
       method
+  }
+
+  /** The class's public methods that override and declare a result type. */
+  val overriding: Seq[Defn.Def] = cls.templ.body.stats.collect {
+    case method: Defn.Def if isPublic(method.mods) && overrides(method.mods) && method.decltpe.isDefined => method
   }
 
   /** The doc comment directly before `tree`, if it has one. */

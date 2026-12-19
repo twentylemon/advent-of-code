@@ -5,7 +5,8 @@ import scala.meta.*
 /** The trait `XOps[N]` and its companion, in `X.scala`:
   *   - the trait declares the template class's fields and its public methods that don't override, with their docs and
   *     the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The template extends
-  *     `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`;
+  *     `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`. It also overrides
+  *     the parents' methods that return one of those in the template, such as `Interval`'s `tail`;
   *   - the companion converts the template to its public type, for the template's own code, and offers the givens and
   *     extensions of the template's companion for any `N`. The ones that bound `N` [[Dispatch]] to the copies'.
   */
@@ -30,7 +31,7 @@ class Ops(templates: Templates, template: GenericTemplate):
     val ops = Seq(
       s"/** The members of [[$name]] that are available for any `$param`. */",
       s"trait ${name}Ops[$param] extends ${parents.mkString(" with ")}:",
-    ) ++ fields ++ methods
+    ) ++ fields ++ methods ++ narrowed
     val companion = s"object ${name}Ops:" +: (conversion +: implicits)
     Seq(ops, companion).map(_.mkString("\n")).mkString("\n\n")
 
@@ -74,7 +75,19 @@ class Ops(templates: Templates, template: GenericTemplate):
     *   def unary_- : Point[N]
     * }}}
     */
-  private def methods: Seq[String] = template.methods.map { method =>
+  private def methods: Seq[String] = template.methods.map(declaration(_, "def"))
+
+  /** A parent has a body for these, so Scala needs one here too. It never runs, because the template and its copies
+    * override it.
+    * {{{
+    *   override def tail: Interval[N] = ???
+    * }}}
+    */
+  private def narrowed: Seq[String] = template.overriding
+    .filter(method => templates.mentionedIn(method.decltpe.get, param))
+    .map(declaration(_, "override def") + " = ???")
+
+  private def declaration(method: Defn.Def, keyword: String): String =
     val doc = template.doc(method).map(doc => s"  $doc\n").getOrElse("")
     val annotations = method.mods.collect { case annot: Mod.Annot => s"  ${annot.pos.text}\n" }.mkString
     val group = method.paramClauseGroups.headOption
@@ -82,8 +95,7 @@ class Ops(templates: Templates, template: GenericTemplate):
     val params = group.map(_.paramClauses.map(clause).mkString).getOrElse("")
     val signature = s"${method.name.value}$tparams$params"
     val colon = if signature.last.isLetterOrDigit || signature.last == ')' || signature.last == ']' then ":" else " :"
-    s"$doc$annotations  def $signature$colon ${publicText(method.decltpe.get)}"
-  }
+    s"$doc$annotations  $keyword $signature$colon ${publicText(method.decltpe.get)}"
 
   /** {{{
     * (direction: Direction, n: N)
