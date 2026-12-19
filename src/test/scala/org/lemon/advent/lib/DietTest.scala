@@ -101,9 +101,15 @@ abstract class DietTest[N](using num: Num[N]) extends UnitTest:
         from <- block
         length <- Gen.choose(0, 20).map(fromInt[N])
         to = if from > lastBlock - length then lastBlock else from + length
-        blocks <- Gen.oneOf(Interval(from, to), Interval(to, from))
-      yield blocks
+        empty <- Gen.prob(0.1)
+      yield if empty then Interval(to, from) else Interval(from, to)
     val value = Gen.oneOf(block.map(first), block.map(last), block.flatMap(b => Gen.choose(first(b), last(b))))
+    val containsRange =
+      for
+        a <- value
+        b <- value
+        empty <- Gen.prob(0.1)
+      yield if empty then ContainsRange(a max b, a min b) else ContainsRange(a min b, a max b)
 
     override def canCreateNewSut(newState: State, initSuts: Iterable[State], runningSuts: Iterable[Sut]) = true
     override def newSut(state: State) =
@@ -119,7 +125,7 @@ abstract class DietTest[N](using num: Num[N]) extends UnitTest:
         Gen.listOf(blocks).map(Intersect(_)),
         Gen.listOf(blocks).map(Diff(_)),
         value.map(Contains(_)),
-        Gen.zip(value, value).map(ContainsRange(_, _)),
+        containsRange,
         Gen.const(IsEmpty),
         Gen.const(NonEmpty),
         Gen.const(Min),
