@@ -293,7 +293,7 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
       val metric = metrics(name)
       val square = Rect(Interval(point.x - d, point.x + d), Interval(point.y - d, point.y + d))
       val within = point.within(d, metric).toSeq
-      within.distinct == within && within.toSet == square.iterator.filter(metric(point, _) <= d).toSet
+      within.distinct == within && within.toSet == square.filter(metric(point, _) <= d).toSet
     })
   }
 
