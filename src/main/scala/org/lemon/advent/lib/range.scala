@@ -204,6 +204,15 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
 
   override def toString: String = if isEmpty then "Interval.empty" else s"Interval($start..$end)"
 
+  override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntInterval => start == that.start && end == that.end
+    // specialize: [Long]
+    // case that: LongInterval => start == that.start && end == that.end
+    // specialize: end
+    case that: IntervalOps[?] => start == that.start && end == that.end
+    case _ => false
+
   override def hashCode: Int = start.## * 0x9e3779b9 + end.##
 
 private object GenericDiet:

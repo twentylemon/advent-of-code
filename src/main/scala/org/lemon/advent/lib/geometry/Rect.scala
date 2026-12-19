@@ -169,4 +169,8 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
 
   def show(point2Char: Point[N] => Char): String = rows.map(_.map(point2Char).mkString + "\n").mkString
 
+  override def equals(that: Any): Boolean = that match
+    case that: RectOps[?] => xRange == that.xRange && yRange == that.yRange
+    case _ => false
+
   override def hashCode: Int = xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##
