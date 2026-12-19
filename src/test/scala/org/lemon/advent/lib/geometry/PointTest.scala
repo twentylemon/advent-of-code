@@ -13,11 +13,6 @@ import scala.math.Ordering.Implicits.*
 abstract class PointTest[N](using num: Num[N]) extends UnitTest:
   import num.given
 
-  def big(point: Point[N]) = Point(num.toBigInt(point.x), num.toBigInt(point.y))
-  def unitVector(direction: Direction): Point[N] =
-    val Coord(x, y) = direction.unitVector
-    Point(fromInt(x), fromInt(y))
-
   test("apply builds the copy for the type") {
     check((x: N, y: N) => Point(x, y).getClass.getSimpleName == s"${num.copy}Point")
   }
@@ -31,6 +26,10 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
       val point: Point[N] = (x, y)
       point == Point(x, y) && point.getClass.getSimpleName == s"${num.copy}Point"
     )
+  }
+
+  test("to builds the copy for the type") {
+    check((x: Int, y: Int) => Point(x, y).to[N].getClass.getSimpleName == s"${num.copy}Point")
   }
 
   test("ordering matches tuple ordering") {
@@ -196,14 +195,14 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
 
   test("manhattan obeys the triangle inequality") {
     check((a: Point[N], b: Point[N], c: Point[N]) =>
-      val (p, q, r) = (big(a), big(b), big(c))
+      val (p, q, r) = (a.to[BigInt], b.to[BigInt], c.to[BigInt])
       p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
     )
   }
 
   test("chessboard is at most manhattan") {
     check((a: Point[N], b: Point[N]) =>
-      val (p, q) = (big(a), big(b))
+      val (p, q) = (a.to[BigInt], b.to[BigInt])
       p.chessboard(q) <= p.manhattan(q)
     )
   }
@@ -309,8 +308,8 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
     (src, dest) <- Seq((Direction.Up, Direction.Left), (Direction.Down, Direction.Right))
   do
     test(s"flip mirrors $src and $dest") {
-      unitVector(src).flip shouldBe unitVector(dest)
-      unitVector(dest).flip shouldBe unitVector(src)
+      src.unitVector.to[N].flip shouldBe dest.unitVector.to[N]
+      dest.unitVector.to[N].flip shouldBe src.unitVector.to[N]
     }
 
   test("rotateRight four times is identity") {
@@ -334,11 +333,11 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("rotateRight turns right") {
-    check((dir: Direction) => unitVector(dir).rotateRight == unitVector(dir.turnRight))
+    check((dir: Direction) => dir.unitVector.to[N].rotateRight == dir.turnRight.unitVector.to[N])
   }
 
   test("rotateLeft turns left") {
-    check((dir: Direction) => unitVector(dir).rotateLeft == unitVector(dir.turnLeft))
+    check((dir: Direction) => dir.unitVector.to[N].rotateLeft == dir.turnLeft.unitVector.to[N])
   }
 
   test("rotateRight around center four times is identity") {
@@ -387,24 +386,24 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
 
   test("cross with the rotateRight is positive") {
     check((point: Point[N]) =>
-      val p = big(point)
+      val p = point.to[BigInt]
       point != Point.origin ==> (p.cross(p.rotateRight) > 0)
     )
   }
 
   test("cross with the rotateLeft is negative") {
     check((point: Point[N]) =>
-      val p = big(point)
+      val p = point.to[BigInt]
       point != Point.origin ==> (p.cross(p.rotateLeft) < 0)
     )
   }
 
   test("cross with the turnRight is 1") {
-    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnRight)) == `1`)
+    check((dir: Direction) => dir.unitVector.to[N].cross(dir.turnRight.unitVector.to[N]) == `1`)
   }
 
   test("cross with the turnLeft is -1") {
-    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnLeft)) == `-1`)
+    check((dir: Direction) => dir.unitVector.to[N].cross(dir.turnLeft.unitVector.to[N]) == `-1`)
   }
 
   test("reduce is idempotent") {
@@ -432,8 +431,20 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
 
   test("reduce of axis aligned vectors are unit vectors") {
     check((dir: Direction, n: N) =>
-      (n != `0` && n != num.min) ==> ((unitVector(dir) * n).reduce == unitVector(dir) * n.sign)
+      (n != `0` && n != num.min) ==> ((dir.unitVector.to[N] * n).reduce == dir.unitVector.to[N] * n.sign)
     )
+  }
+
+  test("to the same type is identity") {
+    check((point: Point[N]) => point.to[N] == point)
+  }
+
+  test("to[BigInt] and back is identity") {
+    check((point: Point[N]) => point.to[BigInt].to[N] == point)
+  }
+
+  test("to[BigInt] preserves coordinates") {
+    check((point: Point[N]) => point.to[BigInt] == Point(num.toBigInt(point.x), num.toBigInt(point.y)))
   }
 
   test("points equal across numeric types hash equally") {

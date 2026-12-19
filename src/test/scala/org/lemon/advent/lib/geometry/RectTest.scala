@@ -38,6 +38,8 @@ abstract class RectTest[N](using num: Num[N]) extends UnitTest:
         Rect(x.length, y.length),
         Rect(rect.corners),
         Rect(rect.corners.map(_ -> 1).toMap),
+        Rect[N](Seq(Seq(1))),
+        Rect[N](Seq("1")),
       ).forall(_.getClass.getSimpleName == s"${num.copy}Rect")
     )
   }
@@ -388,7 +390,7 @@ abstract class RectTest[N](using num: Num[N]) extends UnitTest:
 
   test("translate moves every point") {
     val axis = Gen.chooseNum(num.min / fromInt(2), num.max / fromInt(2))
-    val offsets = Gen.zip(axis, axis).map((x, y) => Point(x, y))
+    val offsets = Gen.zip(axis, axis).map(Point(_, _))
     check(forAll(arbitrary[Rect[N]], offsets) { (rect, offset) =>
       rect.translate(offset).toSet == rect.map(_ + offset).toSet
     })

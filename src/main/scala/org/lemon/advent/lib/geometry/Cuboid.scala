@@ -5,28 +5,17 @@ import org.lemon.advent.lib.*
 import scala.math.Integral.Implicits.*
 
 private object GenericCuboid:
-  def apply[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange: Interval[N]): Cuboid[N] =
-    new GenericCuboid(xRange, yRange, zRange)
-
   /** @return the smallest cuboid enclosing all the points */
   def apply[N: Integral](points: Iterable[Point3[N]]): Cuboid[N] =
     val (xs, ys, zs) = (points.map(_.x), points.map(_.y), points.map(_.z))
-    GenericCuboid(
-      GenericInterval(xs.min, xs.max),
-      GenericInterval(ys.min, ys.max),
-      GenericInterval(zs.min, zs.max),
-    )
+    Cuboid(Interval(xs.min, xs.max), Interval(ys.min, ys.max), Interval(zs.min, zs.max))
 
   def apply[N: Integral](xRange: Range, yRange: Range, zRange: Range): Cuboid[N] =
-    GenericCuboid(GenericInterval[N](xRange), GenericInterval[N](yRange), GenericInterval[N](zRange))
+    Cuboid(Interval[N](xRange), Interval[N](yRange), Interval[N](zRange))
 
   /** @return a cuboid of the given size, starting at the origin */
   def apply[N: Integral](width: N, height: N, depth: N): Cuboid[N] =
-    GenericCuboid(
-      GenericInterval(`0`, width - `1`),
-      GenericInterval(`0`, height - `1`),
-      GenericInterval(`0`, depth - `1`),
-    )
+    Cuboid(Interval(`0`, width - `1`), Interval(`0`, height - `1`), Interval(`0`, depth - `1`))
 
   given [N]: Conversion[Cuboid[N], Iterator[Point3[N]]] = _.iterator
 
@@ -39,7 +28,7 @@ private object GenericCuboid:
 private case class GenericCuboid[@specialize(Int, Long) N: Integral](
     xRange: Interval[N],
     yRange: Interval[N],
-    zRange: Interval[N]
+    zRange: Interval[N],
 ) extends CuboidOps[N]:
   def left: N = xRange.min
   def right: N = xRange.max
@@ -103,8 +92,7 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
     * the middle slice is in the left, top, or front octants.
     * @return the non-empty octants of this cuboid
     */
-  def octants: Seq[Cuboid[N]] =
-    for x <- xRange.halves; y <- yRange.halves; z <- zRange.halves yield Cuboid(x, y, z)
+  def octants: Seq[Cuboid[N]] = for x <- xRange.halves; y <- yRange.halves; z <- zRange.halves yield Cuboid(x, y, z)
 
   def expand(n: N): Cuboid[N] = Cuboid(xRange.expand(n), yRange.expand(n), zRange.expand(n))
   def contract(n: N): Cuboid[N] = Cuboid(xRange.contract(n), yRange.contract(n), zRange.contract(n))
@@ -120,8 +108,7 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
     xRange.intersects(rhs.xRange) && yRange.intersects(rhs.yRange) && zRange.intersects(rhs.zRange)
   def intersects(rhs: Cuboid[N]): Boolean = overlaps(rhs)
 
-  def intersect(rhs: Cuboid[N]): Cuboid[N] =
-    Cuboid(xRange & rhs.xRange, yRange & rhs.yRange, zRange & rhs.zRange)
+  def intersect(rhs: Cuboid[N]): Cuboid[N] = Cuboid(xRange & rhs.xRange, yRange & rhs.yRange, zRange & rhs.zRange)
   def &(rhs: Cuboid[N]): Cuboid[N] = intersect(rhs)
 
   /** Returns the points in this cuboid that are not in `rhs`, as disjoint cuboids.
@@ -135,17 +122,13 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
     else
       (Diet(xRange) - common.xRange).iterator.map(x => Cuboid(x, yRange, zRange)).toSeq ++
         (Diet(yRange) - common.yRange).iterator.map(y => Cuboid(common.xRange, y, zRange)) ++
-        (Diet(zRange) - common.zRange).iterator.map(z =>
-          Cuboid(common.xRange, common.yRange, z)
-        )
+        (Diet(zRange) - common.zRange).iterator.map(z => Cuboid(common.xRange, common.yRange, z))
 
   def --(rhs: Cuboid[N]): Seq[Cuboid[N]] = diff(rhs)
 
-  def clamp(point: Point3[N]): Point3[N] =
-    Point3(xRange.clamp(point.x), yRange.clamp(point.y), zRange.clamp(point.z))
+  def clamp(point: Point3[N]): Point3[N] = Point3(xRange.clamp(point.x), yRange.clamp(point.y), zRange.clamp(point.z))
 
-  def wrap(point: Point3[N]): Point3[N] =
-    Point3(xRange.wrap(point.x), yRange.wrap(point.y), zRange.wrap(point.z))
+  def wrap(point: Point3[N]): Point3[N] = Point3(xRange.wrap(point.x), yRange.wrap(point.y), zRange.wrap(point.z))
 
   def xy: Rect[N] = Rect(xRange, yRange)
   def xz: Rect[N] = Rect(xRange, zRange)

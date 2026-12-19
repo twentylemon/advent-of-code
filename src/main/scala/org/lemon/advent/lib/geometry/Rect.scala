@@ -2,19 +2,25 @@ package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.lib.*
 
+import scala.annotation.targetName
 import scala.math.Integral.Implicits.*
 
 private object GenericRect:
-  def apply[N: Integral](xRange: Interval[N], yRange: Interval[N]): Rect[N] = new GenericRect(xRange, yRange)
-
   def apply[N: Integral](grid: Map[Point[N], ?]): Rect[N] = apply(grid.keySet)
 
   def apply[N: Integral](points: Iterable[Point[N]]): Rect[N] =
     val (xs, ys) = (points.map(_.x), points.map(_.y))
-    GenericRect(xRange = GenericInterval(xs.min, xs.max), yRange = GenericInterval(ys.min, ys.max))
+    Rect(xRange = Interval(xs.min, xs.max), yRange = Interval(ys.min, ys.max))
+
+  def apply[N: Integral](grid: Seq[Seq[?]]): Rect[N] =
+    Rect(yRange = Interval[N](grid.indices), xRange = Interval[N](grid.head.indices))
+
+  @targetName("fromLines")
+  def apply[N: Integral](lines: Seq[String]): Rect[N] =
+    Rect(yRange = Interval[N](lines.indices), xRange = Interval[N](lines.head.indices))
 
   def apply[N: Integral](left: N, right: N, top: N, bottom: N): Rect[N] =
-    GenericRect(GenericInterval(left, right), GenericInterval(top, bottom))
+    Rect(Interval(left, right), Interval(top, bottom))
 
   def apply[N: Integral](width: N, height: N): Rect[N] =
     apply(`0`, width - `1`, `0`, height - `1`)
@@ -114,10 +120,7 @@ private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Inter
     for
       startX <- xRange.take(this.width - width + `1`).iterator
       startY <- yRange.take(this.height - height + `1`).iterator
-    yield Rect(
-      Interval(startX, startX + width - `1`): Interval[N],
-      Interval(startY, startY + height - `1`): Interval[N],
-    )
+    yield Rect(Interval(startX, startX + width - `1`), Interval(startY, startY + height - `1`))
 
   /** Returns the quadrants of this rectangle. If the rectangle has an odd width or height,
     * the middle column or row is in the left or top quadrants.

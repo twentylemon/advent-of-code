@@ -10,7 +10,7 @@ private object GenericPoint:
 
   given [N: Integral]: Ordering[Point[N]] = Ordering.by[Point[N], N](_.x).orElseBy(_.y)
 
-  def origin[N: Integral]: Point[N] = GenericPoint(`0`, `0`)
+  def origin[N: Integral]: Point[N] = Point(`0`, `0`)
   def unitUp[N: Integral]: Point[N] = origin[N].up
   def unitDown[N: Integral]: Point[N] = origin[N].down
   def unitLeft[N: Integral]: Point[N] = origin[N].left
@@ -118,6 +118,8 @@ private case class GenericPoint[@specialize(Int, Long) N: Integral](x: N, y: N) 
     else if dx < `0` && dy == `0` then Some(Direction.Left)
     else if dx > `0` && dy == `0` then Some(Direction.Right)
     else None
+
+  def to[M: Integral]: Point[M] = Point[M](fromString[M](x.toString), fromString[M](y.toString))
 
   override def equals(that: Any): Boolean = that match
     // specialize: [Int]
