@@ -151,5 +151,9 @@ private case class GenericCuboid[@specialize(Int, Long) N: Integral](
   def xz: Rect[N] = Rect(xRange, zRange)
   def yz: Rect[N] = Rect(yRange, zRange)
 
+  override def equals(that: Any): Boolean = that match
+    case that: CuboidOps[?] => xRange == that.xRange && yRange == that.yRange && zRange == that.zRange
+    case _ => false
+
   override def hashCode: Int =
     (xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##) * (0x9e3779b9 * 0x9e3779b9) + zRange.##

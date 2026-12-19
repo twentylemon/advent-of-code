@@ -242,3 +242,10 @@ class Point3Test extends UnitTest:
       a.yz.cross(b.yz) == cross.x && a.xz.cross(b.xz) == -cross.y && a.xy.cross(b.xy) == cross.z
     )
   }
+
+  test("points equal across numeric types hash equally") {
+    check((x: Int, y: Int, z: Int) =>
+      val (int, long) = (Point3(x, y, z), Point3(x.toLong, y.toLong, z.toLong))
+      int == long && int.## == long.##
+    )
+  }

@@ -93,4 +93,13 @@ private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N,
   def xz: Point[N] = Point(x, z)
   def yz: Point[N] = Point(y, z)
 
+  override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntPoint3 => x == that.x && y == that.y && z == that.z
+    // specialize: [Long]
+    // case that: LongPoint3 => x == that.x && y == that.y && z == that.z
+    // specialize: end
+    case that: Point3Ops[?] => x == that.x && y == that.y && z == that.z
+    case _ => false
+
   override def hashCode: Int = (x.## * 0x9e3779b9 + y.##) * 0x9e3779b9 + z.##
