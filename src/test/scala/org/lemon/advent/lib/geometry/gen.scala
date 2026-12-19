@@ -25,19 +25,22 @@ given Arbitrary[Direction] = Arbitrary(Gen.oneOf(Direction.values.toSeq))
 
 given Arbitrary[Orientation] = Arbitrary(Gen.oneOf(Orientation.values.toSeq))
 
-given [N](using num: Num[N]): Arbitrary[Rect[N]] =
+given [N](using num: Num[N]): Arbitrary[Interval[N]] =
   import num.given
   val bound = Gen.choose(-25, 25).map(fromInt[N])
-  val interval = for a <- bound; b <- bound yield Interval(a min b, a max b)
-  Arbitrary(Gen.zip(interval, interval).map((x, y) => Rect(x, y)))
+  Arbitrary(for a <- bound; b <- bound yield Interval(a min b, a max b))
+
+given [N](using num: Num[N]): Shrink[Interval[N]] =
+  import num.given
+  Shrink { case Interval(start, end) => shrink((start, end)).map((a, b) => Interval(a min b, a max b)) }
+
+given [N](using num: Num[N]): Arbitrary[Rect[N]] =
+  import num.given
+  Arbitrary(Gen.resultOf((x: Interval[N], y: Interval[N]) => Rect(x, y)))
 
 given [N](using num: Num[N]): Shrink[Rect[N]] =
   import num.given
-  Shrink { case Rect(x, y) =>
-    shrink((x.start, x.end, y.start, y.end))
-      .filter((left, right, top, bottom) => left <= right && top <= bottom)
-      .map((left, right, top, bottom) => Rect(left, right, top, bottom))
-  }
+  Shrink { case Rect(x, y) => shrink((x, y)).map((x, y) => Rect(x, y)) }
 
 given Arbitrary[Cuboid[Int]] =
   val bound = Gen.choose(-12, 12)
