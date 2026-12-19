@@ -411,13 +411,10 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("iterator throws NoSuchElementException after the end") {
-    check((a: N, n: Byte) =>
-      n >= 0 ==> {
-        val b = a + fromInt(n)
-        val it = interval(a, b).iterator
-        it.toSeq == range(a, b) && Prop.throws(classOf[NoSuchElementException])(it.next())
-      }
-    )
+    check(forAll(edgeIntervalGen) { (a, b) =>
+      val it = interval(a, b).iterator
+      it.toSeq == range(a, b) && Prop.throws(classOf[NoSuchElementException])(it.next())
+    })
   }
 
   test("reverseIterator matches NumericRange") {
@@ -425,13 +422,10 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("reverseIterator throws NoSuchElementException after the start") {
-    check((a: N, n: Byte) =>
-      n >= 0 ==> {
-        val b = a + fromInt(n)
-        val it = interval(a, b).reverseIterator
-        it.toSeq == range(a, b).reverse && Prop.throws(classOf[NoSuchElementException])(it.next())
-      }
-    )
+    check(forAll(edgeIntervalGen) { (a, b) =>
+      val it = interval(a, b).reverseIterator
+      it.toSeq == range(a, b).reverse && Prop.throws(classOf[NoSuchElementException])(it.next())
+    })
   }
 
   test("indices matches NumericRange") {
