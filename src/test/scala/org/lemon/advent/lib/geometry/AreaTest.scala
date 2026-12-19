@@ -1,6 +1,7 @@
 package org.lemon.advent.lib.geometry
 
 import org.lemon.advent.*
+import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 
 import org.scalacheck.*
@@ -12,7 +13,7 @@ class AreaTest extends UnitTest:
     val bound = Gen.choose(-25, 25)
     val range = for a <- bound; b <- bound yield math.min(a, b) to math.max(a, b)
     check(forAll(range, range) { (xRange, yRange) =>
-      Area(xRange, yRange).toSet == (for x <- xRange; y <- yRange yield Coord(x, y)).toSet
+      Area(xRange, yRange).toSet == xRange.cartesianProduct(yRange).map(Coord(_, _)).toSet
     })
   }
 
