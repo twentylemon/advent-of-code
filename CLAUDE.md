@@ -19,6 +19,10 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
 - Inputs are in `src/main/resources/yearYYYY/dayNN.txt`, encrypted with git-crypt. Never copy them anywhere they could be committed decrypted, and never send them to an external service.
 - `sbt "run 2025 1"` fetches a day's input and scaffolds its solution and test. It needs the gitignored `session` cookie file.
 - `lib/`: `collections`, `range` (`Interval`, `Diet`), `geometry` (`Point`/`Coord`, `Point3`, `Rect`/`Area`, `Cuboid`, `Direction`, `Orientation`), `graph` (search, fill, cliques, `DisjointSet`, compression), `math`, `memoize`, `cycle`, `expressions`, `strings`, `ortools` (a MIP wrapper), and the `bench.scala` JMH stub.
+- `Point`, `Point3`, `Rect`, `Cuboid`, `Interval`, and `Diet` are `@specialize` templates, which the build copies for `Int` and `Long`, with primitive fields and arithmetic.
+  - Edit the template, such as `GenericPoint` in `Point.scala`. The build writes `Point`, `PointOps`, and the private `IntPoint` and `LongPoint` under `target/`, so never edit those.
+  - The annotation's doc (`lib/specialize.scala`) explains how to write a template. The generator is in `project/specialize/`. After editing it, `reload` a running sbt server.
+  - Use `Point[N]` everywhere but in the parameters of generic functions, which take `PointOps[N]`: the compiler can't infer `N` from a concrete `Point[Int]`. It can't infer it from an expected type either, so write `Interval.empty[Int]`.
 
 ## Commands
 
@@ -28,7 +32,7 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
 - Python: `black --check .` and `pytest`, from `venv`.
 - Local only, too heavy for CI: `sbt libCoverage` (scoverage over `lib`) and `sbt libStryker` (mutation testing over `lib`).
   - `libStryker` caps the forked test runner at 1g, so a runaway mutant can't OOM the machine, and clears session settings afterwards. Narrow a run with `set`s first: `sbt 'set strykerMutate := Seq("<file>"); set strykerTestFilter := Seq("<suite>"); libStryker'`.
-  - `strykerTestFilter` takes suite classes, not files. A file can hold more than one suite (`IntervalTest.scala` has four).
+  - `strykerTestFilter` takes suite classes, not files. A file can hold more than one suite (`IntervalTest.scala` has 12).
 - JMH: `sbt "Jmh/run -wi 5 -w 2 -i 10 -r 2 -f 3 -t 1 -jvmArgs -Xms2g -jvmArgs -Xmx2g <bench class>"`.
   - Whole-solution benches warm up for longer: `-w 3 -r 3`.
   - Add `-prof gc` when allocation matters.
@@ -64,11 +68,12 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
 
 - Lib tests are scalacheck properties that state real properties (containment, ordering, round-trips, sizes). They don't re-implement the function. Comparing against a stdlib oracle (`sliding(n)`, `combinations`, `Range`) is fine. Restating the same spec in another form isn't a new test.
 - Use the most generic generator that fits. Avoid `==>` preconditions and arbitrary bounds. When one input depends on another, generate the shape first and derive the amount from it. Use `Gen.chooseNum(Int.MinValue, -1)`, not `Gen.negNum`, which is sized and stays within -100..-1.
-- Cover the whole `Int` range. Most properties are identities that hold under overflow. Compare inequalities in `BigInt`.
+- Suites for the `@specialize` types are abstract, with a subclass each for `Int`, `Long`, and `BigInt`: `abstract class PointTest[N](using num: Num[N])`. `num.min` and `num.max` are the type's limits, or ±2¹⁰⁰ for `BigInt`.
+- Cover the type's whole range. Most properties are identities that hold under overflow. Compare inequalities in `BigInt`.
 - Generator style: unrelated inputs go in an inline `forAll(arbitrary[...], ...)`, dependent inputs in a `val gen = for ... yield`, and implicit-arbitrary-only properties are written `check((xs: T) => ...)`.
-- Don't test aliases (`--` vs `diff`). Don't step through an `Interval` value by value unless you're comparing it with a `Range`.
+- Don't test aliases (`--` vs `diff`), or overloads that only convert their arguments and delegate. Don't step through an `Interval` value by value unless you're comparing it with a `Range`.
 - Prove a property set isn't vacuous with a quick mutant: break the code, run the tests, restore it. If the mutant might loop forever, run with `set Test / fork := true` under `timeout`, then stop the forked `worker-2.1.0.jar` process by PID. Killing the sbt client leaves it running.
-- Shrinking ignores the generator's constraints: each value of a tuple shrinks on its own. A failing property that iterates an `Interval` can shrink into billions of values and hang instead of reporting.
+- Shrinking ignores the generator's constraints: each value of a tuple shrinks on its own. A failing property that iterates an `Interval` can shrink into billions of values and hang instead of reporting. ScalaTest prints an `Interval` value by value, so a generated huge one should be its two bounds.
 - Bug fixes: write the tests first. They must fail on the unfixed code.
 - Stateful types (`Diet`, `MinQueue`, `DisjointSet`, `ExpressionContext`) use scalacheck `Commands`.
 - `ortools` tests are example toy problems, not properties.
