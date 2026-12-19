@@ -17,7 +17,9 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
   given Shrink[Point[N]] = Shrink { case Point(x, y) => Shrink.shrink((x, y)).map(Point(_, _)) }
 
   def big(point: Point[N]) = Point(num.toBigInt(point.x), num.toBigInt(point.y))
-  def unitVector(direction: Direction) = Point.origin[N].move(direction)
+  def unitVector(direction: Direction): Point[N] =
+    val Coord(x, y) = direction.unitVector
+    Point(fromInt(x), fromInt(y))
 
   test("apply builds the copy for the type") {
     check((x: N, y: N) => Point(x, y).getClass.getSimpleName == s"${num.copy}Point")
