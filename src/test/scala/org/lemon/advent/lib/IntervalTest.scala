@@ -371,35 +371,35 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("head matches NumericRange") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).head == range(a, b).head })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).head == range(a, b).head })
   }
 
   test("headOption matches NumericRange") {
-    check(forAll(intervalGen) { (a, b) => interval(a, b).headOption == range(a, b).headOption })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).headOption == range(a, b).headOption })
   }
 
   test("last matches NumericRange") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).last == range(a, b).last })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).last == range(a, b).last })
   }
 
   test("lastOption matches NumericRange") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).lastOption == range(a, b).lastOption })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).lastOption == range(a, b).lastOption })
   }
 
   test("min matches NumericRange") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).min == range(a, b).min })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).min == range(a, b).min })
   }
 
   test("minOption matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).minOption == range(a, b).minOption })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).minOption == range(a, b).minOption })
   }
 
   test("max matches NumericRange") {
-    check(forAll(rangeIntervalGen) { (a, b) => interval(a, b).max == range(a, b).max })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).max == range(a, b).max })
   }
 
   test("maxOption matches NumericRange") {
-    check(forAll(shortIntervalGen) { (a, b) => interval(a, b).maxOption == range(a, b).maxOption })
+    check(forAll(edgeIntervalGen) { (a, b) => interval(a, b).maxOption == range(a, b).maxOption })
   }
 
   test("midpoint matches the middle of NumericRange, rounding down") {
