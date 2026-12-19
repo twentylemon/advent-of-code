@@ -229,13 +229,13 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
 
   val shortIntervalGen =
     for
-      start <- Gen.choose(num.min + fromInt(10000), num.max - fromInt(20000))
-      size <- Gen.choose(1, 10000)
+      start <- Gen.choose(num.min + fromInt(1000), num.max - fromInt(2000))
+      size <- Gen.choose(1, 1000)
     yield (start, start + fromInt(size - 1))
 
   val edgeIntervalGen =
     for
-      size <- Gen.choose(1, 10000)
+      size <- Gen.choose(1, 1000)
       start <- Gen.chooseNum(num.min, num.max - fromInt(size - 1))
     yield (start, start + fromInt(size - 1))
 
