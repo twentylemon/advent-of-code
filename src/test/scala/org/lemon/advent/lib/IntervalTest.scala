@@ -240,7 +240,7 @@ class IntervalTest extends UnitTest:
   }
 
   test("Interval of Longs from Range preserves values") {
-    check((range: Range) => LongInterval(range) == Interval(range.min.toLong, range.max.toLong))
+    check((range: Range) => Interval[Long](range) == Interval(range.min.toLong, range.max.toLong))
   }
 
   test("Interval from empty Range is empty") {

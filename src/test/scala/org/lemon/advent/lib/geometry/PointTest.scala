@@ -26,6 +26,15 @@ abstract class PointTest[N](using num: Num[N], ordering: Ordering[Point[N]]) ext
     Point.origin[N].getClass.getSimpleName shouldBe s"${num.copy}Point"
   }
 
+  test("a tuple converts to the copy for the type") {
+    check((x: N, y: N) =>
+      val inside: Seq[Point[N]] = Seq((x, y))
+      (inside ++ OutsideLib.toPoints(x, y) :+ OutsideLib.toPoint(x, y)).forall(p =>
+        p == Point(x, y) && p.getClass.getSimpleName == s"${num.copy}Point"
+      )
+    )
+  }
+
   test("ordering matches tuple ordering") {
     check((points: List[Point[N]]) => points.sorted.map(p => (p.x, p.y)) == points.map(p => (p.x, p.y)).sorted)
   }
