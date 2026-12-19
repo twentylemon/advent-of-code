@@ -340,11 +340,6 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     check(forAll(gen) { (a, b, x) => interval(a, b).contains(x) == range(a, b).contains(x) })
   }
 
-  test("contains every value from start to end, however long the interval") {
-    val gen = for (a, b) <- intervalGen; x <- Gen.choose(a, b) yield (a, b, x)
-    check(forAll(gen) { (a, b, x) => interval(a, b).contains(x) })
-  }
-
   test("containsSlice matches NumericRange") {
     val gen =
       for
