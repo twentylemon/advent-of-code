@@ -33,6 +33,7 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
 - Local only, too heavy for CI: `sbt libCoverage` (scoverage over `lib`) and `sbt libStryker` (mutation testing over `lib`).
   - `libStryker` caps the forked test runner at 1g, so a runaway mutant can't OOM the machine, and clears session settings afterwards. Narrow a run with `set`s first: `sbt 'set strykerMutate := Seq("<file>"); set strykerTestFilter := Seq("<suite>"); libStryker'`.
   - `strykerTestFilter` takes suite classes, not files. A file can hold more than one suite (`IntervalTest.scala` has 12).
+  - For the `@specialize` types, `libStryker` mutates the template but not its `Int` and `Long` copies, so only the `BigInt` suites test the mutants. Overflow guards always survive: break those by hand.
 - JMH: `sbt "Jmh/run -wi 5 -w 2 -i 10 -r 2 -f 3 -t 1 -jvmArgs -Xms2g -jvmArgs -Xmx2g <bench class>"`.
   - Whole-solution benches warm up for longer: `-w 3 -r 3`.
   - Add `-prof gc` when allocation matters.
