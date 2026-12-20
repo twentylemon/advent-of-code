@@ -18,3 +18,4 @@ object Area:
   def apply(xRange: Interval[Int], yRange: Interval[Int]): Area = Rect(xRange, yRange)
   def apply(left: Int, right: Int, top: Int, bottom: Int): Area = Rect(left, right, top, bottom)
   def apply(width: Int, height: Int): Area = Rect(width, height)
+  def unapply(area: Area): Area = area

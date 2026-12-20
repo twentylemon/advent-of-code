@@ -29,6 +29,21 @@ abstract class RectTest[N](using num: Num[N]) extends UnitTest:
       n <- Gen.chooseNum(`0`, num.max - Seq(rect.left, rect.right, rect.top, rect.bottom).map(_.abs).max)
     yield (rect, n)
 
+  test("apply builds the copy for the type") {
+    check((rect: Rect[N]) =>
+      val Rect(x, y) = rect
+      Seq(
+        Rect(x, y),
+        Rect(x.start, x.end, y.start, y.end),
+        Rect(x.length, y.length),
+        Rect(rect.corners),
+        Rect(rect.corners.map(_ -> 1).toMap),
+        Rect[N](Seq(Seq(1))),
+        Rect[N](Seq("1")),
+      ).forall(_.getClass.getSimpleName == s"${num.copy}Rect")
+    )
+  }
+
   test("rect contains all enclosed points") {
     check((rect: Rect[N]) => rect.forall(rect.contains))
   }

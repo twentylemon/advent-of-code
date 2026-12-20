@@ -5,19 +5,19 @@ import org.lemon.advent.lib.*
 import scala.annotation.targetName
 import scala.math.Integral.Implicits.*
 
-object Rect:
+private object GenericRect:
   def apply[N: Integral](grid: Map[Point[N], ?]): Rect[N] = apply(grid.keySet)
 
   def apply[N: Integral](points: Iterable[Point[N]]): Rect[N] =
     val (xs, ys) = (points.map(_.x), points.map(_.y))
     Rect(xRange = Interval(xs.min, xs.max), yRange = Interval(ys.min, ys.max))
 
-  def apply(grid: Seq[Seq[?]]): Rect[Int] =
-    Rect(yRange = grid.indices.toInterval, xRange = grid.head.indices.toInterval)
+  def apply[N: Integral](grid: Seq[Seq[?]]): Rect[N] =
+    Rect(yRange = Interval[N](grid.indices), xRange = Interval[N](grid.head.indices))
 
   @targetName("fromLines")
-  def apply(lines: Seq[String]): Rect[Int] =
-    Rect(yRange = lines.indices.toInterval, xRange = lines.head.indices.toInterval)
+  def apply[N: Integral](lines: Seq[String]): Rect[N] =
+    Rect(yRange = Interval[N](lines.indices), xRange = Interval[N](lines.head.indices))
 
   def apply[N: Integral](left: N, right: N, top: N, bottom: N): Rect[N] =
     Rect(Interval(left, right), Interval(top, bottom))
@@ -32,7 +32,8 @@ object Rect:
   * @param yRange the y bounds of the rectangle
   * @tparam N the numeric type for coordinates
   */
-case class Rect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
+private case class GenericRect[@specialize(Int, Long) N: Integral](xRange: Interval[N], yRange: Interval[N])
+    extends RectOps[N]:
   def left: N = xRange.min
   def right: N = xRange.max
   def top: N = yRange.min
@@ -170,5 +171,9 @@ case class Rect[N: Integral](xRange: Interval[N], yRange: Interval[N]):
   def wrap(point: Point[N]): Point[N] = Point(xRange.wrap(point.x), yRange.wrap(point.y))
 
   def show(point2Char: Point[N] => Char): String = rows.map(_.map(point2Char).mkString + "\n").mkString
+
+  override def equals(that: Any): Boolean = that match
+    case that: RectOps[?] => xRange == that.xRange && yRange == that.yRange
+    case _ => false
 
   override def hashCode: Int = xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##

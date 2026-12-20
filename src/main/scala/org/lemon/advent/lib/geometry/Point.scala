@@ -5,7 +5,7 @@ import org.lemon.advent.lib.*
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-object Point:
+private object GenericPoint:
   given [N: Integral]: Conversion[(N, N), Point[N]] = (coord: (N, N)) => Point(x = coord._1, y = coord._2)
 
   given [N: Integral]: Ordering[Point[N]] = Ordering.by[Point[N], N](_.x).orElseBy(_.y)
@@ -16,12 +16,18 @@ object Point:
   def unitLeft[N: Integral]: Point[N] = origin[N].left
   def unitRight[N: Integral]: Point[N] = origin[N].right
 
+  extension [N: Integral](vertices: Seq[Point[N]])
+    /** Computes the area of a polygon using the shoelace formula.
+      * @return the area of the polygon
+      */
+    def shoelaceArea: N = (vertices.iterator ++ vertices.headOption).sliding2.map(_ `cross` _).sum.abs / fromInt[N](2)
+
 /** A 2d coordinate (or vector) with any integral values. More typical to use [[Coord]],
   * but sometimes you need a `Long`.
   * @param x the x coordinate
   * @param y the y coordinate
   */
-case class Point[N: Integral](x: N, y: N):
+private case class GenericPoint[@specialize(Int, Long) N: Integral](x: N, y: N) extends PointOps[N]:
   def row: N = y
   def col: N = x
 
@@ -41,8 +47,8 @@ case class Point[N: Integral](x: N, y: N):
     case Direction.Left => shiftLeft(n)
     case Direction.Right => shiftRight(n)
 
-  def walk(step: Point[N]): Iterator[Point[N]] = Iterator.iterate(this)(_ + step)
-  def walk(direction: Direction): Iterator[Point[N]] = Iterator.iterate(this)(_.move(direction))
+  def walk(step: Point[N]): Iterator[Point[N]] = Iterator.iterate[Point[N]](this)(_ + step)
+  def walk(direction: Direction): Iterator[Point[N]] = Iterator.iterate[Point[N]](this)(_.move(direction))
 
   def adjacent: Seq[Point[N]] = Seq(up, down, left, right)
   def surrounding: Seq[Point[N]] = Seq(up, down, left, right, up.left, up.right, down.left, down.right)
@@ -113,10 +119,18 @@ case class Point[N: Integral](x: N, y: N):
     else if dx > `0` && dy == `0` then Some(Direction.Right)
     else None
 
-  override def hashCode: Int = x.## * 0x9e3779b9 + y.##
+  override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntPoint => x == that.x && y == that.y
+    // specialize: [Long]
+    // case that: LongPoint => x == that.x && y == that.y
+    // specialize: end
+    case that: PointOps[?] => x == that.x && y == that.y
+    case _ => false
 
-extension [N: Integral](vertices: Seq[Point[N]])
-  /** Computes the area of a polygon using the shoelace formula.
-    * @return the area of the polygon
-    */
-  def shoelaceArea: N = (vertices.iterator ++ vertices.headOption).sliding2.map(_ `cross` _).sum.abs / fromInt[N](2)
+  override def hashCode: Int =
+    // specialize: [Int]
+    // x * 0x9e3779b9 + y
+    // specialize: else
+    x.## * 0x9e3779b9 + y.##
+    // specialize: end

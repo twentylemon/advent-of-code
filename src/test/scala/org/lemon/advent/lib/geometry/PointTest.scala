@@ -16,6 +16,21 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
   def big(point: Point[N]) = Point(num.toBigInt(point.x), num.toBigInt(point.y))
   def unitVector(dir: Direction) = Point(fromInt[N](dir.unitVector.x), fromInt[N](dir.unitVector.y))
 
+  test("apply builds the copy for the type") {
+    check((x: N, y: N) => Point(x, y).getClass.getSimpleName == s"${num.copy}Point")
+  }
+
+  test("origin builds the copy for the type") {
+    Point.origin[N].getClass.getSimpleName shouldBe s"${num.copy}Point"
+  }
+
+  test("a tuple converts to the copy for the type") {
+    check((x: N, y: N) =>
+      val point: Point[N] = (x, y)
+      point == Point(x, y) && point.getClass.getSimpleName == s"${num.copy}Point"
+    )
+  }
+
   test("ordering matches tuple ordering") {
     check((points: List[Point[N]]) => points.sorted.map(p => (p.x, p.y)) == points.map(p => (p.x, p.y)).sorted)
   }
