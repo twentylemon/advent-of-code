@@ -111,9 +111,6 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
 ) extends DietOps[N] with (N => Boolean):
   import GenericDiet.{balanced, build, concat, emptyTree, inOrder, join, leftSpine}
 
-  private def start: N = interval.start
-  private def end: N = interval.end
-
   /** Returns whether this tree contains the given value.
     *
     * @param value the value to check
@@ -133,9 +130,9 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
       @tailrec
       def loop(diet: GenericDiet[N]): Boolean =
         if diet.isEmpty then false
-        else if start < diet.start then loop(diet.left)
-        else if start > diet.end then loop(diet.right)
-        else end <= diet.end
+        else if start < diet.interval.start then loop(diet.left)
+        else if start > diet.interval.end then loop(diet.right)
+        else end <= diet.interval.end
       loop(this)
 
   def contains(range: Range): Boolean = contains(Interval[N](range))
@@ -152,7 +149,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def nonEmpty: Boolean = !isEmpty
 
   /** @return the total count of discrete values in the tree */
-  def size: N = if isEmpty then `0` else left.size + (end - start + `1`) + right.size
+  def size: N = if isEmpty then `0` else left.size + interval.length + right.size
 
   /** Adds a single value to the tree.
     *
@@ -288,9 +285,9 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     iterator.sliding2.map((before, after) => Interval(before.end + `1`, after.start - `1`))
 
   def min: N = minOption.get
-  def minOption: Option[N] = Option.when(nonEmpty)(leftmost.start)
+  def minOption: Option[N] = Option.when(nonEmpty)(leftmost.interval.start)
   def max: N = maxOption.get
-  def maxOption: Option[N] = Option.when(nonEmpty)(rightmost.end)
+  def maxOption: Option[N] = Option.when(nonEmpty)(rightmost.interval.end)
 
   // every `Diet[N]` is the same class for a given `N`
   private def treeOf(diet: Diet[N]): GenericDiet[N] = diet.asInstanceOf[GenericDiet[N]]
@@ -306,19 +303,19 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
 
   private def endingBefore(value: N): GenericDiet[N] =
     if isEmpty then this
-    else if end < value then join(left, interval, right.endingBefore(value))
+    else if interval.end < value then join(left, interval, right.endingBefore(value))
     else left.endingBefore(value)
 
   private def startingAfter(value: N): GenericDiet[N] =
     if isEmpty then this
-    else if start > value then join(left.startingAfter(value), interval, right)
+    else if interval.start > value then join(left.startingAfter(value), interval, right)
     else right.startingAfter(value)
 
   private def startOfFirstEndingFrom(value: N, default: N): N =
     @tailrec
     def loop(diet: GenericDiet[N], found: N): N =
       if diet.isEmpty then found
-      else if diet.end >= value then loop(diet.left, diet.start)
+      else if diet.interval.end >= value then loop(diet.left, diet.interval.start)
       else loop(diet.right, found)
     loop(this, default)
 
@@ -326,7 +323,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     @tailrec
     def loop(diet: GenericDiet[N], found: N): N =
       if diet.isEmpty then found
-      else if diet.start <= value then loop(diet.right, diet.end)
+      else if diet.interval.start <= value then loop(diet.right, diet.interval.end)
       else loop(diet.left, found)
     loop(this, default)
 
@@ -334,7 +331,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     @tailrec
     def spine(diet: GenericDiet[N], stack: List[GenericDiet[N]]): List[GenericDiet[N]] =
       if diet.isEmpty then stack
-      else if diet.end < value then spine(diet.right, stack)
+      else if diet.interval.end < value then spine(diet.right, stack)
       else spine(diet.left, diet :: stack)
     inOrder(spine(this, Nil))
 
