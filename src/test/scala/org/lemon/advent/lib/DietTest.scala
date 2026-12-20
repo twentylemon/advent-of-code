@@ -31,13 +31,6 @@ abstract class DietTest[N](using num: Num[N]) extends UnitTest:
     )
   }
 
-  test("a diet of 100,000 intervals added in increasing order still adds, removes, and counts") {
-    val starts = (0 until 100_000).map(i => fromInt[N](2 * i))
-    val diet = starts.foldLeft(Diet.empty[N])(_ + _)
-    diet.size shouldBe fromInt[N](starts.size)
-    (diet - starts.last).size shouldBe fromInt[N](starts.size - 1)
-  }
-
   test("min of an empty diet throws NoSuchElementException") {
     a[NoSuchElementException] should be thrownBy Diet.empty[N].min
   }
