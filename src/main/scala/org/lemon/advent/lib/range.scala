@@ -226,11 +226,12 @@ object Diet:
   private def build[N: Integral](intervals: Iterator[IntervalOps[N]]): Diet[N] =
     val merged = intervals
       .filter(_.nonEmpty)
+      .map(interval => (interval.start, interval.end))
       .toSeq
-      .sortBy(_.start)
+      .sortBy(_._1)
       .foldLeft(List.empty[(N, N)]) {
-        case ((s, e) :: rest, interval) if reaches(interval.start, e) => (s, e max interval.end) :: rest
-        case (acc, interval) => (interval.start, interval.end) :: acc
+        case ((s, e) :: rest, (start, end)) if reaches(start, e) => (s, e max end) :: rest
+        case (acc, interval) => interval :: acc
       }
     Diet((TreeMap.newBuilder[N, N] ++= merged).result())
 
