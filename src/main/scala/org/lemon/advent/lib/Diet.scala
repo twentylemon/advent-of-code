@@ -10,7 +10,7 @@ import scala.util.hashing.MurmurHash3
 private object GenericDiet:
   def empty[N: Integral]: Diet[N] = emptyTree
 
-  private def emptyTree[N: Integral]: GenericDiet[N] = new GenericDiet(`0`, `0`, null, null, 0)
+  private def emptyTree[N: Integral]: GenericDiet[N] = new GenericDiet(null.asInstanceOf[Interval[N]], null, null, 0)
 
   private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
     val merged = intervals
@@ -27,7 +27,7 @@ private object GenericDiet:
       if from == until then empty
       else
         val mid = (from + until) >>> 1
-        node(merged(mid).start, merged(mid).end, tree(from, mid), tree(mid + 1, until))
+        node(merged(mid), tree(from, mid), tree(mid + 1, until))
     tree(0, merged.size)
 
   def apply[N: Integral](values: N*): Diet[N] = apply(values)
@@ -49,37 +49,33 @@ private object GenericDiet:
   @targetName("fromNumericRanges")
   def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): Diet[N] = build(ranges.iterator.map(Interval(_)))
 
-  private def node[N: Integral](start: N, end: N, left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
-    new GenericDiet(start, end, left, right, (left.height max right.height) + 1)
+  private def node[N: Integral](interval: Interval[N], left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
+    new GenericDiet(interval, left, right, (left.height max right.height) + 1)
 
-  private def balanced[N: Integral](start: N, end: N, left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
+  private def balanced[N: Integral](
+      interval: Interval[N],
+      left: GenericDiet[N],
+      right: GenericDiet[N]
+  ): GenericDiet[N] =
     if left.height > right.height + 1 then
       val (outer, inner) = (left.left, left.right)
-      if outer.height >= inner.height then node(left.start, left.end, outer, node(start, end, inner, right))
-      else
-        val lower = node(left.start, left.end, outer, inner.left)
-        node(inner.start, inner.end, lower, node(start, end, inner.right, right))
+      if outer.height >= inner.height then node(left.interval, outer, node(interval, inner, right))
+      else node(inner.interval, node(left.interval, outer, inner.left), node(interval, inner.right, right))
     else if right.height > left.height + 1 then
       val (inner, outer) = (right.left, right.right)
-      if outer.height >= inner.height then node(right.start, right.end, node(start, end, left, inner), outer)
-      else
-        val upper = node(right.start, right.end, inner.right, outer)
-        node(inner.start, inner.end, node(start, end, left, inner.left), upper)
-    else node(start, end, left, right)
+      if outer.height >= inner.height then node(right.interval, node(interval, left, inner), outer)
+      else node(inner.interval, node(interval, left, inner.left), node(right.interval, inner.right, outer))
+    else node(interval, left, right)
 
-  private def join[N: Integral](left: GenericDiet[N], start: N, end: N, right: GenericDiet[N]): GenericDiet[N] =
-    if left.height > right.height + 1 then
-      balanced(left.start, left.end, left.left, join(left.right, start, end, right))
-    else if right.height > left.height + 1 then
-      balanced(right.start, right.end, join(left, start, end, right.left), right.right)
-    else node(start, end, left, right)
+  private def join[N: Integral](left: GenericDiet[N], interval: Interval[N], right: GenericDiet[N]): GenericDiet[N] =
+    if left.height > right.height + 1 then balanced(left.interval, left.left, join(left.right, interval, right))
+    else if right.height > left.height + 1 then balanced(right.interval, join(left, interval, right.left), right.right)
+    else node(interval, left, right)
 
   private def concat[N: Integral](left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
     if left.isEmpty then right
     else if right.isEmpty then left
-    else
-      val first = right.leftmost
-      join(left, first.start, first.end, right.withoutFirst)
+    else join(left, right.leftmost.interval, right.withoutFirst)
 
   @tailrec
   private def leftSpine[N: Integral](diet: GenericDiet[N], stack: List[GenericDiet[N]]): List[GenericDiet[N]] =
@@ -93,7 +89,7 @@ private object GenericDiet:
       def next(): Interval[N] =
         val diet = nodes.head
         nodes = leftSpine(diet.right, nodes.tail)
-        Interval(diet.start, diet.end)
+        diet.interval
 
 /** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
   * as single entries. When new ranges are added or removed, they are merged/split with existing intervals.
@@ -101,21 +97,22 @@ private object GenericDiet:
   * Each node holds one interval, with the intervals before it on its left and those after it on its right, and the
   * heights of its two sides differ by at most one. An empty diet has height 0.
   *
-  * @param start the start of this node's interval (inclusive)
-  * @param end the end of this node's interval (inclusive)
+  * @param interval this node's interval, which an empty diet doesn't have
   * @param left the intervals before this one
   * @param right the intervals after this one
   * @param height the height of this tree
   * @tparam N the numeric type of values stored
   */
 private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
-    private val start: N,
-    private val end: N,
+    private val interval: Interval[N],
     private val left: GenericDiet[N],
     private val right: GenericDiet[N],
     private val height: Int,
 ) extends DietOps[N] with (N => Boolean):
   import GenericDiet.{balanced, build, concat, emptyTree, inOrder, join, leftSpine}
+
+  private def start: N = interval.start
+  private def end: N = interval.end
 
   /** Returns whether this tree contains the given value.
     *
@@ -170,16 +167,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     * @param end the end of the range (inclusive)
     * @return a new diet containing all values in the range
     */
-  def add(start: N, end: N): Diet[N] =
-    if start > end then this
-    else
-      // `start - 1` and `end + 1` overflow at the type's limits, where there's nothing beyond them to touch
-      val touchFrom = if start - `1` < start then start - `1` else start
-      val touchTo = if end + `1` > end then end + `1` else end
-      val mergeStart = start min startOfFirstEndingFrom(touchFrom, start)
-      val mergeEnd = end max endOfLastStartingBy(touchTo, end)
-      if contains(mergeStart, mergeEnd) then this
-      else join(endingBefore(touchFrom), mergeStart, mergeEnd, startingAfter(touchTo))
+  def add(start: N, end: N): Diet[N] = add(Interval(start, end))
 
   /** Adds a range to this diet. The range is converted to increasing, so `5 to 3 by -1` will still add `3 to 5`.
     *
@@ -189,7 +177,19 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     */
   def add(range: Range): Diet[N] = add(Interval[N](range))
   def add(range: NumericRange[N]): Diet[N] = add(Interval(range))
-  def add(interval: Interval[N]): Diet[N] = add(interval.start, interval.end)
+  def add(interval: Interval[N]): Diet[N] =
+    if interval.isEmpty then this
+    else
+      val Interval(start, end) = interval
+      // `start - 1` and `end + 1` overflow at the type's limits, where there's nothing beyond them to touch
+      val touchFrom = if start - `1` < start then start - `1` else start
+      val touchTo = if end + `1` > end then end + `1` else end
+      val mergeStart = start min startOfFirstEndingFrom(touchFrom, start)
+      val mergeEnd = end max endOfLastStartingBy(touchTo, end)
+      if contains(mergeStart, mergeEnd) then this
+      else
+        val merged = if mergeStart == start && mergeEnd == end then interval else Interval(mergeStart, mergeEnd)
+        join(endingBefore(touchFrom), merged, startingAfter(touchTo))
 
   def +(value: N): Diet[N] = add(value)
   def +(start: N, end: N): Diet[N] = add(start, end)
@@ -216,8 +216,8 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
       val firstStart = startOfFirstEndingFrom(start, start)
       val lastEnd = endOfLastStartingBy(end, end)
       val (before, after) = (endingBefore(start), startingAfter(end))
-      val lower = if firstStart < start then join(before, firstStart, start - `1`, emptyTree) else before
-      val upper = if lastEnd > end then join(emptyTree, end + `1`, lastEnd, after) else after
+      val lower = if firstStart < start then join(before, Interval(firstStart, start - `1`), emptyTree) else before
+      val upper = if lastEnd > end then join(emptyTree, Interval(end + `1`, lastEnd), after) else after
       concat(lower, upper)
 
   /** Removes a range from this diet. The range is converted to increasing, so `5 to 3 by -1` will still remove `3 to 5`.
@@ -302,16 +302,16 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   private def rightmost: GenericDiet[N] = if right.isEmpty then this else right.rightmost
 
   private def withoutFirst: GenericDiet[N] =
-    if left.isEmpty then right else balanced(start, end, left.withoutFirst, right)
+    if left.isEmpty then right else balanced(interval, left.withoutFirst, right)
 
   private def endingBefore(value: N): GenericDiet[N] =
     if isEmpty then this
-    else if end < value then join(left, start, end, right.endingBefore(value))
+    else if end < value then join(left, interval, right.endingBefore(value))
     else left.endingBefore(value)
 
   private def startingAfter(value: N): GenericDiet[N] =
     if isEmpty then this
-    else if start > value then join(left.startingAfter(value), start, end, right)
+    else if start > value then join(left.startingAfter(value), interval, right)
     else right.startingAfter(value)
 
   private def startOfFirstEndingFrom(value: N, default: N): N =
