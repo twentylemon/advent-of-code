@@ -113,8 +113,6 @@ case class Point[N: Integral](x: N, y: N):
     else if dx > `0` && dy == `0` then Some(Direction.Right)
     else None
 
-  def to[M: Integral]: Point[M] = Point[M](fromString[M](x.toString), fromString[M](y.toString))
-
   override def hashCode: Int = x.## * 0x9e3779b9 + y.##
 
 extension [N: Integral](vertices: Seq[Point[N]])

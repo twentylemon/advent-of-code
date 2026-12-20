@@ -13,6 +13,9 @@ import scala.math.Ordering.Implicits.*
 abstract class PointTest[N](using num: Num[N]) extends UnitTest:
   import num.given
 
+  def big(point: Point[N]) = Point(num.toBigInt(point.x), num.toBigInt(point.y))
+  def unitVector(dir: Direction) = Point(fromInt[N](dir.unitVector.x), fromInt[N](dir.unitVector.y))
+
   test("ordering matches tuple ordering") {
     check((points: List[Point[N]]) => points.sorted.map(p => (p.x, p.y)) == points.map(p => (p.x, p.y)).sorted)
   }
@@ -176,14 +179,14 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
 
   test("manhattan obeys the triangle inequality") {
     check((a: Point[N], b: Point[N], c: Point[N]) =>
-      val (p, q, r) = (a.to[BigInt], b.to[BigInt], c.to[BigInt])
+      val (p, q, r) = (big(a), big(b), big(c))
       p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
     )
   }
 
   test("chessboard is at most manhattan") {
     check((a: Point[N], b: Point[N]) =>
-      val (p, q) = (a.to[BigInt], b.to[BigInt])
+      val (p, q) = (big(a), big(b))
       p.chessboard(q) <= p.manhattan(q)
     )
   }
@@ -289,8 +292,8 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
     (src, dest) <- Seq((Direction.Up, Direction.Left), (Direction.Down, Direction.Right))
   do
     test(s"flip mirrors $src and $dest") {
-      src.unitVector.to[N].flip shouldBe dest.unitVector.to[N]
-      dest.unitVector.to[N].flip shouldBe src.unitVector.to[N]
+      unitVector(src).flip shouldBe unitVector(dest)
+      unitVector(dest).flip shouldBe unitVector(src)
     }
 
   test("rotateRight four times is identity") {
@@ -314,11 +317,11 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
   }
 
   test("rotateRight turns right") {
-    check((dir: Direction) => dir.unitVector.to[N].rotateRight == dir.turnRight.unitVector.to[N])
+    check((dir: Direction) => unitVector(dir).rotateRight == unitVector(dir.turnRight))
   }
 
   test("rotateLeft turns left") {
-    check((dir: Direction) => dir.unitVector.to[N].rotateLeft == dir.turnLeft.unitVector.to[N])
+    check((dir: Direction) => unitVector(dir).rotateLeft == unitVector(dir.turnLeft))
   }
 
   test("rotateRight around center four times is identity") {
@@ -367,24 +370,24 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
 
   test("cross with the rotateRight is positive") {
     check((point: Point[N]) =>
-      val p = point.to[BigInt]
+      val p = big(point)
       point != Point.origin ==> (p.cross(p.rotateRight) > 0)
     )
   }
 
   test("cross with the rotateLeft is negative") {
     check((point: Point[N]) =>
-      val p = point.to[BigInt]
+      val p = big(point)
       point != Point.origin ==> (p.cross(p.rotateLeft) < 0)
     )
   }
 
   test("cross with the turnRight is 1") {
-    check((dir: Direction) => dir.unitVector.to[N].cross(dir.turnRight.unitVector.to[N]) == `1`)
+    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnRight)) == `1`)
   }
 
   test("cross with the turnLeft is -1") {
-    check((dir: Direction) => dir.unitVector.to[N].cross(dir.turnLeft.unitVector.to[N]) == `-1`)
+    check((dir: Direction) => unitVector(dir).cross(unitVector(dir.turnLeft)) == `-1`)
   }
 
   test("reduce is idempotent") {
@@ -412,20 +415,8 @@ abstract class PointTest[N](using num: Num[N]) extends UnitTest:
 
   test("reduce of axis aligned vectors are unit vectors") {
     check((dir: Direction, n: N) =>
-      (n != `0` && n != num.min) ==> ((dir.unitVector.to[N] * n).reduce == dir.unitVector.to[N] * n.sign)
+      (n != `0` && n != num.min) ==> ((unitVector(dir) * n).reduce == unitVector(dir) * n.sign)
     )
-  }
-
-  test("to the same type is identity") {
-    check((point: Point[N]) => point.to[N] == point)
-  }
-
-  test("to[BigInt] and back is identity") {
-    check((point: Point[N]) => point.to[BigInt].to[N] == point)
-  }
-
-  test("to[BigInt] preserves coordinates") {
-    check((point: Point[N]) => point.to[BigInt] == Point(num.toBigInt(point.x), num.toBigInt(point.y)))
   }
 
   test("points equal across numeric types hash equally") {
