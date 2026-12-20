@@ -5,7 +5,7 @@ import scala.meta.*
 /** Rewrites a template's code for its copy for `primitive`:
   *   - drops the type parameter clauses that declare only `N`, such as `[N: Integral]` on the class and `[N]` on the
   *     companion's methods, and `[N]` from calls to those methods, such as `origin[N]`;
-  *   - replaces the type `N` with the primitive, and `GenericX` with `IntX`;
+  *   - replaces the type `N` with the primitive, and `GenericX` with `IntX`, also where the type is `GenericX[N]`;
   *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`.
   */
 class Rewriter(templates: Templates, template: GenericTemplate, primitive: Primitive):
@@ -34,6 +34,7 @@ class Rewriter(templates: Templates, template: GenericTemplate, primitive: Primi
           Patch(apply.pos.start, arg.pos.start, "(") +: Patch(arg.pos.end, apply.pos.end, ")") +: patches(arg)
         case _ => sys.error(s"fromInt with more than one argument: ${apply.syntax}")
 
+    case Type.Apply.After_4_6_0(Type.Name(CopyOf(copy)), targs) if isOnly(targs, param) => Seq(replace(tree, copy))
     case name: Type.Name if name.value == param => Seq(replace(name, primitive.name))
     case name @ Type.Name(CopyOf(copy)) => Seq(replace(name, copy))
     case name @ Term.Name(CopyOf(copy)) => Seq(replace(name, copy))
