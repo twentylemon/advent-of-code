@@ -133,7 +133,6 @@ private case class GenericPoint[@specialize(Int, Long) N: Integral](x: N, y: N) 
   override def hashCode: Int =
     // specialize: [Int]
     // x * 0x9e3779b9 + y
-    // specialize: [Long]
-    // scala.runtime.Statics.longHash(x) * 0x9e3779b9 + scala.runtime.Statics.longHash(y)
+    // specialize: else
+    x.## * 0x9e3779b9 + y.##
     // specialize: end
-    x.## * 0x9e3779b9 + y.## // specialize: template

@@ -4,10 +4,10 @@ package specialize
   * by primitive:
   *   - a line ending in `// specialize: override [Int]` gets `override` in the listed copies, for methods whose
   *     signature there matches an inherited one;
-  *   - a comment block opened by `// specialize: [Long]` and closed by `// specialize: end` is uncommented in the
-  *     listed copies and dropped from the others;
-  *   - a line ending in `// specialize: template` is in the template only, such as the generic version of a method
-  *     whose copies get their own in a block.
+  *   - a comment block opened by `// specialize: [Long]` is uncommented in the listed copies and dropped from the
+  *     others;
+  *   - the code after `// specialize: else` is in the template, and in the copies that the blocks before it don't list;
+  *   - `// specialize: end` closes them.
   *
   * They're comments, so they aren't in the parsed tree: they're applied to the text, which is parsed afterwards.
   */
@@ -21,25 +21,34 @@ object Markers:
       )
       copies.contains(primitive.name)
     val spans = template.parts.map(stat => stat.pos.startLine to stat.pos.endLine)
-    val start = (Vector.empty[String], Option.empty[Boolean])
+    def withOverride(line: String) = line match
+      case overrideIn(code, listed) if isListed(listed) => s"${code.takeWhile(_ == ' ')}override ${code.trim}"
+      case overrideIn(code, _) => code
+      case _ => line
+    val start = (Vector.empty[String], Option.empty[Branch])
     val (lines, _) = template.source.linesIterator.zipWithIndex.foldLeft(start) {
-      case ((lines, block), (line, i)) if !spans.exists(_.contains(i)) => (lines :+ line, block)
-      case ((lines, block), (line, _)) =>
-        (line.trim, block) match
-          case (blockStart(listed), _) => (lines, Some(isListed(listed)))
+      case ((lines, None), (line, i)) if !spans.exists(_.contains(i)) => (lines :+ line, None)
+      case ((lines, branch), (line, _)) =>
+        (line.trim, branch) match
+          case (blockStart(listed), _) =>
+            val included = isListed(listed)
+            (lines, Some(Branch(included, isComment = true, isDecided = included || branch.exists(_.isDecided))))
+          case (`blockElse`, Some(previous)) =>
+            (lines, Some(Branch(!previous.isDecided, isComment = false, isDecided = true)))
+          case (`blockElse`, None) => sys.error(s"${template.file}: `$blockElse` has no block before it")
           case (`blockEnd`, _) => (lines, None)
-          case (_, Some(included)) => (if included then lines :+ line.replaceFirst("// ", "") else lines, block)
-          case _ if line.endsWith(templateOnly) => (lines, None)
-          case _ =>
-            line match
-              case overrideIn(code, listed) =>
-                val indent = code.takeWhile(_ == ' ')
-                (lines :+ (if isListed(listed) then s"${indent}override ${code.trim}" else code), None)
-              case _ => (lines :+ line, None)
+          case (_, Some(Branch(false, _, _))) => (lines, branch)
+          case (_, Some(Branch(_, true, _))) => (lines :+ line.replaceFirst("// ", ""), branch)
+          case _ => (lines :+ withOverride(line), branch)
     }
     lines.mkString("", "\n", "\n")
 
+  /** The branch of a block that a line is in: whether the copy gets it, whether it's commented out, and whether the copy
+    * has its branch by now, so that it doesn't get the `else`.
+    */
+  private case class Branch(isIncluded: Boolean, isComment: Boolean, isDecided: Boolean)
+
   private val blockStart = """// specialize: \[([^\]]*)\]""".r
+  private val blockElse = "// specialize: else"
   private val blockEnd = "// specialize: end"
-  private val templateOnly = " // specialize: template"
   private val overrideIn = """(.*\S) // specialize: override \[([^\]]*)\]""".r

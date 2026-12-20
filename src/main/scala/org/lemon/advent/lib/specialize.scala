@@ -98,16 +98,15 @@ import scala.annotation.StaticAnnotation
   * }}}
   *
   * A block of commented-out code opened by `// specialize: [Int]` is uncommented in the listed copies, and left out of
-  * the others. It ends at the next block or at `// specialize: end`. A line ending in `// specialize: template` is
-  * left out of all the copies, so only the template has it. In the template:
+  * the others. The code after `// specialize: else` is for the template and the rest of the copies, so it isn't
+  * commented out. `// specialize: end` closes the block. In the template:
   * {{{
   * override def hashCode: Int =
   *   // specialize: [Int]
   *   // x * 0x9e3779b9 + y
-  *   // specialize: [Long]
-  *   // scala.runtime.Statics.longHash(x) * 0x9e3779b9 + scala.runtime.Statics.longHash(y)
+  *   // specialize: else
+  *   x.## * 0x9e3779b9 + y.##
   *   // specialize: end
-  *   x.## * 0x9e3779b9 + y.## // specialize: template
   * }}}
   * The build generates:
   * {{{
@@ -115,7 +114,7 @@ import scala.annotation.StaticAnnotation
   *   x * 0x9e3779b9 + y
   *
   * override def hashCode: Int = // in LongPoint
-  *   scala.runtime.Statics.longHash(x) * 0x9e3779b9 + scala.runtime.Statics.longHash(y)
+  *   x.## * 0x9e3779b9 + y.##
   * }}}
   *
   * The generator is in `project/specialize`.
