@@ -3,7 +3,7 @@ package specialize
 import scala.meta.*
 
 /** The trait `XOps[N]` and its companion, in `X.scala`:
-  *   - the trait declares the template class's fields and its public methods that don't override, with their docs and
+  *   - the trait declares the template class's public fields and methods that don't override, with their docs and
   *     the template's other parents, so code can call them on an `X[N]` whose `N` is abstract. The template extends
   *     `XOps[N]`, so its public methods' signatures and docs use the public types, such as `X[N]`. It also overrides
   *     the parents' methods that return one of those in the template, such as `Interval`'s `tail`;
@@ -47,7 +47,8 @@ class Ops(templates: Templates, template: GenericTemplate):
     }
     .filterNot(_ == s"${name}Ops[$param]") :+ "Product"
 
-  /** {{{
+  /** The public fields, and `_1` to `_n` for pattern matching if no field is private.
+    * {{{
     *   def x: N
     *   def y: N
     *   def _1: N
@@ -55,8 +56,9 @@ class Ops(templates: Templates, template: GenericTemplate):
     * }}}
     */
   private def fields: Seq[String] =
-    template.fields.map(field => s"  def ${field.name}: ${field.tpe.pos.text}") ++
-      template.fields.zipWithIndex.map((field, i) => s"  def _${i + 1}: ${field.tpe.pos.text}")
+    val declared = template.fields.map(field => s"  def ${field.name}: ${field.tpe.pos.text}")
+    val extracted = template.fields.zipWithIndex.map((field, i) => s"  def _${i + 1}: ${field.tpe.pos.text}")
+    if template.fieldsArePublic then declared ++ extracted else declared
 
   /** {{{
     *   ${copied-docs}

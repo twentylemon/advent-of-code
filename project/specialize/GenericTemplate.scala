@@ -83,7 +83,13 @@ case class GenericTemplate(
       method.name.value
   }).toSet
 
-  val fields: Seq[Param] = cls.ctor.paramClauses.headOption.toSeq.flatMap(_.values).map(Param(_))
+  private val params = cls.ctor.paramClauses.headOption.toSeq.flatMap(_.values)
+
+  /** The class's public fields. */
+  val fields: Seq[Param] = params.filter(param => isPublic(param.mods)).map(Param(_))
+
+  /** Whether all the class's fields are public, so that an `X` can be pattern matched. */
+  val fieldsArePublic: Boolean = fields.size == params.size
 
   /** The class's public methods that don't override. */
   val methods: Seq[Defn.Def] = cls.templ.body.stats.collect {
@@ -107,7 +113,8 @@ case class GenericTemplate(
 
   /** The class's own constructor unless it's private, and the companion's public and package-private methods. */
   val constructors: Seq[Constructor] =
-    val ctor = Constructor("apply", fields, boundOf(tparam), result = None, doc = None, privateWithin = None)
+    val ctor =
+      Constructor("apply", params.map(Param(_)), boundOf(tparam), result = None, doc = None, privateWithin = None)
     val companionMethods = companionStats.collect {
       case method: Defn.Def if isPublic(method.mods) || privateWithin(method.mods).isDefined => constructor(method)
     }

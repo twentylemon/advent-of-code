@@ -9,7 +9,8 @@ import scala.meta.*
   *     it has any parameters, `N` defaults to the first listed type, so `Interval(1 to 5)` is an `Interval[Int]`;
   *   - the `inline` one picks the copy by `N` where it's known, and otherwise by the `Integral` the caller passes.
   *
-  * It has an `unapply` for each copy, so where `N` is known the extracted fields are primitive, and one for any `N`.
+  * Unless a field is private, it has an `unapply` for each copy, so where `N` is known the extracted fields are
+  * primitive, and one for any `N`.
   */
 class Constructors(templates: Templates, template: GenericTemplate):
   import template.{name, param, primitives}
@@ -35,7 +36,8 @@ class Constructors(templates: Templates, template: GenericTemplate):
     }
     val unapply = primitives.map(p => s"  def unapply($value: $name[${p.name}]): $name[${p.name}] = $value") :+
       s"  def unapply[$param]($value: ${name}Ops[$param]): ${name}Ops[$param] = $value"
-    s"object $name:\n" + (methods :+ unapply.mkString("\n")).mkString("\n\n")
+    val members = if template.fieldsArePublic then methods :+ unapply.mkString("\n") else methods
+    s"object $name:\n" + members.mkString("\n\n")
 
   /** The overloads for `c`. If other constructors have its name, `numbered` is the one that tells them apart.
     * {{{
