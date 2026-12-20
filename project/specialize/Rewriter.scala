@@ -2,23 +2,17 @@ package specialize
 
 import scala.meta.*
 
-/** Rewrites a template's code for its copy for `primitive`, or, without one, for its public types. Both:
-  *   - drop the type parameter clauses that declare only `N`, such as `[N: Integral]` on the class and `[N]` on the
-  *     companion's methods;
-  *   - read a template type `GenericX[N]` in a type as the public `X[N]`, which is `X[Int]` in the `Int` copy.
-  *
-  * A copy also:
-  *   - replaces the type `N` with the primitive, and `GenericX` elsewhere (definitions, constructor calls) with `IntX`;
-  *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`;
-  *   - drops `[N]` from calls to a template's methods whose only type parameter is `N`, called from the template or
-  *     through its name, such as `origin[N]` or `GenericPoint.origin[N]`.
+/** Rewrites a template's code for its copy for `primitive`:
+  *   - drops the type parameter clauses that declare only `N`, such as `[N: Integral]` on the class and `[N]` on the
+  *     companion's methods, and `[N]` from calls to those methods, such as `origin[N]`;
+  *   - replaces the type `N` with the primitive, and `GenericX` with `IntX`;
+  *   - turns backtick literals into plain ones, and `fromInt(expr)` into `(expr)`.
   */
-class Rewriter(templates: Templates, template: GenericTemplate, primitive: Option[Primitive]):
+class Rewriter(templates: Templates, template: GenericTemplate, primitive: Primitive):
   import template.param
-  private val target = primitive.fold(param)(_.name)
 
-  /** The rewritten text of `tree`, with the `extra` patches inside it. */
-  def apply(tree: Tree, extra: Seq[Patch] = Seq.empty): String = patched(tree, patches(tree) ++ extra)
+  /** The rewritten text of `tree`. */
+  def apply(tree: Tree): String = patched(tree, patches(tree))
 
   def patches(tree: Tree): Seq[Patch] = tree match
     // `given [N: Integral]: T = ...` becomes `given T = ...`
@@ -29,28 +23,16 @@ class Rewriter(templates: Templates, template: GenericTemplate, primitive: Optio
 
     case clause: Type.ParamClause if declaresOnly(clause, param) => Seq(replace(clause, ""))
 
-    // in a type, a template type reads as the public match type, which reduces to the copy
-    case applied: Type.Apply if templates.named(applied.tpe.syntax).isDefined =>
-      require(isOnly(applied.argClause, param), s"template type with arguments other than $param: ${applied.syntax}")
-      Seq(replace(applied, s"${applied.tpe.syntax.stripPrefix("Generic")}[$target]"))
+    case Term.ApplyType.After_4_6_0(Term.Name(method), targs)
+        if template.genericMethods(method) && isOnly(targs, param) =>
+      Seq(replace(targs, ""))
 
-    case _ => primitive.fold(tree.children.flatMap(patches))(copyPatches(tree, _))
-
-  private def copyPatches(tree: Tree, primitive: Primitive): Seq[Patch] = tree match
     case apply: Term.Apply if apply.fun.syntax == "fromInt" || apply.fun.syntax == s"fromInt[$param]" =>
       apply.argClause.values match
         case Seq(literal: Lit.Int) => Seq(replace(apply, literal.syntax + primitive.suffix))
         case Seq(arg) =>
           Patch(apply.pos.start, arg.pos.start, "(") +: Patch(arg.pos.end, apply.pos.end, ")") +: patches(arg)
         case _ => sys.error(s"fromInt with more than one argument: ${apply.syntax}")
-
-    case applyType: Term.ApplyType =>
-      applyType.fun match
-        // `GenericX[N](...)` constructs the copy itself
-        case Term.Name(CopyOf(copy)) => Seq(replace(applyType, copy))
-        case fun if isOnly(applyType.targClause, param) && isGenericMethod(fun) =>
-          replace(applyType.targClause, "") +: patches(fun)
-        case _ => applyType.children.flatMap(patches)
 
     case name: Type.Name if name.value == param => Seq(replace(name, primitive.name))
     case name @ Type.Name(CopyOf(copy)) => Seq(replace(name, copy))
@@ -61,19 +43,14 @@ class Rewriter(templates: Templates, template: GenericTemplate, primitive: Optio
 
   private def replace(tree: Tree, text: String) = Patch(tree.pos.start, tree.pos.end, text)
 
-  private def isGenericMethod(fun: Term) = fun match
-    case name: Term.Name => template.genericMethods(name.value)
-    case Term.Select(owner: Term.Name, name) => templates.named(owner.value).exists(_.genericMethods(name.value))
-    case _ => false
-
   /** The copy's name for a template's name, such as `IntPoint` for `GenericPoint`. */
   private object CopyOf:
     def unapply(name: String): Option[String] = templates.named(name).map { named =>
       require(
-        named.primitives.exists(_.name == target),
-        s"${template.file} uses Generic${named.name}, which has no $target copy",
+        named.primitives.contains(primitive),
+        s"${template.file} uses Generic${named.name}, which has no ${primitive.name} copy",
       )
-      target + named.name
+      primitive.name + named.name
     }
 
 case class Patch(start: Int, end: Int, text: String)

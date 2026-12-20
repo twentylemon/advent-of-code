@@ -72,12 +72,12 @@ import scala.annotation.StaticAnnotation
   * `fromInt[N](n)` for other numbers. In the template:
   * {{{
   * private object GenericPoint:
-  *   def origin[N: Integral]: Point[N] = GenericPoint(`0`, `0`)
+  *   def origin[N: Integral]: Point[N] = Point(`0`, `0`)
   * }}}
   * The build generates:
   * {{{
-  * def origin: Point[Int] = IntPoint(0, 0) // in IntPoint
-  * def origin: Point[Long] = LongPoint(0L, 0L) // in LongPoint
+  * def origin: Point[Int] = Point(0, 0) // in IntPoint
+  * def origin: Point[Long] = Point(0L, 0L) // in LongPoint
   * }}}
   *
   * === 4. The companion ===

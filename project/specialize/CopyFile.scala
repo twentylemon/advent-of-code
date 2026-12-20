@@ -11,7 +11,7 @@ import scala.meta.*
   */
 class CopyFile(templates: Templates, copy: PrimitiveCopy):
   private val source = withoutComments(copy.source)
-  private val rewriter = Rewriter(templates, copy.template, Some(copy.primitive))
+  private val rewriter = Rewriter(templates, copy.template, copy.primitive)
 
   /** {{{
     * package org.lemon.advent.lib.geometry
@@ -19,7 +19,7 @@ class CopyFile(templates: Templates, copy: PrimitiveCopy):
     * import org.lemon.advent.lib.*
     *
     * private object IntPoint:
-    *   def origin: Point[Int] = IntPoint(0, 0)
+    *   def origin: Point[Int] = Point(0, 0)
     *   ...
     *
     * private case class IntPoint(x: Int, y: Int) extends PointOps[Int]:

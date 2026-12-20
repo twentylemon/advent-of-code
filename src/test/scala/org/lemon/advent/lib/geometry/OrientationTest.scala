@@ -12,10 +12,10 @@ class OrientationTest extends UnitTest:
 
   def onGrid(direction: Direction): Orientation =
     val facing = Point3(direction.unitVector.x, direction.unitVector.y, 0)
-    values.find(o => o.facing == facing && o.up == IntPoint3.unitOut).get
+    values.find(o => o.facing == facing && o.up == Point3.unitOut[Int]).get
 
   test("orientations are the perpendicular pairs of unit vectors") {
-    val units = IntPoint3.origin.adjacent
+    val units = Point3.origin[Int].adjacent
     val pairs = for facing <- units; up <- units if facing.dot(up) == 0 yield (facing, up)
     values.map(o => (o.facing, o.up)).toSeq should contain theSameElementsAs pairs
   }

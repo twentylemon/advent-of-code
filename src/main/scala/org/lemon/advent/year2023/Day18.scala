@@ -20,7 +20,7 @@ private object Day18:
 
   def solve(prs: String => Seq[Coord])(input: String) =
     val edges = prs(input)
-    val corners = trace(edges).map(corner => Point(corner.x.toLong, corner.y.toLong))
+    val corners = trace(edges).map(_.to[Long])
     corners.shoelaceArea + (edges.map(_ `manhattan` origin).sum / 2 + 1)
 
   def part1 = solve(parse)

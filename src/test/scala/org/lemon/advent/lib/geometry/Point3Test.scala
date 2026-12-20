@@ -12,11 +12,6 @@ import scala.math.Ordering.Implicits.*
 abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
   import num.given
 
-  def big(a: Point3[N]) = Point3(num.toBigInt(a.x), num.toBigInt(a.y), num.toBigInt(a.z))
-  def facing(orientation: Orientation): Point3[N] =
-    val Point3(x, y, z) = orientation.facing
-    Point3(fromInt(x), fromInt(y), fromInt(z))
-
   test("apply builds the copy for the type") {
     check((x: N, y: N, z: N) => Point3(x, y, z).getClass.getSimpleName == s"${num.copy}Point3")
   }
@@ -30,6 +25,10 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
       val point: Point3[N] = (x, y, z)
       point == Point3(x, y, z) && point.getClass.getSimpleName == s"${num.copy}Point3"
     )
+  }
+
+  test("to builds the copy for the type") {
+    check((x: Int, y: Int, z: Int) => Point3(x, y, z).to[N].getClass.getSimpleName == s"${num.copy}Point3")
   }
 
   test("ordering matches tuple ordering") {
@@ -119,11 +118,11 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
   }
 
   test("move(orientation) is + facing") {
-    check((a: Point3[N], o: Orientation) => a.move(o) == a + facing(o))
+    check((a: Point3[N], o: Orientation) => a.move(o) == a + o.facing.to[N])
   }
 
   test("shift(orientation, n) is + facing * n") {
-    check((a: Point3[N], o: Orientation, n: N) => a.shift(o, n) == a + facing(o) * n)
+    check((a: Point3[N], o: Orientation, n: N) => a.shift(o, n) == a + o.facing.to[N] * n)
   }
 
   test("+ orientation is move(orientation)") {
@@ -160,14 +159,14 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
 
   test("manhattan obeys the triangle inequality") {
     check((a: Point3[N], b: Point3[N], c: Point3[N]) =>
-      val (p, q, r) = (big(a), big(b), big(c))
+      val (p, q, r) = (a.to[BigInt], b.to[BigInt], c.to[BigInt])
       p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
     )
   }
 
   test("chessboard is at most manhattan") {
     check((a: Point3[N], b: Point3[N]) =>
-      val (p, q) = (big(a), big(b))
+      val (p, q) = (a.to[BigInt], b.to[BigInt])
       p.chessboard(q) <= p.manhattan(q)
     )
   }
@@ -258,6 +257,18 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
       val cross = a.cross(b)
       a.yz.cross(b.yz) == cross.x && a.xz.cross(b.xz) == -cross.y && a.xy.cross(b.xy) == cross.z
     )
+  }
+
+  test("to the same type is identity") {
+    check((a: Point3[N]) => a.to[N] == a)
+  }
+
+  test("to[BigInt] and back is identity") {
+    check((a: Point3[N]) => a.to[BigInt].to[N] == a)
+  }
+
+  test("to[BigInt] preserves coordinates") {
+    check((a: Point3[N]) => a.to[BigInt] == Point3(num.toBigInt(a.x), num.toBigInt(a.y), num.toBigInt(a.z)))
   }
 
   test("points equal across numeric types hash equally") {

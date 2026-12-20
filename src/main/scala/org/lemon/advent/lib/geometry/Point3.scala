@@ -11,7 +11,7 @@ private object GenericPoint3:
 
   given [N: Integral]: Ordering[Point3[N]] = Ordering.by[Point3[N], N](_.x).orElseBy(_.y).orElseBy(_.z)
 
-  def origin[N: Integral]: Point3[N] = GenericPoint3(`0`, `0`, `0`)
+  def origin[N: Integral]: Point3[N] = Point3(`0`, `0`, `0`)
   def unitUp[N: Integral]: Point3[N] = origin[N].up
   def unitDown[N: Integral]: Point3[N] = origin[N].down
   def unitLeft[N: Integral]: Point3[N] = origin[N].left
@@ -76,8 +76,7 @@ private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N,
   def unary_- : Point3[N] = Point3(-x, -y, -z)
 
   def dot(rhs: Point3[N]): N = x * rhs.x + y * rhs.y + z * rhs.z
-  def cross(rhs: Point3[N]): Point3[N] =
-    Point3(y * rhs.z - z * rhs.y, z * rhs.x - x * rhs.z, x * rhs.y - y * rhs.x)
+  def cross(rhs: Point3[N]): Point3[N] = Point3(y * rhs.z - z * rhs.y, z * rhs.x - x * rhs.z, x * rhs.y - y * rhs.x)
 
   /** Reduces this vector to the smallest integer vector in the same direction.
     * @return the reduced vector
@@ -92,6 +91,9 @@ private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N,
   def xy: Point[N] = Point(x, y)
   def xz: Point[N] = Point(x, z)
   def yz: Point[N] = Point(y, z)
+
+  def to[M: Integral]: Point3[M] =
+    Point3[M](fromString[M](x.toString), fromString[M](y.toString), fromString[M](z.toString))
 
   override def equals(that: Any): Boolean = that match
     // specialize: [Int]
