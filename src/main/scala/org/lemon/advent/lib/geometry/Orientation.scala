@@ -1,6 +1,6 @@
 package org.lemon.advent.lib.geometry
 
-import Point3.*
+import IntPoint3.*
 
 object Orientation:
   private def of(facing: Point3[Int], up: Point3[Int]) = values.find(o => o.facing == facing && o.up == up).get

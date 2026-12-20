@@ -5,7 +5,7 @@ import org.lemon.advent.lib.*
 import scala.math.Integral.Implicits.*
 import scala.math.Ordering.Implicits.*
 
-object Point3:
+private object GenericPoint3:
   given [N: Integral]: Conversion[(N, N, N), Point3[N]] =
     (coord: (N, N, N)) => Point3(x = coord._1, y = coord._2, z = coord._3)
 
@@ -24,7 +24,7 @@ object Point3:
   * @param y the y coordinate
   * @param z the z coordinate
   */
-case class Point3[N: Integral](x: N, y: N, z: N):
+private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N, z: N) extends Point3Ops[N]:
   def up: Point3[N] = shiftUp(`1`)
   def down: Point3[N] = shiftDown(`1`)
   def left: Point3[N] = shiftLeft(`1`)
@@ -50,7 +50,7 @@ case class Point3[N: Integral](x: N, y: N, z: N):
   def adjacent: Seq[Point3[N]] = Seq(up, down, left, right, in, out)
   def surrounding: Seq[Point3[N]] =
     for
-      vertical <- Seq(this, up, down)
+      vertical <- Seq[Point3[N]](this, up, down)
       horizontal <- Seq(vertical, vertical.left, vertical.right)
       point <- Seq(horizontal, horizontal.in, horizontal.out)
       if point != this
@@ -92,4 +92,18 @@ case class Point3[N: Integral](x: N, y: N, z: N):
   def xz: Point[N] = Point(x, z)
   def yz: Point[N] = Point(y, z)
 
-  override def hashCode: Int = (x.## * 0x9e3779b9 + y.##) * 0x9e3779b9 + z.##
+  override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntPoint3 => x == that.x && y == that.y && z == that.z
+    // specialize: [Long]
+    // case that: LongPoint3 => x == that.x && y == that.y && z == that.z
+    // specialize: end
+    case that: Point3Ops[?] => x == that.x && y == that.y && z == that.z
+    case _ => false
+
+  override def hashCode: Int =
+    // specialize: [Int]
+    // (x * 0x9e3779b9 + y) * 0x9e3779b9 + z
+    // specialize: else
+    (x.## * 0x9e3779b9 + y.##) * 0x9e3779b9 + z.##
+    // specialize: end

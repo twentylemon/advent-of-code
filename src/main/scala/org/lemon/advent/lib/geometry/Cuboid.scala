@@ -4,14 +4,14 @@ import org.lemon.advent.lib.*
 
 import scala.math.Integral.Implicits.*
 
-object Cuboid:
+private object GenericCuboid:
   /** @return the smallest cuboid enclosing all the points */
   def apply[N: Integral](points: Iterable[Point3[N]]): Cuboid[N] =
     val (xs, ys, zs) = (points.map(_.x), points.map(_.y), points.map(_.z))
     Cuboid(Interval(xs.min, xs.max), Interval(ys.min, ys.max), Interval(zs.min, zs.max))
 
-  def apply(xRange: Range, yRange: Range, zRange: Range): Cuboid[Int] =
-    Cuboid(xRange.toInterval, yRange.toInterval, zRange.toInterval)
+  def apply[N: Integral](xRange: Range, yRange: Range, zRange: Range): Cuboid[N] =
+    Cuboid(Interval[N](xRange), Interval[N](yRange), Interval[N](zRange))
 
   /** @return a cuboid of the given size, starting at the origin */
   def apply[N: Integral](width: N, height: N, depth: N): Cuboid[N] =
@@ -25,7 +25,11 @@ object Cuboid:
   * @param zRange the z bounds of the cuboid
   * @tparam N the numeric type for coordinates
   */
-case class Cuboid[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange: Interval[N]):
+private case class GenericCuboid[@specialize(Int, Long) N: Integral](
+    xRange: Interval[N],
+    yRange: Interval[N],
+    zRange: Interval[N],
+) extends CuboidOps[N]:
   def left: N = xRange.min
   def right: N = xRange.max
   def top: N = yRange.min
@@ -129,6 +133,10 @@ case class Cuboid[N: Integral](xRange: Interval[N], yRange: Interval[N], zRange:
   def xy: Rect[N] = Rect(xRange, yRange)
   def xz: Rect[N] = Rect(xRange, zRange)
   def yz: Rect[N] = Rect(yRange, zRange)
+
+  override def equals(that: Any): Boolean = that match
+    case that: CuboidOps[?] => xRange == that.xRange && yRange == that.yRange && zRange == that.zRange
+    case _ => false
 
   override def hashCode: Int =
     (xRange.## * (0x9e3779b9 * 0x9e3779b9) + yRange.##) * (0x9e3779b9 * 0x9e3779b9) + zRange.##

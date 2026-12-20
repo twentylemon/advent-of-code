@@ -15,6 +15,21 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
   def big(a: Point3[N]) = Point3(num.toBigInt(a.x), num.toBigInt(a.y), num.toBigInt(a.z))
   def facing(o: Orientation) = Point3(fromInt[N](o.facing.x), fromInt[N](o.facing.y), fromInt[N](o.facing.z))
 
+  test("apply builds the copy for the type") {
+    check((x: N, y: N, z: N) => Point3(x, y, z).getClass.getSimpleName == s"${num.copy}Point3")
+  }
+
+  test("origin builds the copy for the type") {
+    Point3.origin[N].getClass.getSimpleName shouldBe s"${num.copy}Point3"
+  }
+
+  test("a tuple converts to the copy for the type") {
+    check((x: N, y: N, z: N) =>
+      val point: Point3[N] = (x, y, z)
+      point == Point3(x, y, z) && point.getClass.getSimpleName == s"${num.copy}Point3"
+    )
+  }
+
   test("ordering matches tuple ordering") {
     check((points: List[Point3[N]]) =>
       points.sorted.map(p => (p.x, p.y, p.z)) == points.map(p => (p.x, p.y, p.z)).sorted
