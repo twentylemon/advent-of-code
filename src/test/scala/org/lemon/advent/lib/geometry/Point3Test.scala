@@ -12,6 +12,9 @@ import scala.math.Ordering.Implicits.*
 abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
   import num.given
 
+  def big(a: Point3[N]) = Point3(num.toBigInt(a.x), num.toBigInt(a.y), num.toBigInt(a.z))
+  def facing(o: Orientation) = Point3(fromInt[N](o.facing.x), fromInt[N](o.facing.y), fromInt[N](o.facing.z))
+
   test("ordering matches tuple ordering") {
     check((points: List[Point3[N]]) =>
       points.sorted.map(p => (p.x, p.y, p.z)) == points.map(p => (p.x, p.y, p.z)).sorted
@@ -99,11 +102,11 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
   }
 
   test("move(orientation) is + facing") {
-    check((a: Point3[N], o: Orientation) => a.move(o) == a + o.facing.to[N])
+    check((a: Point3[N], o: Orientation) => a.move(o) == a + facing(o))
   }
 
   test("shift(orientation, n) is + facing * n") {
-    check((a: Point3[N], o: Orientation, n: N) => a.shift(o, n) == a + o.facing.to[N] * n)
+    check((a: Point3[N], o: Orientation, n: N) => a.shift(o, n) == a + facing(o) * n)
   }
 
   test("+ orientation is move(orientation)") {
@@ -140,14 +143,14 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
 
   test("manhattan obeys the triangle inequality") {
     check((a: Point3[N], b: Point3[N], c: Point3[N]) =>
-      val (p, q, r) = (a.to[BigInt], b.to[BigInt], c.to[BigInt])
+      val (p, q, r) = (big(a), big(b), big(c))
       p.manhattan(r) <= p.manhattan(q) + q.manhattan(r)
     )
   }
 
   test("chessboard is at most manhattan") {
     check((a: Point3[N], b: Point3[N]) =>
-      val (p, q) = (a.to[BigInt], b.to[BigInt])
+      val (p, q) = (big(a), big(b))
       p.chessboard(q) <= p.manhattan(q)
     )
   }
@@ -238,18 +241,6 @@ abstract class Point3Test[N](using num: Num[N]) extends UnitTest:
       val cross = a.cross(b)
       a.yz.cross(b.yz) == cross.x && a.xz.cross(b.xz) == -cross.y && a.xy.cross(b.xy) == cross.z
     )
-  }
-
-  test("to the same type is identity") {
-    check((a: Point3[N]) => a.to[N] == a)
-  }
-
-  test("to[BigInt] and back is identity") {
-    check((a: Point3[N]) => a.to[BigInt].to[N] == a)
-  }
-
-  test("to[BigInt] preserves coordinates") {
-    check((a: Point3[N]) => a.to[BigInt] == Point3(num.toBigInt(a.x), num.toBigInt(a.y), num.toBigInt(a.z)))
   }
 
   test("points equal across numeric types hash equally") {
