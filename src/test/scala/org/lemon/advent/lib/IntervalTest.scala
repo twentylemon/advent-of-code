@@ -184,6 +184,10 @@ abstract class EmptyIntervalTest[N](using num: Num[N]) extends UnitTest:
     check((a: N, b: N) => !Interval.empty[N].intersects(Interval(a, b)))
   }
 
+  test("abuts nothing") {
+    check((a: N, b: N) => !Interval.empty[N].abuts(Interval(a, b)) && !Interval(a, b).abuts(Interval.empty[N]))
+  }
+
   test("intersect returns empty") {
     check((a: N, b: N) => Interval.empty[N].intersect(Interval(a, b)).isEmpty)
   }
@@ -627,6 +631,50 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     })
   }
 
+  test("abuts is symmetric") {
+    val gen =
+      for
+        (a, b) <- intervalGen
+        (c, d) <- intervalGen
+      yield (a, b, c, d)
+    check(forAll(gen) { (a, b, c, d) =>
+      Interval(a, b).abuts(Interval(c, d)) == Interval(c, d).abuts(Interval(a, b))
+    })
+  }
+
+  test("an interval abuts the one that starts right after it") {
+    val gen =
+      for
+        a <- Gen.chooseNum(num.min, num.max - `1`)
+        end <- Gen.chooseNum(a, num.max - `1`)
+        b <- Gen.chooseNum(end + `1`, num.max)
+      yield (a, end, b)
+    check(forAll(gen) { (a, end, b) => Interval(a, end).abuts(Interval(end + `1`, b)) })
+  }
+
+  test("intervals that intersect don't abut") {
+    val gen =
+      for
+        shared <- Gen.chooseNum(num.min, num.max)
+        a <- Gen.chooseNum(num.min, shared)
+        b <- Gen.chooseNum(shared, num.max)
+        c <- Gen.chooseNum(num.min, shared)
+        d <- Gen.chooseNum(shared, num.max)
+      yield (a, b, c, d)
+    check(forAll(gen) { (a, b, c, d) => !Interval(a, b).abuts(Interval(c, d)) })
+  }
+
+  test("intervals with a gap between them don't abut") {
+    val gen =
+      for
+        a <- Gen.chooseNum(num.min, num.max - fromInt(2))
+        end <- Gen.chooseNum(a, num.max - fromInt(2))
+        start <- Gen.chooseNum(end + fromInt(2), num.max)
+        b <- Gen.chooseNum(start, num.max)
+      yield (a, end, start, b)
+    check(forAll(gen) { (a, end, start, b) => !Interval(a, end).abuts(Interval(start, b)) })
+  }
+
   test("intersect is symmetric") {
     val gen =
       for
@@ -820,6 +868,12 @@ abstract class BoundedIntervalTest[N](using num: Num[N]) extends IntervalTest[N]
       val start = num.max - fromInt(n)
       Interval(start, num.max).iterator.take(n + 2).toSeq == range(start, num.max)
     })
+  }
+
+  test("an interval ending at the max abuts one starting at the min only where they meet") {
+    check((a: N, b: N) =>
+      Interval(a, num.max).abuts(Interval(num.min, b)) == (num.toBigInt(b) + 1 == num.toBigInt(a))
+    )
   }
 
   test("reverseIterator stops at the type's min") {

@@ -162,6 +162,10 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
 
   def intersects(rhs: Interval[N]): Boolean = nonEmpty && rhs.nonEmpty && start <= rhs.end && rhs.start <= end
 
+  /** @return whether one of the intervals starts right after the other ends, so their values run on without a gap */
+  def abuts(rhs: Interval[N]): Boolean =
+    nonEmpty && rhs.nonEmpty && (end < rhs.start && rhs.start - `1` == end || rhs.end < start && start - `1` == rhs.end)
+
   def intersect(rhs: Interval[N]): Interval[N] =
     if !intersects(rhs) then Interval.empty[N] else Interval(start max rhs.start, end min rhs.end)
 
