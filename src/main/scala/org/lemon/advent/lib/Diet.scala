@@ -12,26 +12,22 @@ private object GenericDiet:
 
   private def emptyTree[N: Integral]: GenericDiet[N] = new GenericDiet(`0`, `0`, null, null, 0)
 
-  // whether an interval starting at `s` overlaps or abuts one ending at `e`, without overflowing `e + 1`
-  private def reaches[N: Integral](s: N, e: N): Boolean = s <= e || s - `1` == e
-
   private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
     val merged = intervals
       .filter(_.nonEmpty)
-      .map(interval => (interval.start, interval.end))
       .toSeq
-      .sortBy(_._1)
-      .foldLeft(Vector.empty[(N, N)]) {
-        case (acc :+ (s, e), (start, end)) if reaches(start, e) => acc :+ (s, e max end)
-        case (acc, interval) => acc :+ interval
+      .sortWith(_.start < _.start)
+      .foldLeft(Vector.empty[Interval[N]]) {
+        case (acc :+ last, next) if last.intersects(next) || last.abuts(next) =>
+          acc :+ Interval(last.start, last.end max next.end)
+        case (acc, next) => acc :+ next
       }
     val empty = emptyTree[N]
     def tree(from: Int, until: Int): GenericDiet[N] =
       if from == until then empty
       else
         val mid = (from + until) >>> 1
-        val (start, end) = merged(mid)
-        node(start, end, tree(from, mid), tree(mid + 1, until))
+        node(merged(mid).start, merged(mid).end, tree(from, mid), tree(mid + 1, until))
     tree(0, merged.size)
 
   def apply[N: Integral](values: N*): Diet[N] = apply(values)
