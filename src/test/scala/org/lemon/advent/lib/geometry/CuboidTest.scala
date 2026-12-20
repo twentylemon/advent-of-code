@@ -23,6 +23,18 @@ abstract class CuboidTest[N](using num: Num[N]) extends UnitTest:
       if x.isEmpty || y.isEmpty || z.isEmpty
     yield Cuboid(x, y, z)
 
+  test("apply builds the copy for the type") {
+    check((cuboid: Cuboid[N]) =>
+      val Cuboid(x, y, z) = cuboid
+      Seq(
+        Cuboid(x, y, z),
+        Cuboid[N](0 to 1, 0 to 1, 0 to 1),
+        Cuboid(x.length, y.length, z.length),
+        Cuboid(cuboid.corners),
+      ).forall(_.getClass.getSimpleName == s"${num.copy}Cuboid")
+    )
+  }
+
   test("points cover cuboid") {
     check((cuboid: Cuboid[N]) =>
       val points = cuboid.toSet
