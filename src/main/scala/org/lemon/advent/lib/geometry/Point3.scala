@@ -104,4 +104,9 @@ private case class GenericPoint3[@specialize(Int, Long) N: Integral](x: N, y: N,
     case that: Point3Ops[?] => x == that.x && y == that.y && z == that.z
     case _ => false
 
-  override def hashCode: Int = (x.## * 0x9e3779b9 + y.##) * 0x9e3779b9 + z.##
+  override def hashCode: Int =
+    // specialize: [Int]
+    // (x * 0x9e3779b9 + y) * 0x9e3779b9 + z
+    // specialize: else
+    (x.## * 0x9e3779b9 + y.##) * 0x9e3779b9 + z.##
+    // specialize: end

@@ -210,7 +210,12 @@ private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N,
     case that: IntervalOps[?] => start == that.start && end == that.end
     case _ => false
 
-  override def hashCode: Int = start.## * 0x9e3779b9 + end.##
+  override def hashCode: Int =
+    // specialize: [Int]
+    // start * 0x9e3779b9 + end
+    // specialize: else
+    start.## * 0x9e3779b9 + end.##
+    // specialize: end
 
 private object GenericDiet:
   private[lib] def apply[N: Integral](intervals: TreeMap[N, N]): Diet[N] = new GenericDiet(intervals)
