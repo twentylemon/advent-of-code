@@ -124,9 +124,20 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     * @param end the end of the range to check (inclusive)
     * @return true if all values in [start, end] are contained in this diet
     */
-  def contains(start: N, end: N): Boolean =
-    if start > end then true
+  def contains(start: N, end: N): Boolean = contains(Interval(start, end))
+
+  def contains(range: Range): Boolean = contains(Interval[N](range))
+  def contains(range: NumericRange[N]): Boolean = contains(Interval(range))
+
+  /** Returns whether this tree contains an entire interval.
+    *
+    * @param interval the interval to check
+    * @return true if all values in the interval are contained in this diet
+    */
+  def contains(interval: Interval[N]): Boolean =
+    if interval.isEmpty then true
     else
+      val Interval(start, end) = interval
       @tailrec
       def loop(diet: GenericDiet[N]): Boolean =
         if diet.isEmpty then false
@@ -134,10 +145,6 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
         else if start > diet.interval.end then loop(diet.right)
         else end <= diet.interval.end
       loop(this)
-
-  def contains(range: Range): Boolean = contains(Interval[N](range))
-  def contains(range: NumericRange[N]): Boolean = contains(Interval(range))
-  def contains(interval: Interval[N]): Boolean = contains(interval.start, interval.end)
 
   override def apply(value: N): Boolean = contains(value)
   def apply(start: N, end: N): Boolean = contains(start, end)
@@ -174,6 +181,12 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     */
   def add(range: Range): Diet[N] = add(Interval[N](range))
   def add(range: NumericRange[N]): Diet[N] = add(Interval(range))
+
+  /** Adds an interval to this diet.
+    *
+    * @param interval the interval to add
+    * @return a new diet containing all values in the interval
+    */
   def add(interval: Interval[N]): Diet[N] =
     if interval.isEmpty then this
     else
@@ -207,15 +220,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     * @param end the end of the range to remove (inclusive)
     * @return a new diet with the range removed
     */
-  def remove(start: N, end: N): Diet[N] =
-    if start > end then this
-    else
-      val firstStart = startOfFirstEndingFrom(start, start)
-      val lastEnd = endOfLastStartingBy(end, end)
-      val (before, after) = (endingBefore(start), startingAfter(end))
-      val lower = if firstStart < start then join(before, Interval(firstStart, start - `1`), emptyTree) else before
-      val upper = if lastEnd > end then join(emptyTree, Interval(end + `1`, lastEnd), after) else after
-      concat(lower, upper)
+  def remove(start: N, end: N): Diet[N] = remove(Interval(start, end))
 
   /** Removes a range from this diet. The range is converted to increasing, so `5 to 3 by -1` will still remove `3 to 5`.
     *
@@ -225,7 +230,22 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     */
   def remove(range: Range): Diet[N] = remove(Interval[N](range))
   def remove(range: NumericRange[N]): Diet[N] = remove(Interval(range))
-  def remove(interval: Interval[N]): Diet[N] = remove(interval.start, interval.end)
+
+  /** Removes an interval from this diet.
+    *
+    * @param interval the interval to remove
+    * @return a new diet with the interval removed
+    */
+  def remove(interval: Interval[N]): Diet[N] =
+    if interval.isEmpty then this
+    else
+      val Interval(start, end) = interval
+      val firstStart = startOfFirstEndingFrom(start, start)
+      val lastEnd = endOfLastStartingBy(end, end)
+      val (before, after) = (endingBefore(start), startingAfter(end))
+      val lower = if firstStart < start then join(before, Interval(firstStart, start - `1`), emptyTree) else before
+      val upper = if lastEnd > end then join(emptyTree, Interval(end + `1`, lastEnd), after) else after
+      concat(lower, upper)
 
   def -(value: N): Diet[N] = remove(value)
   def -(start: N, end: N): Diet[N] = remove(start, end)
