@@ -1,6 +1,6 @@
 package org.lemon.advent.lib
 
-import scala.annotation.targetName
+import scala.annotation.{nowarn, targetName}
 import scala.collection.AbstractIterator
 import scala.collection.immutable.{NumericRange, TreeMap}
 import scala.math.Integral.Implicits.*
@@ -14,15 +14,15 @@ extension (range: Range)
   def toInterval: Interval[Int] = Interval(range)
 
 extension [N: Integral](range: NumericRange[N])
-  def toInterval: Interval[N] = Interval(range)
+  inline def toInterval: Interval[N] = Interval(range)
 
 extension [N: Integral](tuple: (N, N))
-  def toInterval: Interval[N] = Interval(tuple._1, tuple._2)
+  inline def toInterval: Interval[N] = Interval(tuple._1, tuple._2)
 
-object Interval:
+private object GenericInterval:
   def empty[N: Integral]: Interval[N] = Interval(`1`, `0`)
 
-  def apply[N](range: Range)(using DefaultsTo[N, Int], Integral[N]): Interval[N] =
+  def apply[N: Integral](range: Range): Interval[N] =
     if range.isEmpty then empty
     else
       require(range.step == 1 || range.step == -1, "range must have step 1 or -1")
@@ -48,11 +48,13 @@ object Interval:
   * @param end the end of the interval (inclusive)
   * @tparam N the numeric type of values stored
   */
-case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with PartialFunction[N, N]:
+private case class GenericInterval[@specialize(Int, Long) N: Integral](start: N, end: N)
+    extends IntervalOps[N] with Iterable[N] with PartialFunction[N, N]:
   def isInclusive: Boolean = true
   override def isEmpty: Boolean = start > end
 
   @deprecated("use length instead")
+  @nowarn("msg=overrides concrete, non-deprecated")
   override def size: Int = length.toInt
   def length: N = if isEmpty then `0` else end - start + `1`
   override def knownSize: Int =
@@ -105,22 +107,31 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
           if result == stop then more = false else current = result + step
           result
 
-  def indices: Interval[N] = if isEmpty then Interval.empty else Interval(`0`, length - `1`)
+  def indices: Interval[N] = if isEmpty then Interval.empty[N] else Interval(`0`, length - `1`)
 
-  def slice(from: N, until: N): Interval[N] =
+  def slice(from: N, until: N): Interval[N] = // specialize: override [Int]
     if isEmpty then this
     else
       val clampedFrom = (from max `0`) min length
       val clampedUntil = (until max `0`) min length
-      if clampedFrom >= clampedUntil then Interval.empty
+      if clampedFrom >= clampedUntil then Interval.empty[N]
       else Interval(start + clampedFrom, start + clampedUntil - `1`)
 
-  def take(n: N): Interval[N] = slice(`0`, n)
-  def takeRight(n: N): Interval[N] = slice(length - n, length)
-  def drop(n: N): Interval[N] = slice(n, length)
-  def dropRight(n: N): Interval[N] = slice(`0`, length - n)
+  def take(n: N): Interval[N] = slice(`0`, n) // specialize: override [Int]
+  def takeRight(n: N): Interval[N] = slice(length - n, length) // specialize: override [Int]
+  def drop(n: N): Interval[N] = slice(n, length) // specialize: override [Int]
+  def dropRight(n: N): Interval[N] = slice(`0`, length - n) // specialize: override [Int]
 
-  def splitAt(n: N): (Interval[N], Interval[N]) = (take(n), drop(n))
+  def splitAt(n: N): (Interval[N], Interval[N]) = (take(n), drop(n)) // specialize: override [Int]
+
+  // specialize: [Long]
+  // override def slice(from: Int, until: Int): Interval[N] = slice(from.toLong, until.toLong)
+  // override def take(n: Int): Interval[N] = take(n.toLong)
+  // override def takeRight(n: Int): Interval[N] = takeRight(n.toLong)
+  // override def drop(n: Int): Interval[N] = drop(n.toLong)
+  // override def dropRight(n: Int): Interval[N] = dropRight(n.toLong)
+  // override def splitAt(n: Int): (Interval[N], Interval[N]) = splitAt(n.toLong)
+  // specialize: end
 
   /** Returns the halves of this interval. If the interval has an odd length,
     * the middle value is in the first half.
@@ -165,7 +176,7 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
   def intersects(rhs: Interval[N]): Boolean = nonEmpty && rhs.nonEmpty && start <= rhs.end && rhs.start <= end
 
   def intersect(rhs: Interval[N]): Interval[N] =
-    if !intersects(rhs) then Interval.empty else Interval(start max rhs.start, end min rhs.end)
+    if !intersects(rhs) then Interval.empty[N] else Interval(start max rhs.start, end min rhs.end)
 
   def &(rhs: Interval[N]): Interval[N] = intersect(rhs)
 
@@ -190,7 +201,21 @@ case class Interval[N: Integral](start: N, end: N) extends Iterable[N] with Part
 
   override def toString: String = if isEmpty then "Interval.empty" else s"Interval($start..$end)"
 
-  override def hashCode: Int = start.## * 0x9e3779b9 + end.##
+  override def equals(that: Any): Boolean = that match
+    // specialize: [Int]
+    // case that: IntInterval => start == that.start && end == that.end
+    // specialize: [Long]
+    // case that: LongInterval => start == that.start && end == that.end
+    // specialize: end
+    case that: IntervalOps[?] => start == that.start && end == that.end
+    case _ => false
+
+  override def hashCode: Int =
+    // specialize: [Int]
+    // start * 0x9e3779b9 + end
+    // specialize: else
+    start.## * 0x9e3779b9 + end.##
+    // specialize: end
 
 object Diet:
   def empty[N: Integral]: Diet[N] = Diet(TreeMap.empty[N, N])
@@ -198,7 +223,7 @@ object Diet:
   // whether an interval starting at `s` overlaps or abuts one ending at `e`, without overflowing `e + 1`
   private def reaches[N: Integral](s: N, e: N): Boolean = s <= e || s - `1` == e
 
-  private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
+  private def build[N: Integral](intervals: Iterator[IntervalOps[N]]): Diet[N] =
     val merged = intervals
       .filter(_.nonEmpty)
       .toSeq
@@ -214,10 +239,10 @@ object Diet:
 
   def apply(range: Range): Diet[Int] = empty[Int].add(range)
   def apply[N: Integral](range: NumericRange[N]): Diet[N] = empty[N].add(range)
-  def apply[N: Integral](interval: Interval[N]): Diet[N] = empty[N].add(interval)
+  def apply[N: Integral](interval: IntervalOps[N]): Diet[N] = empty[N].add(interval.start, interval.end)
 
   @targetName("fromIntervals")
-  def apply[N: Integral](intervals: IterableOnce[Interval[N]]): Diet[N] = build(intervals.iterator)
+  def apply[N: Integral](intervals: IterableOnce[IntervalOps[N]]): Diet[N] = build(intervals.iterator)
 
   @targetName("fromIntervalPairs")
   def apply[N: Integral](intervals: IterableOnce[(N, N)]): Diet[N] = build(intervals.iterator.map(Interval(_, _)))
