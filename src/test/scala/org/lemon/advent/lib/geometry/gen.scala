@@ -1,43 +1,59 @@
 package org.lemon.advent.lib.geometry
 
+import org.lemon.advent.*
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 
 import org.scalacheck.{Arbitrary, Gen, Shrink}
 import org.scalacheck.Shrink.*
 
-given Arbitrary[Coord] = Arbitrary(Gen.resultOf(Coord(_, _)))
-given Shrink[Coord] = Shrink { case Coord(x, y) => shrink((x, y)).map(Coord(_, _)) }
+import scala.math.Integral.Implicits.*
+import scala.math.Ordering.Implicits.*
 
-given Arbitrary[Point3[Int]] = Arbitrary(Gen.resultOf(Point3.apply[Int]))
-given Shrink[Point3[Int]] = Shrink { case Point3(x, y, z) => shrink((x, y, z)).map(Point3.apply[Int]) }
+given [N](using num: Num[N]): Arbitrary[Point[N]] =
+  import num.given
+  Arbitrary(Gen.resultOf(Point(_: N, _: N)))
+
+given [N](using num: Num[N]): Shrink[Point[N]] =
+  import num.given
+  Shrink { case Point(x, y) => shrink((x, y)).map(Point(_, _)) }
+
+given [N](using num: Num[N]): Arbitrary[Point3[N]] =
+  import num.given
+  Arbitrary(Gen.resultOf(Point3(_: N, _: N, _: N)))
+
+given [N](using num: Num[N]): Shrink[Point3[N]] =
+  import num.given
+  Shrink { case Point3(x, y, z) => shrink((x, y, z)).map(Point3(_, _, _)) }
 
 given Arbitrary[Direction] = Arbitrary(Gen.oneOf(Direction.values.toSeq))
 
 given Arbitrary[Orientation] = Arbitrary(Gen.oneOf(Orientation.values.toSeq))
 
-given Arbitrary[Range] = Arbitrary(
-  for
-    i <- Gen.chooseNum(0, 100)
-    j <- Gen.chooseNum(0, 100)
-  yield math.min(i, j) to math.max(i, j)
-)
-given Shrink[Range] = Shrink { case range: Range =>
-  shrink((range.start, range.end)).map((start, end) => math.min(start, end) to math.max(start, end))
-}
+def intervalGen[N](limit: Int)(using num: Num[N]): Gen[Interval[N]] =
+  import num.given
+  val bound = Gen.choose(-limit, limit).map(fromInt[N])
+  for a <- bound; b <- bound yield Interval(a min b, a max b)
 
-given Arbitrary[Area] = Arbitrary(Gen.resultOf((x: Range, y: Range) => Area(x, y)))
-given Shrink[Area] = Shrink { case Area(xRange, yRange) =>
-  shrink((xRange, yRange)).map(Area.apply.tupled)
-}
+given [N](using num: Num[N]): Arbitrary[Interval[N]] = Arbitrary(intervalGen(25))
 
-given Arbitrary[Cuboid[Int]] =
-  val bound = Gen.choose(-12, 12)
-  val interval = for a <- bound; b <- bound yield Interval(a min b, a max b)
-  Arbitrary(Gen.zip(interval, interval, interval).map((x, y, z) => Cuboid(x, y, z)))
+given [N](using num: Num[N]): Shrink[Interval[N]] =
+  import num.given
+  Shrink { case Interval(start, end) => shrink((start, end)).map((a, b) => Interval(a min b, a max b)) }
 
-given Shrink[Cuboid[Int]] = Shrink { case Cuboid(x, y, z) =>
-  shrink((x.start, x.end, y.start, y.end, z.start, z.end))
-    .filter((x1, x2, y1, y2, z1, z2) => x1 <= x2 && y1 <= y2 && z1 <= z2)
-    .map((x1, x2, y1, y2, z1, z2) => Cuboid(Interval(x1, x2), Interval(y1, y2), Interval(z1, z2)))
-}
+given [N](using num: Num[N]): Arbitrary[Rect[N]] =
+  import num.given
+  Arbitrary(Gen.resultOf(Rect(_: Interval[N], _: Interval[N])))
+
+given [N](using num: Num[N]): Shrink[Rect[N]] =
+  import num.given
+  Shrink { case Rect(x, y) => shrink((x, y)).map(Rect(_, _)) }
+
+given [N](using num: Num[N]): Arbitrary[Cuboid[N]] =
+  import num.given
+  val interval = intervalGen[N](8)
+  Arbitrary(Gen.zip(interval, interval, interval).map(Cuboid(_, _, _)))
+
+given [N](using num: Num[N]): Shrink[Cuboid[N]] =
+  import num.given
+  Shrink { case Cuboid(x, y, z) => shrink((x, y, z)).map(Cuboid(_, _, _)) }
