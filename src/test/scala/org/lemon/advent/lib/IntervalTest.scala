@@ -276,6 +276,20 @@ abstract class IntervalTest[N](using num: Num[N]) extends UnitTest:
     ascending <- arbitrary[Boolean]
   yield if ascending then range(a, b) else NumericRange.inclusive(b, a, `-1`))
 
+  test("apply builds the copy for the type") {
+    check((a: N, b: N) =>
+      Seq(Interval(a, b), Interval.empty[N], Interval[N](0 to 1), Interval(range(`0`, `1`)))
+        .forall(_.getClass.getSimpleName == s"${num.copy}Interval")
+    )
+  }
+
+  test("a tuple converts to the copy for the type") {
+    check((a: N, b: N) =>
+      val interval: Interval[N] = (a, b)
+      interval == Interval(a, b) && interval.getClass.getSimpleName == s"${num.copy}Interval"
+    )
+  }
+
   test("Interval from Range preserves values") {
     check((range: Range) => Interval[N](range).toRange == (range.min to range.max))
   }

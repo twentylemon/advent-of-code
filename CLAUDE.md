@@ -19,7 +19,7 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
 - Inputs are in `src/main/resources/yearYYYY/dayNN.txt`, encrypted with git-crypt. Never copy them anywhere they could be committed decrypted, and never send them to an external service.
 - `sbt "run 2025 1"` fetches a day's input and scaffolds its solution and test. It needs the gitignored `session` cookie file.
 - `lib/`: `collections`, `range` (`Interval`, `Diet`), `geometry` (`Point`/`Coord`, `Point3`, `Rect`/`Area`, `Cuboid`, `Direction`, `Orientation`), `graph` (search, fill, cliques, `DisjointSet`, compression), `math`, `memoize`, `cycle`, `expressions`, `strings`, `ortools` (a MIP wrapper), and the `bench.scala` JMH stub.
-- `Point`, `Point3`, `Rect`, and `Cuboid` are `@specialize` templates, which the build copies for `Int` and `Long`, with primitive fields and arithmetic.
+- `Point`, `Point3`, `Rect`, `Cuboid`, and `Interval` are `@specialize` templates, which the build copies for `Int` and `Long`, with primitive fields and arithmetic.
   - Edit the template, such as `GenericPoint` in `Point.scala`. The build writes `Point`, `PointOps`, and the private `IntPoint` and `LongPoint` under `target/`, so never edit those.
   - The annotation's doc (`lib/specialize.scala`) explains how to write a template. The generator is in `project/specialize/`. After editing it, `reload` a running sbt server.
   - Use `Point[N]` everywhere but in the parameters of generic functions, which take `PointOps[N]`: the compiler can't infer `N` from a concrete `Point[Int]`. It can't infer it from an expected type either, so write `Point.origin[Int]`.
