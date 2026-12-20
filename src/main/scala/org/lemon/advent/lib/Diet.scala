@@ -138,13 +138,12 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def contains(interval: Interval[N]): Boolean =
     if interval.isEmpty then true
     else
-      val Interval(start, end) = interval
       @tailrec
       def loop(diet: GenericDiet[N]): Boolean =
         if diet.isEmpty then false
-        else if start < diet.interval.start then loop(diet.left)
-        else if start > diet.interval.end then loop(diet.right)
-        else end <= diet.interval.end
+        else if interval.start < diet.interval.start then loop(diet.left)
+        else if interval.start > diet.interval.end then loop(diet.right)
+        else interval.end <= diet.interval.end
       loop(this)
 
   override def apply(value: N): Boolean = contains(value)
@@ -191,15 +190,15 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def add(interval: Interval[N]): Diet[N] =
     if interval.isEmpty then this
     else
-      val Interval(start, end) = interval
-      // `start - 1` and `end + 1` overflow at the type's limits, where there's nothing beyond them to touch
-      val touchFrom = if start - `1` < start then start - `1` else start
-      val touchTo = if end + `1` > end then end + `1` else end
-      val mergeStart = start min startOfFirstEndingFrom(touchFrom, start)
-      val mergeEnd = end max endOfLastStartingBy(touchTo, end)
+      // `interval.start - 1` and `interval.end + 1` overflow at the type's limits, with nothing beyond to touch
+      val touchFrom = if interval.start - `1` < interval.start then interval.start - `1` else interval.start
+      val touchTo = if interval.end + `1` > interval.end then interval.end + `1` else interval.end
+      val mergeStart = interval.start min startOfFirstEndingFrom(touchFrom, interval.start)
+      val mergeEnd = interval.end max endOfLastStartingBy(touchTo, interval.end)
       if contains(mergeStart, mergeEnd) then this
       else
-        val merged = if mergeStart == start && mergeEnd == end then interval else Interval(mergeStart, mergeEnd)
+        val merged =
+          if mergeStart == interval.start && mergeEnd == interval.end then interval else Interval(mergeStart, mergeEnd)
         join(endingBefore(touchFrom), merged, startingAfter(touchTo))
 
   def +(value: N): Diet[N] = add(value)
@@ -240,12 +239,15 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def remove(interval: Interval[N]): Diet[N] =
     if interval.isEmpty then this
     else
-      val Interval(start, end) = interval
-      val firstStart = startOfFirstEndingFrom(start, start)
-      val lastEnd = endOfLastStartingBy(end, end)
-      val (before, after) = (endingBefore(start), startingAfter(end))
-      val lower = if firstStart < start then join(before, Interval(firstStart, start - `1`), emptyTree) else before
-      val upper = if lastEnd > end then join(emptyTree, Interval(end + `1`, lastEnd), after) else after
+      val firstStart = startOfFirstEndingFrom(interval.start, interval.start)
+      val lastEnd = endOfLastStartingBy(interval.end, interval.end)
+      val (before, after) = (endingBefore(interval.start), startingAfter(interval.end))
+      val lower =
+        if firstStart < interval.start then join(before, Interval(firstStart, interval.start - `1`), emptyTree)
+        else before
+      val upper =
+        if lastEnd > interval.end then join(emptyTree, Interval(interval.end + `1`, lastEnd), after)
+        else after
       concat(lower, upper)
 
   def -(value: N): Diet[N] = remove(value)
