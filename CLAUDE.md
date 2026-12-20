@@ -64,9 +64,10 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
 
 - Lib tests are scalacheck properties that state real properties (containment, ordering, round-trips, sizes). They don't re-implement the function. Comparing against a stdlib oracle (`sliding(n)`, `combinations`, `Range`) is fine. Restating the same spec in another form isn't a new test.
 - Use the most generic generator that fits. Avoid `==>` preconditions and arbitrary bounds. When one input depends on another, generate the shape first and derive the amount from it. Use `Gen.chooseNum(Int.MinValue, -1)`, not `Gen.negNum`, which is sized and stays within -100..-1.
-- Cover the whole `Int` range. Most properties are identities that hold under overflow. Compare inequalities in `BigInt`.
+- Suites for the types with a numeric parameter are abstract, with a subclass each for `Int`, `Long`, and `BigInt`: `abstract class PointTest[N](using num: Num[N])`. `num.min` and `num.max` are the type's limits, or ±2¹⁰⁰ for `BigInt`.
+- Cover the type's whole range. Most properties are identities that hold under overflow. Compare inequalities in `BigInt`.
 - Generator style: unrelated inputs go in an inline `forAll(arbitrary[...], ...)`, dependent inputs in a `val gen = for ... yield`, and implicit-arbitrary-only properties are written `check((xs: T) => ...)`.
-- Don't test aliases (`--` vs `diff`). Don't step through an `Interval` value by value unless you're comparing it with a `Range`.
+- Don't test aliases (`--` vs `diff`), or overloads that only convert their arguments and delegate. Don't step through an `Interval` value by value unless you're comparing it with a `Range`.
 - Prove a property set isn't vacuous with a quick mutant: break the code, run the tests, restore it. If the mutant might loop forever, run with `set Test / fork := true` under `timeout`, then stop the forked `worker-2.1.0.jar` process by PID. Killing the sbt client leaves it running.
 - Shrinking ignores the generator's constraints: each value of a tuple shrinks on its own. A failing property that iterates an `Interval` can shrink into billions of values and hang instead of reporting.
 - Bug fixes: write the tests first. They must fail on the unfixed code.
