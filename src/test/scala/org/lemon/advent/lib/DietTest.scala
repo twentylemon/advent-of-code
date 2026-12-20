@@ -13,6 +13,31 @@ import scala.util.Try
 abstract class DietTest[N](using num: Num[N]) extends UnitTest:
   import num.given
 
+  test("apply builds the copy for the type") {
+    check((n: N, range: Range) =>
+      val numericRange = range.toNumericRange[N]
+      Seq(
+        Diet.empty[N],
+        Diet(n),
+        Diet(Seq(n)),
+        Diet[N](range),
+        Diet[N](Seq(range)),
+        Diet(numericRange),
+        Diet(Seq(numericRange)),
+        Diet(Interval(n, n)),
+        Diet(Seq(Interval(n, n))),
+        Diet(Seq((n, n))),
+      ).forall(_.getClass.getSimpleName == s"${num.copy}Diet")
+    )
+  }
+
+  test("a diet of 100,000 intervals added in increasing order still adds, removes, and counts") {
+    val starts = (0 until 100_000).map(i => fromInt[N](2 * i))
+    val diet = starts.foldLeft(Diet.empty[N])(_ + _)
+    diet.size shouldBe fromInt[N](starts.size)
+    (diet - starts.last).size shouldBe fromInt[N](starts.size - 1)
+  }
+
   test("min of an empty diet throws NoSuchElementException") {
     a[NoSuchElementException] should be thrownBy Diet.empty[N].min
   }
