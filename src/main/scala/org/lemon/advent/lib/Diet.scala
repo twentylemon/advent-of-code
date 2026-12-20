@@ -12,24 +12,6 @@ private object GenericDiet:
 
   private def emptyTree[N: Integral]: GenericDiet[N] = new GenericDiet(null.asInstanceOf[Interval[N]], null, null, 0)
 
-  private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
-    val merged = intervals
-      .filter(_.nonEmpty)
-      .toSeq
-      .sortWith(_.start < _.start)
-      .foldLeft(Vector.empty[Interval[N]]) {
-        case (acc :+ last, next) if last.intersects(next) || last.abuts(next) =>
-          acc :+ Interval(last.start, last.end max next.end)
-        case (acc, next) => acc :+ next
-      }
-    val empty = emptyTree[N]
-    def tree(from: Int, until: Int): GenericDiet[N] =
-      if from == until then empty
-      else
-        val mid = (from + until) >>> 1
-        node(merged(mid), tree(from, mid), tree(mid + 1, until))
-    tree(0, merged.size)
-
   def apply[N: Integral](values: N*): Diet[N] = apply(values)
   def apply[N: Integral](values: IterableOnce[N]): Diet[N] = build(values.iterator.map(v => Interval(v, v)))
 
@@ -48,6 +30,24 @@ private object GenericDiet:
 
   @targetName("fromNumericRanges")
   def apply[N: Integral](ranges: IterableOnce[NumericRange[N]]): Diet[N] = build(ranges.iterator.map(Interval(_)))
+
+  private def build[N: Integral](intervals: Iterator[Interval[N]]): Diet[N] =
+    val merged = intervals
+      .filter(_.nonEmpty)
+      .toSeq
+      .sortWith(_.start < _.start)
+      .foldLeft(Vector.empty[Interval[N]]) {
+        case (acc :+ last, next) if last.intersects(next) || last.abuts(next) =>
+          acc :+ Interval(last.start, last.end max next.end)
+        case (acc, next) => acc :+ next
+      }
+    val empty = emptyTree[N]
+    def tree(from: Int, until: Int): GenericDiet[N] =
+      if from == until then empty
+      else
+        val mid = (from + until) >>> 1
+        node(merged(mid), tree(from, mid), tree(mid + 1, until))
+    tree(0, merged.size)
 
   private def node[N: Integral](interval: Interval[N], left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
     new GenericDiet(interval, left, right, (left.height max right.height) + 1)
