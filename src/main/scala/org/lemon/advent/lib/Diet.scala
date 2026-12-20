@@ -78,17 +78,18 @@ private object GenericDiet:
     else join(left, right.leftmost.interval, right.withoutFirst)
 
   @tailrec
-  private def leftSpine[N: Integral](diet: GenericDiet[N], stack: List[GenericDiet[N]]): List[GenericDiet[N]] =
-    if diet.isEmpty then stack else leftSpine(diet.left, diet :: stack)
+  private def spine[N: Integral](diet: GenericDiet[N], from: N, stack: List[GenericDiet[N]]): List[GenericDiet[N]] =
+    if diet.isEmpty then stack
+    else if diet.interval.end < from then spine(diet.right, from, stack)
+    else spine(diet.left, from, diet :: stack)
 
-  // each node in `stack`, followed by its right subtree
-  private def inOrder[N: Integral](stack: List[GenericDiet[N]]): Iterator[Interval[N]] =
+  private def inOrder[N: Integral](root: GenericDiet[N], from: N): Iterator[Interval[N]] =
     new AbstractIterator[Interval[N]]:
-      private var nodes = stack
+      private var nodes = spine(root, from, Nil)
       def hasNext: Boolean = nodes.nonEmpty
       def next(): Interval[N] =
         val diet = nodes.head
-        nodes = leftSpine(diet.right, nodes.tail)
+        nodes = spine(diet.right, from, nodes.tail)
         diet.interval
 
 /** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
@@ -109,7 +110,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     private val right: GenericDiet[N],
     private val height: Int,
 ) extends DietOps[N] with (N => Boolean):
-  import GenericDiet.{balanced, build, concat, emptyTree, inOrder, join, leftSpine}
+  import GenericDiet.{balanced, build, concat, emptyTree, inOrder, join}
 
   /** Returns whether this tree contains the given value.
     *
@@ -274,7 +275,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     val other = treeOf(rhs)
     val (big, small) = if height >= other.height then (this, other) else (other, this)
     def overlaps(interval: Interval[N]): Iterator[Interval[N]] =
-      big.intervalsFrom(interval.start).takeWhile(_.start <= interval.end).map(_ & interval)
+      inOrder(big, interval.start).takeWhile(_.start <= interval.end).map(_ & interval)
 
     build(small.iterator.flatMap(overlaps))
 
@@ -291,7 +292,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def --(rhs: Diet[N]): Diet[N] = diff(rhs)
 
   /** @return an iterator over this diet's intervals, in increasing order */
-  def iterator: Iterator[Interval[N]] = inOrder(leftSpine(this, Nil))
+  def iterator: Iterator[Interval[N]] = if isEmpty then Iterator.empty else inOrder(this, leftmost.interval.start)
 
   /** @return an iterator over all discrete values in this diet */
   def valuesIterator: Iterator[N] = iterator.flatten
@@ -346,14 +347,6 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
       else if diet.interval.start <= value then loop(diet.right, diet.interval.end)
       else loop(diet.left, found)
     loop(this, default)
-
-  private def intervalsFrom(value: N): Iterator[Interval[N]] =
-    @tailrec
-    def spine(diet: GenericDiet[N], stack: List[GenericDiet[N]]): List[GenericDiet[N]] =
-      if diet.isEmpty then stack
-      else if diet.interval.end < value then spine(diet.right, stack)
-      else spine(diet.left, diet :: stack)
-    inOrder(spine(this, Nil))
 
   override def equals(that: Any): Boolean = that match
     case that: DietOps[?] => iterator.sameElements(that.iterator)
