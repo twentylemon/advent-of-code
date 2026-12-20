@@ -55,7 +55,7 @@ private object GenericDiet:
   private def balanced[N: Integral](
       interval: Interval[N],
       left: GenericDiet[N],
-      right: GenericDiet[N]
+      right: GenericDiet[N],
   ): GenericDiet[N] =
     if left.height > right.height + 1 then
       val (outer, inner) = (left.left, left.right)
@@ -310,7 +310,6 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def max: N = maxOption.get
   def maxOption: Option[N] = Option.when(nonEmpty)(rightmost.interval.end)
 
-  // every `Diet[N]` is the same class for a given `N`
   private def treeOf(diet: Diet[N]): GenericDiet[N] = diet.asInstanceOf[GenericDiet[N]]
 
   @tailrec
@@ -355,8 +354,4 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   override def hashCode: Int = MurmurHash3.orderedHash(iterator)
 
   override def toString: String =
-    iterator.map(i => if i.start == i.end then i.start.toString else s"${i.start}..${i.end}").mkString(
-      "Diet(",
-      ", ",
-      ")"
-    )
+    iterator.map { case Interval(s, e) => if s == e then s.toString else s"$s..$e" }.mkString("Diet(", ", ", ")")
