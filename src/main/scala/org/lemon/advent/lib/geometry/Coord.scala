@@ -8,13 +8,14 @@ import scala.annotation.targetName
   */
 type Coord = Point[Int]
 object Coord:
-  val origin: Coord = Point.origin
-  val unitUp: Coord = Point.unitUp
-  val unitDown: Coord = Point.unitDown
-  val unitLeft: Coord = Point.unitLeft
-  val unitRight: Coord = Point.unitRight
+  val origin: Coord = Point.origin[Int]
+  val unitUp: Coord = Point.unitUp[Int]
+  val unitDown: Coord = Point.unitDown[Int]
+  val unitLeft: Coord = Point.unitLeft[Int]
+  val unitRight: Coord = Point.unitRight[Int]
 
   def apply(x: Int, y: Int): Coord = Point(x, y)
+  def unapply(coord: Coord): Coord = coord
 
   /** Convert the typical advent input 2d grid into a map of coordinates to characters.
     * @param input the entire input file with newlines

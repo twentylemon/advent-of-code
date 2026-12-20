@@ -12,6 +12,11 @@ lazy val advent = (project in file("."))
     scalacOptions ++= Seq("-language:implicitConversions"),
     // scalacOptions ++= Seq("-rewrite", "-source:future-migration"),
     Compile / run / mainClass := Some("org.lemon.advent.setup"),
+    Compile / sourceGenerators += Def.task {
+      val root = (Compile / scalaSource).value
+      val lib = (root / "org" / "lemon" / "advent" / "lib" ** "*.scala").get()
+      specialize.generate(root, lib, (Compile / sourceManaged).value)
+    }.taskValue,
     libraryDependencies += "org.scala-lang.modules" %% "scala-parallel-collections" % "1.3.0",
     libraryDependencies += "com.softwaremill.sttp.client4" %% "core" % "4.1.6",
     libraryDependencies ++= Seq(
