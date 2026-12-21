@@ -15,9 +15,9 @@ private object GenericDiet:
   def apply[N: Integral](values: N*): Diet[N] = apply(values)
   def apply[N: Integral](values: IterableOnce[N]): Diet[N] = build(values.iterator.map(v => Interval(v, v)))
 
-  def apply[N: Integral](range: Range): Diet[N] = empty[N].add(range)
-  def apply[N: Integral](range: NumericRange[N]): Diet[N] = empty[N].add(range)
-  def apply[N: Integral](interval: Interval[N]): Diet[N] = empty[N].add(interval)
+  def apply[N: Integral](range: Range): Diet[N] = empty.add(range)
+  def apply[N: Integral](range: NumericRange[N]): Diet[N] = empty.add(range)
+  def apply[N: Integral](interval: Interval[N]): Diet[N] = empty.add(interval)
 
   @targetName("fromIntervals")
   def apply[N: Integral](intervals: IterableOnce[Interval[N]]): Diet[N] = build(intervals.iterator)
@@ -41,7 +41,7 @@ private object GenericDiet:
           acc.updated(acc.size - 1, Interval(acc.last.start, acc.last.end max next.end))
         case (acc, next) => acc :+ next
       }
-    val empty = emptyTree[N]
+    val empty = emptyTree
     def tree(from: Int, until: Int): GenericDiet[N] =
       if from == until then empty
       else
