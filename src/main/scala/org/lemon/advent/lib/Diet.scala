@@ -52,11 +52,7 @@ private object GenericDiet:
   private def node[N: Integral](interval: Interval[N], left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
     new GenericDiet(interval, left, right, (left.height max right.height) + 1)
 
-  private def balanced[N: Integral](
-      interval: Interval[N],
-      left: GenericDiet[N],
-      right: GenericDiet[N],
-  ): GenericDiet[N] =
+  private def balance[N: Integral](interval: Interval[N], left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
     if left.height > right.height + 1 then
       val (outer, inner) = (left.left, left.right)
       if outer.height >= inner.height then node(left.interval, outer, node(interval, inner, right))
@@ -68,8 +64,8 @@ private object GenericDiet:
     else node(interval, left, right)
 
   private def join[N: Integral](left: GenericDiet[N], interval: Interval[N], right: GenericDiet[N]): GenericDiet[N] =
-    if left.height > right.height + 1 then balanced(left.interval, left.left, join(left.right, interval, right))
-    else if right.height > left.height + 1 then balanced(right.interval, join(left, interval, right.left), right.right)
+    if left.height > right.height + 1 then balance(left.interval, left.left, join(left.right, interval, right))
+    else if right.height > left.height + 1 then balance(right.interval, join(left, interval, right.left), right.right)
     else node(interval, left, right)
 
   private def concat[N: Integral](left: GenericDiet[N], right: GenericDiet[N]): GenericDiet[N] =
@@ -118,7 +114,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     private val right: GenericDiet[N],
     private val height: Int,
 ) extends DietOps[N] with (N => Boolean):
-  import GenericDiet.{balanced, build, concat, emptyTree, inOrder, join}
+  import GenericDiet.{balance, build, concat, emptyTree, inOrder, join}
 
   /** Returns whether this tree contains the given value.
     *
@@ -337,7 +333,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   private def rightmost: GenericDiet[N] = if right.isEmpty then this else right.rightmost
 
   private def withoutFirst: GenericDiet[N] =
-    if left.isEmpty then right else balanced(interval, left.withoutFirst, right)
+    if left.isEmpty then right else balance(interval, left.withoutFirst, right)
 
   private def endingBefore(value: N): GenericDiet[N] =
     if isEmpty then this
