@@ -84,7 +84,6 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
 - Perf work on a solution keeps its algorithm and search order. Swapping data structures or idioms is fine: an array for a map, a `BitSet` for a `Set`, a `groupMapReduce`. If the real win needs a different algorithm, describe it and ask.
 - A lib perf change lands only with JMH evidence:
   - Put a temporary, uncommitted `lib/<Name>Bench.scala` next to the code, with `baseline*` copies of the current code beside the candidate so both run in the same JMH run.
-  - It lands only if it's faster on its target case with a non-overlapping 99.9% CI, and no other param case is measurably slower.
   - Weigh regressions in absolute time. A few µs lost at tiny n is fine, unless a hot caller runs that case many times.
   - A microbenchmark win also has to show up on the real callers. To A/B a solution in one JMH run, add a temporary `@volatile var` toggle to the lib method and a `@Param` bench in the solution's package (the solution objects are `private`). Revert both afterwards.
   - The exception is overrides that bring a type in line with `Iterable` (`knownSize`, `sum`). They land for consistency, with their numbers reported either way.
