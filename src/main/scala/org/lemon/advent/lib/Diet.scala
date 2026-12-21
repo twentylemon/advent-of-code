@@ -193,7 +193,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
       val touchFrom = if interval.start - `1` < interval.start then interval.start - `1` else interval.start
       val touchTo = if interval.end + `1` > interval.end then interval.end + `1` else interval.end
       val first = firstEndingFrom(touchFrom)
-      if first.isEmpty || first.interval.start > touchTo then updated(interval)
+      if first.isEmpty || first.interval.start > touchTo then inserted(interval)
       else if first.interval.containsSlice(interval) then this
       else
         val last = if first.interval.end >= touchTo then first else lastStartingBy(touchTo)
@@ -202,14 +202,18 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
         val merged =
           if mergeStart == interval.start && mergeEnd == interval.end then interval
           else Interval(mergeStart, mergeEnd)
-        if first eq last then updated(merged)
+        if first eq last then replaced(first, merged)
         else join(endingBefore(touchFrom), merged, startingAfter(touchTo))
 
-  private def updated(added: Interval[N]): GenericDiet[N] =
+  private def inserted(added: Interval[N]): GenericDiet[N] =
     if isEmpty then node(added, this, this)
-    else if added.end < interval.start then balance(interval, left.updated(added), right)
-    else if added.start > interval.end then balance(interval, left, right.updated(added))
-    else node(added, left, right)
+    else if added.start < interval.start then balance(interval, left.inserted(added), right)
+    else balance(interval, left, right.inserted(added))
+
+  private def replaced(target: GenericDiet[N], merged: Interval[N]): GenericDiet[N] =
+    if this eq target then node(merged, left, right)
+    else if merged.start < interval.start then node(interval, left.replaced(target, merged), right)
+    else node(interval, left, right.replaced(target, merged))
 
   def +(value: N): Diet[N] = add(value)
   def +(start: N, end: N): Diet[N] = add(start, end)
@@ -253,7 +257,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
       if first.isEmpty || first.interval.start > interval.end then this
       else
         val last = if first.interval.end >= interval.end then first else lastStartingBy(interval.end)
-        if first eq last then carved(interval)
+        if first eq last then carved(first, interval)
         else
           val (firstStart, lastEnd) = (first.interval.start, last.interval.end)
           val (before, after) = (endingBefore(interval.start), startingAfter(interval.end))
@@ -265,14 +269,15 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
             else after
           concat(lower, upper)
 
-  private def carved(cut: Interval[N]): GenericDiet[N] =
-    if cut.end < interval.start then balance(interval, left.carved(cut), right)
-    else if cut.start > interval.end then balance(interval, left, right.carved(cut))
-    else if interval.start < cut.start && interval.end > cut.end then
-      balance(Interval(interval.start, cut.start - `1`), left, right.updated(Interval(cut.end + `1`, interval.end)))
-    else if interval.start < cut.start then node(Interval(interval.start, cut.start - `1`), left, right)
-    else if interval.end > cut.end then node(Interval(cut.end + `1`, interval.end), left, right)
-    else concat(left, right)
+  private def carved(target: GenericDiet[N], cut: Interval[N]): GenericDiet[N] =
+    if this eq target then
+      if interval.start < cut.start && interval.end > cut.end then
+        balance(Interval(interval.start, cut.start - `1`), left, right.inserted(Interval(cut.end + `1`, interval.end)))
+      else if interval.start < cut.start then node(Interval(interval.start, cut.start - `1`), left, right)
+      else if interval.end > cut.end then node(Interval(cut.end + `1`, interval.end), left, right)
+      else concat(left, right)
+    else if cut.start < interval.start then balance(interval, left.carved(target, cut), right)
+    else balance(interval, left, right.carved(target, cut))
 
   def -(value: N): Diet[N] = remove(value)
   def -(start: N, end: N): Diet[N] = remove(start, end)
