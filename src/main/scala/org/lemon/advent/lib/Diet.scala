@@ -193,12 +193,17 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
       // `interval.start - 1` and `interval.end + 1` overflow at the type's limits, with nothing beyond to touch
       val touchFrom = if interval.start - `1` < interval.start then interval.start - `1` else interval.start
       val touchTo = if interval.end + `1` > interval.end then interval.end + `1` else interval.end
-      val mergeStart = interval.start min startOfFirstEndingFrom(touchFrom, interval.start)
-      val mergeEnd = interval.end max endOfLastStartingBy(touchTo, interval.end)
-      if contains(mergeStart, mergeEnd) then this
+      val first = firstEndingFrom(touchFrom)
+      if first.nonEmpty && first.interval.containsSlice(interval) then this
       else
         val merged =
-          if mergeStart == interval.start && mergeEnd == interval.end then interval else Interval(mergeStart, mergeEnd)
+          if first.isEmpty || first.interval.start > touchTo then interval
+          else
+            val last = if first.interval.end >= touchTo then first else lastStartingBy(touchTo)
+            val mergeStart = interval.start min first.interval.start
+            val mergeEnd = interval.end max last.interval.end
+            if mergeStart == interval.start && mergeEnd == interval.end then interval
+            else Interval(mergeStart, mergeEnd)
         join(endingBefore(touchFrom), merged, startingAfter(touchTo))
 
   def +(value: N): Diet[N] = add(value)
@@ -239,16 +244,19 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def remove(interval: Interval[N]): Diet[N] =
     if interval.isEmpty then this
     else
-      val firstStart = startOfFirstEndingFrom(interval.start, interval.start)
-      val lastEnd = endOfLastStartingBy(interval.end, interval.end)
-      val (before, after) = (endingBefore(interval.start), startingAfter(interval.end))
-      val lower =
-        if firstStart < interval.start then join(before, Interval(firstStart, interval.start - `1`), emptyTree)
-        else before
-      val upper =
-        if lastEnd > interval.end then join(emptyTree, Interval(interval.end + `1`, lastEnd), after)
-        else after
-      concat(lower, upper)
+      val first = firstEndingFrom(interval.start)
+      if first.isEmpty || first.interval.start > interval.end then this
+      else
+        val last = if first.interval.end >= interval.end then first else lastStartingBy(interval.end)
+        val (firstStart, lastEnd) = (first.interval.start, last.interval.end)
+        val (before, after) = (endingBefore(interval.start), startingAfter(interval.end))
+        val lower =
+          if firstStart < interval.start then join(before, Interval(firstStart, interval.start - `1`), emptyTree)
+          else before
+        val upper =
+          if lastEnd > interval.end then join(emptyTree, Interval(interval.end + `1`, lastEnd), after)
+          else after
+        concat(lower, upper)
 
   def -(value: N): Diet[N] = remove(value)
   def -(start: N, end: N): Diet[N] = remove(start, end)
@@ -333,21 +341,19 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     else if interval.start > value then join(left.startingAfter(value), interval, right)
     else right.startingAfter(value)
 
-  private def startOfFirstEndingFrom(value: N, default: N): N =
-    @tailrec
-    def loop(diet: GenericDiet[N], found: N): N =
-      if diet.isEmpty then found
-      else if diet.interval.end >= value then loop(diet.left, diet.interval.start)
-      else loop(diet.right, found)
-    loop(this, default)
+  private def firstEndingFrom(value: N): GenericDiet[N] =
+    if isEmpty then this
+    else if interval.end < value then right.firstEndingFrom(value)
+    else
+      val inLeft = left.firstEndingFrom(value)
+      if inLeft.isEmpty then this else inLeft
 
-  private def endOfLastStartingBy(value: N, default: N): N =
-    @tailrec
-    def loop(diet: GenericDiet[N], found: N): N =
-      if diet.isEmpty then found
-      else if diet.interval.start <= value then loop(diet.right, diet.interval.end)
-      else loop(diet.left, found)
-    loop(this, default)
+  private def lastStartingBy(value: N): GenericDiet[N] =
+    if isEmpty then this
+    else if interval.start > value then left.lastStartingBy(value)
+    else
+      val inRight = right.lastStartingBy(value)
+      if inRight.isEmpty then this else inRight
 
   override def equals(that: Any): Boolean = that match
     case that: DietOps[?] => iterator.sameElements(that.iterator)
