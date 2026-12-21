@@ -210,7 +210,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
     else if added.start < interval.start then balance(interval, left.inserted(added), right)
     else balance(interval, left, right.inserted(added))
 
-  private def replaced(target: GenericDiet[N], merged: Interval[N]): GenericDiet[N] =
+  private def replaced(target: Diet[N], merged: Interval[N]): GenericDiet[N] =
     if this eq target then node(merged, left, right)
     else if merged.start < interval.start then node(interval, left.replaced(target, merged), right)
     else node(interval, left, right.replaced(target, merged))
@@ -269,7 +269,7 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
             else after
           concat(lower, upper)
 
-  private def carved(target: GenericDiet[N], cut: Interval[N]): GenericDiet[N] =
+  private def carved(target: Diet[N], cut: Interval[N]): GenericDiet[N] =
     if this eq target then
       if interval.start < cut.start && interval.end > cut.end then
         balance(Interval(interval.start, cut.start - `1`), left, right.inserted(Interval(cut.end + `1`, interval.end)))
