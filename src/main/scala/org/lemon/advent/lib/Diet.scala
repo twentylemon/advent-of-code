@@ -37,8 +37,8 @@ private object GenericDiet:
       .toSeq
       .sortWith(_.start < _.start)
       .foldLeft(Vector.empty[Interval[N]]) {
-        case (acc :+ last, next) if last.intersects(next) || last.abuts(next) =>
-          acc :+ Interval(last.start, last.end max next.end)
+        case (acc, next) if acc.nonEmpty && (acc.last.intersects(next) || acc.last.abuts(next)) =>
+          acc.updated(acc.size - 1, Interval(acc.last.start, acc.last.end max next.end))
         case (acc, next) => acc :+ next
       }
     val empty = emptyTree[N]
