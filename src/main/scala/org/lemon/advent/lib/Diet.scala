@@ -142,13 +142,8 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
   def contains(interval: Interval[N]): Boolean =
     if interval.isEmpty then true
     else
-      @tailrec
-      def loop(diet: GenericDiet[N]): Boolean =
-        if diet.isEmpty then false
-        else if interval.start < diet.interval.start then loop(diet.left)
-        else if interval.start > diet.interval.end then loop(diet.right)
-        else interval.end <= diet.interval.end
-      loop(this)
+      val floor = lastStartingBy(interval.start)
+      floor.nonEmpty && floor.interval.containsSlice(interval)
 
   override def apply(value: N): Boolean = contains(value)
   def apply(start: N, end: N): Boolean = contains(start, end)
