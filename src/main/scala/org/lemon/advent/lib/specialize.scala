@@ -67,6 +67,10 @@ import scala.annotation.StaticAnnotation
   * returns a `Point[N]`. A `GenericPoint` only ever exists for types other than `Int` and `Long`, where `Point[N]` is
   * `GenericPoint[N]`, but the compiler can't see that for an abstract `N`.
   *
+  * A private field stays out of `PointOps[N]`, and the object `Point` has no `unapply` then. To reach another
+  * instance's private members, the template types it as its own class, `GenericPoint[N]`, which is `IntPoint` in the
+  * `Int` copy.
+  *
   * === 3. Write numbers for every copy ===
   * The copies need `0` for `Int` and `0L` for `Long`. The template writes the lib's `` `0` `` and `` `1` ``, and
   * `fromInt[N](n)` for other numbers. In the template:
