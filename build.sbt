@@ -18,7 +18,7 @@ lazy val advent = (project in file("."))
       specialize.generate(root, lib, (Compile / sourceManaged).value)
     }.taskValue,
     libraryDependencies += "org.scala-lang.modules" %% "scala-parallel-collections" % "1.3.0",
-    libraryDependencies += "com.softwaremill.sttp.client4" %% "core" % "4.1.6",
+    libraryDependencies += "com.softwaremill.sttp.client4" %% "core" % "4.2.0",
     libraryDependencies ++= Seq(
       "io.circe" %% "circe-core" % "0.14.17",
       "io.circe" %% "circe-generic" % "0.14.17",
