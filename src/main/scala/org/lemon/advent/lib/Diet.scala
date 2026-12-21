@@ -205,6 +205,12 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
         if first eq last then updated(merged)
         else join(endingBefore(touchFrom), merged, startingAfter(touchTo))
 
+  private def updated(added: Interval[N]): GenericDiet[N] =
+    if isEmpty then node(added, this, this)
+    else if added.end < interval.start then balance(interval, left.updated(added), right)
+    else if added.start > interval.end then balance(interval, left, right.updated(added))
+    else node(added, left, right)
+
   def +(value: N): Diet[N] = add(value)
   def +(start: N, end: N): Diet[N] = add(start, end)
   def +(range: Range): Diet[N] = add(range)
@@ -258,6 +264,15 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
             if lastEnd > interval.end then join(emptyTree, Interval(interval.end + `1`, lastEnd), after)
             else after
           concat(lower, upper)
+
+  private def carved(cut: Interval[N]): GenericDiet[N] =
+    if cut.end < interval.start then balance(interval, left.carved(cut), right)
+    else if cut.start > interval.end then balance(interval, left, right.carved(cut))
+    else if interval.start < cut.start && interval.end > cut.end then
+      balance(Interval(interval.start, cut.start - `1`), left, right.updated(Interval(cut.end + `1`, interval.end)))
+    else if interval.start < cut.start then node(Interval(interval.start, cut.start - `1`), left, right)
+    else if interval.end > cut.end then node(Interval(cut.end + `1`, interval.end), left, right)
+    else concat(left, right)
 
   def -(value: N): Diet[N] = remove(value)
   def -(start: N, end: N): Diet[N] = remove(start, end)
@@ -331,21 +346,6 @@ private case class GenericDiet[@specialize(Int, Long) N: Integral] private (
 
   private def withoutFirst: GenericDiet[N] =
     if left.isEmpty then right else balance(interval, left.withoutFirst, right)
-
-  private def updated(added: Interval[N]): GenericDiet[N] =
-    if isEmpty then node(added, this, this)
-    else if added.end < interval.start then balance(interval, left.updated(added), right)
-    else if added.start > interval.end then balance(interval, left, right.updated(added))
-    else node(added, left, right)
-
-  private def carved(cut: Interval[N]): GenericDiet[N] =
-    if cut.end < interval.start then balance(interval, left.carved(cut), right)
-    else if cut.start > interval.end then balance(interval, left, right.carved(cut))
-    else if interval.start < cut.start && interval.end > cut.end then
-      balance(Interval(interval.start, cut.start - `1`), left, right.updated(Interval(cut.end + `1`, interval.end)))
-    else if interval.start < cut.start then node(Interval(interval.start, cut.start - `1`), left, right)
-    else if interval.end > cut.end then node(Interval(cut.end + `1`, interval.end), left, right)
-    else concat(left, right)
 
   private def endingBefore(value: N): GenericDiet[N] =
     if isEmpty then this
