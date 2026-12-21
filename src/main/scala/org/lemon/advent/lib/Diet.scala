@@ -77,19 +77,27 @@ private object GenericDiet:
     else if right.isEmpty then left
     else join(left, right.leftmost.interval, right.withoutFirst)
 
-  @tailrec
-  private def spine[N: Integral](diet: GenericDiet[N], from: N, stack: List[GenericDiet[N]]): List[GenericDiet[N]] =
-    if diet.isEmpty then stack
-    else if diet.interval.end < from then spine(diet.right, from, stack)
-    else spine(diet.left, from, diet :: stack)
-
   private def inOrder[N: Integral](root: GenericDiet[N], from: N): Iterator[Interval[N]] =
     new AbstractIterator[Interval[N]]:
-      private var nodes = spine(root, from, Nil)
-      def hasNext: Boolean = nodes.nonEmpty
+      private val nodes = new Array[GenericDiet[N]](root.height)
+      private var top = 0
+      spine(root)
+
+      @tailrec
+      private def spine(diet: GenericDiet[N]): Unit =
+        if diet.nonEmpty then
+          if diet.interval.end < from then spine(diet.right)
+          else
+            nodes(top) = diet
+            top += 1
+            spine(diet.left)
+
+      def hasNext: Boolean = top > 0
       def next(): Interval[N] =
-        val diet = nodes.head
-        nodes = spine(diet.right, from, nodes.tail)
+        if top == 0 then Iterator.empty.next()
+        top -= 1
+        val diet = nodes(top)
+        spine(diet.right)
         diet.interval
 
 /** A Discrete Interval Encoding Tree for storing sets of discrete values by encoding contiguous intervals
