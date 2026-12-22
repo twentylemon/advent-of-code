@@ -12,10 +12,13 @@ import scala.math.Fractional.Implicits.*
 import scala.math.Ordering.Implicits.*
 import scala.util.{Failure, Success, Try}
 
-abstract class FracTest[N](using num: Num[N]) extends UnitTest:
+object FracTest:
+  def genericSum[N: Integral](x: Frac[N], y: Frac[N]): Frac[N] = x + y
+
+abstract class FracTest[N](using num: Num[N], fractional: Fractional[Frac[N]]) extends UnitTest:
+  import FracTest.*
   import num.given
 
-  val fractional = summon[Fractional[Frac[N]]]
   // small enough that the products inside every law here, up to a fourth power, fit in an Int
   val small = Gen.chooseNum(-128, 128)
   val nonZero = small.map(n => if n >= 0 then n + 1 else n)
@@ -24,20 +27,62 @@ abstract class FracTest[N](using num: Num[N]) extends UnitTest:
     for
       numerator <- small
       denominator <- nonZero
-    yield Frac(fromInt(numerator), fromInt(denominator))
+    yield Frac(fromInt[N](numerator), fromInt[N](denominator))
 
   val positive =
     for
       numerator <- nonZero
       denominator <- nonZero
-    yield Frac(fromInt(numerator.abs), fromInt(denominator.abs))
+    yield Frac(fromInt[N](numerator.abs), fromInt[N](denominator.abs))
+
+  def big(x: Frac[N]) = Frac(num.toBigInt(x.numerator), num.toBigInt(x.denominator))
 
   test("apply builds the copy for the type") {
-    check((n: N) => Seq(Frac(n), n.toFrac, n over `1`).forall(_.getClass.getSimpleName == s"${num.copy}Frac"))
+    check((n: N) => Seq(Frac(n), n.toFrac, n over `1`[N]).forall(_.getClass.getSimpleName == s"${num.copy}Frac"))
+  }
+
+  test("generic code builds the copy for the type") {
+    check(forAll(frac, frac)((x, y) => genericSum[N](x, y).getClass.getSimpleName == s"${num.copy}Frac"))
+  }
+
+  test("+ matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => x + y == big(x) + big(y)))
+  }
+
+  test("- matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => x - y == big(x) - big(y)))
+  }
+
+  test("* matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => x * y == big(x) * big(y)))
+  }
+
+  test("/ matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => (y != fractional.zero) ==> (x / y == big(x) / big(y))))
+  }
+
+  test("unary - matches BigInt fractions") {
+    check(forAll(frac)(x => -x == -big(x)))
+  }
+
+  test("toInt matches BigInt fractions") {
+    check(forAll(frac)(x => x.toInt == big(x).toInt))
+  }
+
+  test("toLong matches BigInt fractions") {
+    check(forAll(frac)(x => x.toLong == big(x).toLong))
+  }
+
+  test("toFloat matches BigInt fractions") {
+    check(forAll(frac)(x => x.toFloat == big(x).toFloat))
+  }
+
+  test("toDouble matches BigInt fractions") {
+    check(forAll(frac)(x => x.toDouble == big(x).toDouble))
   }
 
   test("a zero denominator throws IllegalArgumentException") {
-    check((numerator: N) => Prop.throws(classOf[IllegalArgumentException])(Frac(numerator, `0`)))
+    check((numerator: N) => Prop.throws(classOf[IllegalArgumentException])(Frac(numerator, `0`[N])))
   }
 
   test("whole numbers are ordered like the integers") {
@@ -78,7 +123,7 @@ abstract class FracTest[N](using num: Num[N]) extends UnitTest:
 
   test("fractions equal across numeric types hash equally") {
     check(forAll(small, nonZero)((n, d) =>
-      val frac = Frac(fromInt(n), fromInt(d))
+      val frac = Frac(fromInt[N](n), fromInt[N](d))
       val others = Seq(Frac(n, d), Frac(n.toLong, d.toLong), Frac(BigInt(n), BigInt(d)))
       others.forall(other => frac == other && frac.## == other.##)
     ))

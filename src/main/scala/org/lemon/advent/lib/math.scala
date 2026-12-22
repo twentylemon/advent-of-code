@@ -58,7 +58,8 @@ extension [N: Integral](it: IterableOnce[N])
   def lcm: N = it.iterator.reduce(_ `lcm` _)
 
 private object GenericFrac:
-  private def fromReduced[N: Integral](numerator: N, denominator: N) = new GenericFrac(numerator, denominator)
+  private[lib] def fromReduced[N: Integral](numerator: N, denominator: N): Frac[N] =
+    new GenericFrac(numerator, denominator)
 
   @tailrec
   private def gcd[N: Integral](a: N, b: N): N = if b == `0` then a.abs else gcd(b, a % b)
@@ -70,25 +71,25 @@ private object GenericFrac:
   def apply[N: Integral](numerator: N, denominator: N): Frac[N] =
     require(denominator != `0`, s"$numerator / $denominator has a zero denominator")
     val divisor = gcd(numerator, denominator) * denominator.sign
-    fromReduced(numerator / divisor, denominator / divisor)
+    Frac.fromReduced(numerator / divisor, denominator / divisor)
 
-  def apply[N: Integral](whole: N): Frac[N] = fromReduced(whole, `1`)
+  def apply[N: Integral](whole: N): Frac[N] = Frac.fromReduced(whole, `1`)
 
   given [N: Integral]: Fractional[Frac[N]] with
     def plus(x: Frac[N], y: Frac[N]) =
       val shared = gcd(x.denominator, y.denominator)
       val numerator = x.numerator * (y.denominator / shared) + y.numerator * (x.denominator / shared)
       val common = gcd(numerator, shared)
-      fromReduced(numerator / common, x.denominator / shared * (y.denominator / common))
+      Frac.fromReduced(numerator / common, x.denominator / shared * (y.denominator / common))
     def minus(x: Frac[N], y: Frac[N]) = plus(x, negate(y))
     def times(x: Frac[N], y: Frac[N]) =
       val (left, right) = (gcd(x.numerator, y.denominator), gcd(y.numerator, x.denominator))
-      fromReduced(x.numerator / left * (y.numerator / right), x.denominator / right * (y.denominator / left))
+      Frac.fromReduced(x.numerator / left * (y.numerator / right), x.denominator / right * (y.denominator / left))
     def div(x: Frac[N], y: Frac[N]) =
       require(y.numerator != `0`, s"$x / $y divides by zero")
       val sign = y.numerator.sign
-      times(x, fromReduced(y.denominator * sign, y.numerator * sign))
-    def negate(x: Frac[N]) = fromReduced(-x.numerator, x.denominator)
+      times(x, Frac.fromReduced(y.denominator * sign, y.numerator * sign))
+    def negate(x: Frac[N]) = Frac.fromReduced(-x.numerator, x.denominator)
     def fromInt(x: Int) = Frac(Integral[N].fromInt(x))
     def parseString(str: String) = str match
       case s"$numerator/$denominator" =>
