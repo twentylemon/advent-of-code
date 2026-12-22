@@ -24,13 +24,13 @@ abstract class FracTest[N](using num: Num[N]) extends UnitTest:
     for
       numerator <- small
       denominator <- nonZero
-    yield Frac(fromInt[N](numerator), fromInt[N](denominator))
+    yield Frac(fromInt(numerator), fromInt(denominator))
 
   val positive =
     for
       numerator <- nonZero
       denominator <- nonZero
-    yield Frac(fromInt[N](numerator.abs), fromInt[N](denominator.abs))
+    yield Frac(fromInt(numerator.abs), fromInt(denominator.abs))
 
   test("apply builds the copy for the type") {
     check((n: N) => Seq(Frac(n), n.toFrac, n over `1`).forall(_.getClass.getSimpleName == s"${num.copy}Frac"))
@@ -78,7 +78,7 @@ abstract class FracTest[N](using num: Num[N]) extends UnitTest:
 
   test("fractions equal across numeric types hash equally") {
     check(forAll(small, nonZero)((n, d) =>
-      val frac = Frac(fromInt[N](n), fromInt[N](d))
+      val frac = Frac(fromInt(n), fromInt(d))
       val others = Seq(Frac(n, d), Frac(n.toLong, d.toLong), Frac(BigInt(n), BigInt(d)))
       others.forall(other => frac == other && frac.## == other.##)
     ))
