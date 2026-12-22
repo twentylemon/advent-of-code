@@ -3,7 +3,12 @@ def isOtherYear(file: File) = onlyPackage.exists { only =>
   val dir = file.getParentFile.getName
   dir.startsWith("year") && dir != only
 }
-val skipOtherYears = unmanagedSources ~= (_.filterNot(isOtherYear))
+def isUnusedLibTest(file: File) =
+  onlyPackage.exists(_ != "lib") && file.getPath.contains("/src/test/scala/org/lemon/advent/lib/")
+val skipOtherYears = Seq(
+  unmanagedSources ~= (_.filterNot(isOtherYear)),
+  unmanagedResources / excludeFilter ~= (_ || new SimpleFileFilter(isOtherYear)),
+)
 
 lazy val advent = (project in file("."))
   .enablePlugins(JmhPlugin)
@@ -38,6 +43,7 @@ lazy val advent = (project in file("."))
     strykerConcurrency := 2,
   )
   .settings(inConfig(Compile)(skipOtherYears), inConfig(Test)(skipOtherYears))
+  .settings(Test / unmanagedSources ~= (_.filterNot(isUnusedLibTest)))
 
 addCommandAlias("libCoverage", "; coverage; testOnly org.lemon.advent.lib.*; coverageReport; coverageOff")
 addCommandAlias("libStryker", """; set Test / javaOptions += "-Xmx1g"; stryker; session clear-all""")
