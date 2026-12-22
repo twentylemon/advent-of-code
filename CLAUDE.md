@@ -38,7 +38,7 @@ The user comes up with every idea for solving a puzzle. Claude can write the cod
   - Whole-solution benches warm up for longer: `-w 3 -r 3`.
   - Add `-prof gc` when allocation matters.
   - Read the per-fork iterations before trusting a CI. A fork that's still warming up, or a single stalled iteration, can widen it or fake a win.
-- CI runs `testOnly` per package on every push. `gh run view <id> --log` has per-test durations.
+- CI runs `test` per package on every push, and skips suites that already passed with the same code and inputs. `gh run view <id> --log` has per-test durations for the suites that ran.
 
 ## Workflow
 
