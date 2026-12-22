@@ -58,9 +58,6 @@ extension [N: Integral](it: IterableOnce[N])
   def lcm: N = it.iterator.reduce(_ `lcm` _)
 
 private object GenericFrac:
-  private[lib] def fromReduced[N: Integral](numerator: N, denominator: N): Frac[N] =
-    new GenericFrac(numerator, denominator)
-
   @tailrec
   private def gcd[N: Integral](a: N, b: N): N = if b == `0` then a.abs else gcd(b, a % b)
 
@@ -71,27 +68,18 @@ private object GenericFrac:
   def apply[N: Integral](numerator: N, denominator: N): Frac[N] =
     require(denominator != `0`, s"$numerator / $denominator has a zero denominator")
     val divisor = gcd(numerator, denominator) * denominator.sign
-    Frac.fromReduced(numerator / divisor, denominator / divisor)
+    new GenericFrac(numerator / divisor, denominator / divisor)
 
-  def apply[N: Integral](whole: N): Frac[N] = Frac.fromReduced(whole, `1`)
+  def apply[N: Integral](whole: N): Frac[N] = new GenericFrac(whole, `1`)
 
   given [N: Integral]: Ordering[Frac[N]] = summon[Fractional[Frac[N]]]
 
   given [N: Integral]: Fractional[Frac[N]] with
-    def plus(x: Frac[N], y: Frac[N]) =
-      val shared = gcd(x.denominator, y.denominator)
-      val numerator = x.numerator * (y.denominator / shared) + y.numerator * (x.denominator / shared)
-      val common = gcd(numerator, shared)
-      Frac.fromReduced(numerator / common, x.denominator / shared * (y.denominator / common))
-    def minus(x: Frac[N], y: Frac[N]) = plus(x, negate(y))
-    def times(x: Frac[N], y: Frac[N]) =
-      val (left, right) = (gcd(x.numerator, y.denominator), gcd(y.numerator, x.denominator))
-      Frac.fromReduced(x.numerator / left * (y.numerator / right), x.denominator / right * (y.denominator / left))
-    def div(x: Frac[N], y: Frac[N]) =
-      require(y.numerator != `0`, s"$x / $y divides by zero")
-      val sign = y.numerator.sign
-      times(x, Frac.fromReduced(y.denominator * sign, y.numerator * sign))
-    def negate(x: Frac[N]) = Frac.fromReduced(-x.numerator, x.denominator)
+    def plus(x: Frac[N], y: Frac[N]) = x + y
+    def minus(x: Frac[N], y: Frac[N]) = x - y
+    def times(x: Frac[N], y: Frac[N]) = x * y
+    def div(x: Frac[N], y: Frac[N]) = x / y
+    def negate(x: Frac[N]) = -x
     def fromInt(x: Int) = Frac(Integral[N].fromInt(x))
     def parseString(str: String) = str match
       case s"$numerator/$denominator" =>
@@ -111,6 +99,27 @@ private object GenericFrac:
 /** A fraction in lowest terms, with a positive denominator. */
 private case class GenericFrac[@specialize(Int, Long) N: Integral] private (numerator: N, denominator: N)
     extends FracOps[N]:
+  def +(rhs: Frac[N]): Frac[N] =
+    val shared = GenericFrac.gcd(denominator, rhs.denominator)
+    val sum = numerator * (rhs.denominator / shared) + rhs.numerator * (denominator / shared)
+    val common = GenericFrac.gcd(sum, shared)
+    new GenericFrac(sum / common, denominator / shared * (rhs.denominator / common))
+
+  def -(rhs: Frac[N]): Frac[N] = this + -rhs
+
+  def *(rhs: Frac[N]): Frac[N] =
+    val (left, right) = (GenericFrac.gcd(numerator, rhs.denominator), GenericFrac.gcd(rhs.numerator, denominator))
+    new GenericFrac(numerator / left * (rhs.numerator / right), denominator / right * (rhs.denominator / left))
+
+  /** @return `this / rhs`
+    * @throws IllegalArgumentException if `rhs` is zero
+    */
+  def /(rhs: Frac[N]): Frac[N] =
+    require(rhs.numerator != `0`, s"$this / $rhs divides by zero")
+    val sign = rhs.numerator.sign
+    this * new GenericFrac(rhs.denominator * sign, rhs.numerator * sign)
+
+  def unary_- : Frac[N] = copy(numerator = -numerator)
 
   override def equals(that: Any): Boolean = that match
     // specialize: [Int]
