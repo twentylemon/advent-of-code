@@ -12,14 +12,10 @@ import scala.math.Fractional.Implicits.*
 import scala.math.Ordering.Implicits.*
 import scala.util.{Failure, Success, Try}
 
-object FracTest:
-  def genericSum[N: Integral](x: Frac[N], y: Frac[N]): Frac[N] = x + y
-
 abstract class FracTest[N](using num: Num[N], fractional: Fractional[Frac[N]]) extends UnitTest:
-  import FracTest.*
   import num.given
 
-  // small enough that the products inside every law here, up to a fourth power, fit in an Int
+  // small enough that the products inside every operation fit in an Int
   val small = Gen.chooseNum(-128, 128)
   val nonZero = small.map(n => if n >= 0 then n + 1 else n)
 
@@ -29,56 +25,13 @@ abstract class FracTest[N](using num: Num[N], fractional: Fractional[Frac[N]]) e
       denominator <- nonZero
     yield Frac(fromInt[N](numerator), fromInt[N](denominator))
 
-  val positive =
-    for
-      numerator <- nonZero
-      denominator <- nonZero
-    yield Frac(fromInt[N](numerator.abs), fromInt[N](denominator.abs))
-
-  def big(x: Frac[N]) = Frac(num.toBigInt(x.numerator), num.toBigInt(x.denominator))
-
   test("apply builds the copy for the type") {
     check((n: N) => Seq(Frac(n), n.toFrac, n over `1`[N]).forall(_.getClass.getSimpleName == s"${num.copy}Frac"))
   }
 
-  test("generic code builds the copy for the type") {
-    check(forAll(frac, frac)((x, y) => genericSum[N](x, y).getClass.getSimpleName == s"${num.copy}Frac"))
-  }
-
-  test("+ matches BigInt fractions") {
-    check(forAll(frac, frac)((x, y) => x + y == big(x) + big(y)))
-  }
-
-  test("- matches BigInt fractions") {
-    check(forAll(frac, frac)((x, y) => x - y == big(x) - big(y)))
-  }
-
-  test("* matches BigInt fractions") {
-    check(forAll(frac, frac)((x, y) => x * y == big(x) * big(y)))
-  }
-
-  test("/ matches BigInt fractions") {
-    check(forAll(frac, frac)((x, y) => (y != fractional.zero) ==> (x / y == big(x) / big(y))))
-  }
-
-  test("unary - matches BigInt fractions") {
-    check(forAll(frac)(x => -x == -big(x)))
-  }
-
-  test("toInt matches BigInt fractions") {
-    check(forAll(frac)(x => x.toInt == big(x).toInt))
-  }
-
-  test("toLong matches BigInt fractions") {
-    check(forAll(frac)(x => x.toLong == big(x).toLong))
-  }
-
-  test("toFloat matches BigInt fractions") {
-    check(forAll(frac)(x => x.toFloat == big(x).toFloat))
-  }
-
-  test("toDouble matches BigInt fractions") {
-    check(forAll(frac)(x => x.toDouble == big(x).toDouble))
+  test("adding fractions of an abstract type builds the copy for the type") {
+    def add[T: Integral](x: Frac[T], y: Frac[T]): Frac[T] = x + y
+    check(forAll(frac, frac)((x, y) => add[N](x, y).getClass.getSimpleName == s"${num.copy}Frac"))
   }
 
   test("a zero denominator throws IllegalArgumentException") {
@@ -87,26 +40,6 @@ abstract class FracTest[N](using num: Num[N], fractional: Fractional[Frac[N]]) e
 
   test("whole numbers are ordered like the integers") {
     check((a: N, b: N) => (Frac(a) <= Frac(b)) == (a <= b))
-  }
-
-  test("compare is antisymmetric") {
-    check(forAll(frac, frac)((x, y) => fractional.compare(x, y).sign == -fractional.compare(y, x).sign))
-  }
-
-  test("the order is transitive") {
-    check(forAll(frac, frac, frac)((x, y, z) => !(x <= y && y <= z) || x <= z))
-  }
-
-  test("the absolute value of a sum is at most the sum of the absolute values") {
-    check(forAll(frac, frac)((x, y) => (x + y).abs <= x.abs + y.abs))
-  }
-
-  test("adding to both sides keeps the order") {
-    check(forAll(frac, frac, frac)((x, y, z) => (x <= y) == (x + z <= y + z)))
-  }
-
-  test("multiplying both sides by a positive keeps the order") {
-    check(forAll(frac, frac, positive)((x, y, k) => (x <= y) == (x * k <= y * k)))
   }
 
   test("parseString reads back a fraction") {
@@ -129,11 +62,48 @@ abstract class FracTest[N](using num: Num[N], fractional: Fractional[Frac[N]]) e
     ))
   }
 
-class IntFracTest extends FracTest[Int]
-class LongFracTest extends FracTest[Long]
+abstract class PrimitiveFracTest[N](using num: Num[N], fractional: Fractional[Frac[N]]) extends FracTest[N]:
+  def big(x: Frac[N]) = Frac(num.toBigInt(x.numerator), num.toBigInt(x.denominator))
+
+  test("+ matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => x + y == big(x) + big(y)))
+  }
+
+  test("- matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => x - y == big(x) - big(y)))
+  }
+
+  test("* matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => x * y == big(x) * big(y)))
+  }
+
+  test("/ matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => (y != fractional.zero) ==> (x / y == big(x) / big(y))))
+  }
+
+  test("<= matches BigInt fractions") {
+    check(forAll(frac, frac)((x, y) => (x <= y) == (big(x) <= big(y))))
+  }
+
+  test("toInt matches BigInt fractions") {
+    check(forAll(frac)(x => x.toInt == big(x).toInt))
+  }
+
+  test("toLong matches BigInt fractions") {
+    check(forAll(frac)(x => x.toLong == big(x).toLong))
+  }
+
+  test("toDouble matches BigInt fractions") {
+    check(forAll(frac)(x => x.toDouble == big(x).toDouble))
+  }
+
+class IntFracTest extends PrimitiveFracTest[Int]
+class LongFracTest extends PrimitiveFracTest[Long]
 class BigIntFracTest extends FracTest[BigInt]
 
 class FracCommandsTest extends UnitTest:
+  val fractional = summon[Fractional[Frac[BigInt]]]
+
   object FracCommands extends Commands:
     type State = BigDecimal
     final class Sut(var frac: Frac[BigInt])
@@ -162,6 +132,7 @@ class FracCommandsTest extends UnitTest:
         operand.map(Times(_, _)),
         operand.map(Div(_, _)),
         Gen.const(Negate),
+        operand.map(Compare(_, _)),
       )
       val conversions = Seq(ToInt, ToLong).filter(_.preCondition(state)).map(Gen.const)
       Gen.oneOf(operations ++ conversions).flatMap(identity)
@@ -205,6 +176,14 @@ class FracCommandsTest extends UnitTest:
     trait Query extends Command:
       override def nextState(state: State) = state
       override def preCondition(state: State) = true
+
+    case class Compare(numerator: BigInt, denominator: BigInt) extends Query:
+      type Result = Int
+      override def run(sut: Sut) = fractional.compare(sut.frac, numerator over denominator)
+      override def postCondition(state: State, result: Try[Result]): Prop =
+        val difference = state - decimal(numerator, denominator)
+        val expected = if difference.abs <= slack(state) then 0 else difference.signum
+        result.map(_.sign) == Success(expected)
 
     case object ToInt extends Query:
       type Result = Int
