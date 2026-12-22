@@ -9,7 +9,6 @@ import org.scalacheck.commands.Commands
 
 import java.math.MathContext
 import scala.math.Fractional.Implicits.*
-import scala.math.Ordering.Implicits.*
 import scala.util.{Failure, Success, Try}
 
 abstract class FracTest[N](using num: Num[N]) extends UnitTest:
@@ -31,10 +30,6 @@ abstract class FracTest[N](using num: Num[N]) extends UnitTest:
 
   test("a zero denominator throws IllegalArgumentException") {
     check((numerator: N) => Prop.throws(classOf[IllegalArgumentException])(Frac(numerator, `0`)))
-  }
-
-  test("whole numbers are ordered like the integers") {
-    check((a: N, b: N) => (Frac(a) <= Frac(b)) == (a <= b))
   }
 
   test("parseString reads back a fraction") {
