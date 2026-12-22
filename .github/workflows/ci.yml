@@ -37,7 +37,11 @@ jobs:
     - uses: sliteteam/github-action-git-crypt-unlock@1.3.0
       env:
         GIT_CRYPT_KEY: ${{ secrets.GIT_CRYPT_KEY }}
-    - run: sbt -v "test org.lemon.advent.${{ matrix.package }}.*"
+    - run: |
+        if [[ $ONLY_PACKAGE == year* ]]; then
+          order='set Test / definedTests := Def.uncached((Test / definedTests).value.sortBy(_.name).reverse);'
+        fi
+        sbt -v "$order test org.lemon.advent.$ONLY_PACKAGE.*"
       env:
         ONLY_PACKAGE: ${{ matrix.package }}
 
