@@ -21,6 +21,12 @@ class Rewriter(templates: Templates, template: GenericTemplate, primitive: Primi
       val clause = alias.paramClauseGroups.head.tparamClause
       Patch(clause.pos.start, alias.decltpe.pos.start, "") +: (patches(alias.decltpe) ++ patches(alias.body))
 
+    // `given [N: Integral]: T with` becomes `given T with`
+    case instance: Defn.Given
+        if instance.paramClauseGroups.headOption.exists(g => declaresOnly(g.tparamClause, param)) =>
+      val clause = instance.paramClauseGroups.head.tparamClause
+      Patch(clause.pos.start, instance.templ.pos.start, "") +: patches(instance.templ)
+
     case clause: Type.ParamClause if declaresOnly(clause, param) => Seq(replace(clause, ""))
 
     case Term.ApplyType.After_4_6_0(Term.Name(method), targs)

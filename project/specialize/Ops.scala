@@ -107,7 +107,11 @@ class Ops(templates: Templates, template: GenericTemplate):
 
   private def implicits: Seq[String] = template.implicits.collect {
     case alias: Defn.GivenAlias if alias.paramClauseGroups.isEmpty => "  " + alias.pos.text
-    case alias: Defn.GivenAlias => boundOf(alias).fold(unboundedGiven(alias))(dispatchingGiven(alias, _))
+    case alias: Defn.GivenAlias => boundOf(alias).fold(unboundedGiven(alias))(dispatchingGiven(alias.decltpe, _))
+    case instance: Defn.Given =>
+      val tpe = instance.templ.inits.head.tpe
+      val unbounded = s"${template.file}: Generic$name's given ${tpe.syntax} needs a bound on $param"
+      boundOf(instance).fold(sys.error(unbounded))(dispatchingGiven(tpe, _))
     case group: Defn.ExtensionGroup => inlineExtension(group)
   }
 
@@ -118,13 +122,14 @@ class Ops(templates: Templates, template: GenericTemplate):
     *     ${dispatch}
     * }}}
     */
-  private def dispatchingGiven(alias: Defn.GivenAlias, bound: String): String =
-    val result = templates.retyped(alias.decltpe, param) { tpe =>
-      require(tpe == name, s"${template.file}: Generic$name's given ${alias.decltpe.syntax} converts to or from $tpe")
+  private def dispatchingGiven(instance: Type, bound: String): String =
+    val result = templates.retyped(instance, param) { tpe =>
+      require(tpe == name, s"${template.file}: Generic$name's given ${instance.syntax} converts to or from $tpe")
       "A"
     }
-    val copies = template.copies.map(copy => copy.primitive -> s"${copy.name}.${givenName(alias, copy.primitive.name)}")
-    val onTemplate = s"Generic$name.${givenName(alias, param)}[$param]"
+    val copies =
+      template.copies.map(copy => copy.primitive -> s"${copy.name}.${givenName(instance, copy.primitive.name)}")
+    val onTemplate = s"Generic$name.${givenName(instance, param)}[$param]"
     val body = Dispatch("instance", result, param, Some(bound), onTemplate).lines(copies).map("    " + _)
     val signature = s"[$param: $bound, A <: ${name}Ops[$param]](using A =:= $name[$param]): $result"
     (s"  inline given $signature =" +: body).mkString("\n")
@@ -132,12 +137,12 @@ class Ops(templates: Templates, template: GenericTemplate):
   /** The name that the compiler gives an anonymous given, with the type `n` for `N`: `given_Conversion_Int_Int_Point` for
     * `Conversion[(N, N), Point[N]]` and `Int`.
     */
-  private def givenName(alias: Defn.GivenAlias, n: String): String =
+  private def givenName(instance: Type, n: String): String =
     def names(tpe: Type): Seq[String] = tpe match
       case Type.Tuple(types) => types.flatMap(names)
       case applied: Type.Apply => names(applied.tpe)
       case tpe => Seq(if tpe.syntax == param then n else tpe.syntax)
-    val types = alias.decltpe match
+    val types = instance match
       case applied: Type.Apply => names(applied.tpe) ++ applied.argClause.values.flatMap(names)
       case tpe => names(tpe)
     s"given_${types.mkString("_")}"

@@ -194,12 +194,14 @@ def isOnly(clause: Type.ArgClause, param: String): Boolean = clause.values match
   case Seq(name: Type.Name) => name.value == param
   case _ => false
 
-def isImplicit(stat: Stat): Boolean = stat.is[Defn.GivenAlias] || stat.is[Defn.ExtensionGroup]
+def isImplicit(stat: Stat): Boolean =
+  stat.is[Defn.GivenAlias] || stat.is[Defn.Given] || stat.is[Defn.ExtensionGroup]
 
 /** The bound on `N` in a given or an extension, such as `Integral` in `given [N: Integral]: Ordering[Point[N]]`. */
 def boundOf(stat: Stat): Option[String] =
   val groups = stat match
     case alias: Defn.GivenAlias => alias.paramClauseGroups
+    case instance: Defn.Given => instance.paramClauseGroups
     case group: Defn.ExtensionGroup => group.paramClauseGroup.toSeq
     case _ => Seq.empty
   groups.flatMap(_.tparamClause.values).flatMap(boundOf).headOption

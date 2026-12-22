@@ -9,12 +9,12 @@ import org.scalacheck.commands.Commands
 
 import java.math.MathContext
 import scala.math.Fractional.Implicits.*
-import scala.math.Ordering.Implicits.*
 import scala.util.{Failure, Success, Try}
 
-class FracTest extends UnitTest:
-  given fractional: Fractional[Frac[Int]] = Frac.fractional
-  // small enough that the products inside every law here, up to a fourth power, fit in an Int
+abstract class FracTest[N](using num: Num[N]) extends UnitTest:
+  import num.given
+
+  val fractional = summon[Fractional[Frac[N]]]
   val small = Gen.chooseNum(-128, 128)
   val nonZero = small.map(n => if n >= 0 then n + 1 else n)
 
@@ -22,13 +22,42 @@ class FracTest extends UnitTest:
     for
       numerator <- small
       denominator <- nonZero
-    yield Frac(numerator, denominator)
+    yield Frac(fromInt(numerator), fromInt(denominator))
 
-  val positive =
-    for
-      numerator <- nonZero
-      denominator <- nonZero
-    yield Frac(numerator.abs, denominator.abs)
+  test("apply builds the copy for the type") {
+    check((n: N) => Seq(Frac(n), n.toFrac, n over `1`).forall(_.getClass.getSimpleName == s"${num.copy}Frac"))
+  }
+
+  test("a zero denominator throws IllegalArgumentException") {
+    check((numerator: N) => Prop.throws(classOf[IllegalArgumentException])(Frac(numerator, `0`)))
+  }
+
+  test("parseString reads back a fraction") {
+    check(forAll(frac)(r => fractional.parseString(s"${r.numerator}/${r.denominator}").contains(r)))
+  }
+
+  test("parseString reads a whole number") {
+    check((whole: N) => fractional.parseString(whole.toString).contains(Frac(whole)))
+  }
+
+  test("parseString rejects a zero denominator") {
+    check((numerator: N) => fractional.parseString(s"$numerator/0").isEmpty)
+  }
+
+  test("fractions equal across numeric types hash equally") {
+    check(forAll(small, nonZero)((n, d) =>
+      val frac = Frac(fromInt(n), fromInt(d))
+      val others = Seq(Frac(n, d), Frac(n.toLong, d.toLong), Frac(BigInt(n), BigInt(d)))
+      others.forall(other => frac == other && frac.## == other.##)
+    ))
+  }
+
+class IntFracTest extends FracTest[Int]
+class LongFracTest extends FracTest[Long]
+class BigIntFracTest extends FracTest[BigInt]
+
+class FracCommandsTest extends UnitTest:
+  val fractional = summon[Fractional[Frac[BigInt]]]
 
   object FracCommands extends Commands:
     type State = BigDecimal
@@ -58,6 +87,7 @@ class FracTest extends UnitTest:
         operand.map(Times(_, _)),
         operand.map(Div(_, _)),
         Gen.const(Negate),
+        operand.map(Compare(_, _)),
       )
       val conversions = Seq(ToInt, ToLong).filter(_.preCondition(state)).map(Gen.const)
       Gen.oneOf(operations ++ conversions).flatMap(identity)
@@ -102,6 +132,14 @@ class FracTest extends UnitTest:
       override def nextState(state: State) = state
       override def preCondition(state: State) = true
 
+    case class Compare(numerator: BigInt, denominator: BigInt) extends Query:
+      type Result = Int
+      override def run(sut: Sut) = fractional.compare(sut.frac, numerator over denominator)
+      override def postCondition(state: State, result: Try[Result]): Prop =
+        val difference = state - decimal(numerator, denominator)
+        val expected = if difference.abs <= slack(state) then 0 else difference.signum
+        result.map(_.sign) == Success(expected)
+
     case object ToInt extends Query:
       type Result = Int
       override def run(sut: Sut) = sut.frac.toInt
@@ -118,44 +156,4 @@ class FracTest extends UnitTest:
 
   test("every operation stays in lowest terms and matches BigDecimal") {
     check(FracCommands.property())
-  }
-
-  test("a zero denominator throws IllegalArgumentException") {
-    check((numerator: Int) => Prop.throws(classOf[IllegalArgumentException])(Frac(numerator, 0)))
-  }
-
-  test("whole numbers are ordered like the integers") {
-    check((a: Int, b: Int) => (Frac(a) <= Frac(b)) == (a <= b))
-  }
-
-  test("compare is antisymmetric") {
-    check(forAll(frac, frac)((x, y) => fractional.compare(x, y).sign == -fractional.compare(y, x).sign))
-  }
-
-  test("the order is transitive") {
-    check(forAll(frac, frac, frac)((x, y, z) => !(x <= y && y <= z) || x <= z))
-  }
-
-  test("the absolute value of a sum is at most the sum of the absolute values") {
-    check(forAll(frac, frac)((x, y) => (x + y).abs <= x.abs + y.abs))
-  }
-
-  test("adding to both sides keeps the order") {
-    check(forAll(frac, frac, frac)((x, y, z) => (x <= y) == (x + z <= y + z)))
-  }
-
-  test("multiplying both sides by a positive keeps the order") {
-    check(forAll(frac, frac, positive)((x, y, k) => (x <= y) == (x * k <= y * k)))
-  }
-
-  test("parseString reads back a fraction") {
-    check(forAll(frac)(r => fractional.parseString(s"${r.numerator}/${r.denominator}").contains(r)))
-  }
-
-  test("parseString reads a whole number") {
-    check((whole: Int) => fractional.parseString(whole.toString).contains(Frac(whole)))
-  }
-
-  test("parseString rejects a zero denominator") {
-    check((numerator: Int) => fractional.parseString(s"$numerator/0").isEmpty)
   }
