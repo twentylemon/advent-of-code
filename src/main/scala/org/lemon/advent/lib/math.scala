@@ -75,6 +75,8 @@ private object GenericFrac:
 
   def apply[N: Integral](whole: N): Frac[N] = Frac.fromReduced(whole, `1`)
 
+  given [N: Integral]: Ordering[Frac[N]] = summon[Fractional[Frac[N]]]
+
   given [N: Integral]: Fractional[Frac[N]] with
     def plus(x: Frac[N], y: Frac[N]) =
       val shared = gcd(x.denominator, y.denominator)
