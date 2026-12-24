@@ -16,6 +16,9 @@ private object Day23:
   def dl(c: Coord) = c.down.left
   def dr(c: Coord) = c.down.right
 
+  val checks =
+    Seq(Check(Seq(u, ur, ul), u), Check(Seq(d, dr, dl), d), Check(Seq(l, ul, dl), l), Check(Seq(r, ur, dr), r))
+
   def parse(input: String): Set[Coord] =
     Coord.gridToMap(input).keysOf('#')
 
@@ -24,20 +27,18 @@ private object Day23:
       Option.unless(check.conditions.exists(f => elves(f(elf))))(check.move(elf))
 
     val shouldChill = !elf.surrounding.exists(elves)
-    val checks =
-      Seq(Check(Seq(u, ur, ul), u), Check(Seq(d, dr, dl), d), Check(Seq(l, ul, dl), l), Check(Seq(r, ur, dr), r))
     val check = Iterator.continually(checks).flatten.drop(round % checks.size)
     if shouldChill then None
     else check.take(checks.size).flatMap(move).nextOption()
 
   def simulate(elves: Set[Coord]) =
     Iterator.unfold((elves, 0))((elfyLads, round) =>
-      val candidates = elfyLads.map(elf => elf -> candidate(elf, round, elfyLads)).toMap
+      val candidates = elfyLads.iterator.flatMap(elf => candidate(elf, round, elfyLads).map(elf -> _)).toMap
       val counts = candidates.values.frequencies
-      val valid = candidates.filter((elf, cand) => cand.isDefined && counts(cand) == 1)
+      val valid = candidates.filter((_, cand) => counts(cand) == 1)
       if valid.isEmpty then None
       else
-        val afterMove = elfyLads -- valid.keySet ++ valid.values.flatten.toSet
+        val afterMove = elfyLads -- valid.keySet ++ valid.values
         Some(afterMove, (afterMove, round + 1))
     )
 
