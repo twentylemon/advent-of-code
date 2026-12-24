@@ -16,11 +16,11 @@ private object Day23:
   def dl(c: Coord) = c.down.left
   def dr(c: Coord) = c.down.right
 
-  val checks =
-    Seq(Check(Seq(u, ur, ul), u), Check(Seq(d, dr, dl), d), Check(Seq(l, ul, dl), l), Check(Seq(r, ur, dr), r))
-
   def parse(input: String): Set[Coord] =
     Coord.gridToMap(input).keysOf('#')
+
+  val checks =
+    Seq(Check(Seq(u, ur, ul), u), Check(Seq(d, dr, dl), d), Check(Seq(l, ul, dl), l), Check(Seq(r, ur, dr), r))
 
   def candidate(elf: Coord, round: Int, elves: Set[Coord]) =
     def move(check: Check) =
