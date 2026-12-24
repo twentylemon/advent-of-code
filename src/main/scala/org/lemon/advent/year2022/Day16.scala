@@ -19,18 +19,22 @@ private object Day16:
     val start = flowValves.size
 
     val adjacency = (id: String) => valveByName(id).tunnels
-    val targets = (flowValves.map(_.id) :+ startValve).map(from =>
+    val sources = flowValves.map(_.id) :+ startValve
+    val targets = sources.map(from =>
       val distances = distanceFrom(adjacency, from)
-      for (valve, idx) <- flowValves.zipWithIndex; distance <- distances.get(valve.id)
-      yield (idx, distance, valve.rate)
+      for
+        (target, idx) <- flowValves.zipWithIndex
+        distance <- distances.get(target.id)
+      yield (target, idx, distance)
     ).toIndexedSeq
 
     lazy val compute: (Int, Int, BitSet, Int) => Int = memoize { (valve, timeLeft, openValves, turnsLeft) =>
       val best = targets(valve).iterator
-        .filter((idx, distance, _) => !openValves(idx) && distance + 1 < timeLeft)
-        .map((idx, distance, rate) =>
-          val remaining = timeLeft - distance - 1
-          remaining * rate + compute(idx, remaining, openValves + idx, turnsLeft)
+        .filterNot((_, idx, _) => openValves(idx))
+        .filter((_, _, d) => d + 1 < timeLeft)
+        .map((target, idx, d) =>
+          val remaining = timeLeft - d - 1
+          remaining * target.rate + compute(idx, remaining, openValves + idx, turnsLeft)
         )
         .maxOption
         .getOrElse(0)
