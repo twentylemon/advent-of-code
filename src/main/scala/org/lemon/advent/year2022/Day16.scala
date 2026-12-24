@@ -16,14 +16,13 @@ private object Day16:
   def maxFlow(startValve: String, timeLimit: Int, turnsRemaining: Int, allValves: Seq[Valve]): Int =
     val valveByName = allValves.map(v => v.id -> v).toMap
     val flowValves = allValves.filter(_.rate > 0)
-    val start = flowValves.size
 
     val adjacency = (id: String) => valveByName(id).tunnels
-    val sources = flowValves.map(_.id) :+ startValve
+    val sources = startValve +: flowValves.map(_.id)
     val targets = sources.map(from =>
       val distances = distanceFrom(adjacency, from)
       for
-        (target, idx) <- flowValves.zipWithIndex
+        (target, idx) <- flowValves.zip(1 to flowValves.size)
         distance <- distances.get(target.id)
       yield (target, idx, distance)
     ).toIndexedSeq
@@ -40,11 +39,11 @@ private object Day16:
         .getOrElse(0)
 
       // elebro takes over
-      if turnsLeft > 0 then best.max(compute(start, timeLimit, openValves, turnsLeft - 1))
+      if turnsLeft > 0 then best.max(compute(0, timeLimit, openValves, turnsLeft - 1))
       else best
     }
 
-    compute(start, timeLimit, BitSet.empty, turnsRemaining)
+    compute(0, timeLimit, BitSet.empty, turnsRemaining)
 
   def part1(input: String): Int =
     val allValves = input.linesIterator.map(parseValve).toSeq
