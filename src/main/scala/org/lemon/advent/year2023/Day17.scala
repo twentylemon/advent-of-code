@@ -7,7 +7,7 @@ private object Day17:
 
   def parse(input: String) = input.linesIterator
     .map(_.toSeq.map(_.asDigit))
-    .toSeq
+    .toIndexedSeq
 
   def solve(grid: Seq[Seq[Int]], minForward: Int, maxForward: Int) =
     val end = Area(grid).bottomRight
