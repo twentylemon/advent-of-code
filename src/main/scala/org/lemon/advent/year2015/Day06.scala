@@ -3,6 +3,8 @@ package org.lemon.advent.year2015
 import org.lemon.advent.lib.*
 import org.lemon.advent.lib.geometry.*
 
+import scala.collection.immutable.BitSet
+
 private object Day06:
 
   enum Op:
@@ -32,26 +34,26 @@ private object Day06:
   def affected(cells: Seq[Area], area: Area) =
     val lo = cells.search(area).insertionPoint
     val hi = cells.search(Area(area.right + 1, area.right + 1, 0, 0)).insertionPoint
-    cells.slice(lo, hi).filter(_.intersects(area))
+    (lo until hi).filter(cells(_).intersects(area))
 
   def part1(input: String) =
     val ops = parse(input)
     val cells = compress(ops.map(_._2))
-    ops.foldLeft(Set.empty[Area]) { case (acc, (op, area)) =>
-      val affects = affected(cells, area).toSet
+    ops.foldLeft(BitSet.empty) { case (acc, (op, area)) =>
+      val affects = affected(cells, area).to(BitSet)
       op match
-        case TurnOn => acc ++ affects
-        case TurnOff => acc -- affects
-        case Toggle => (acc -- affects) ++ (affects -- acc)
+        case TurnOn => acc | affects
+        case TurnOff => acc &~ affects
+        case Toggle => acc ^ affects
     }
       .view
-      .map(_.size)
+      .map(cells(_).size)
       .sum
 
   def part2(input: String) =
     val ops = parse(input)
     val cells = compress(ops.map(_._2))
-    val init = cells.map(_ -> 0).toMap
+    val init = Vector.fill(cells.size)(0)
     def brightness(op: Op) = op match
       case TurnOn => 1
       case TurnOff => -1
@@ -59,8 +61,9 @@ private object Day06:
 
     ops.foldLeft(init) { case (acc, (op, area)) =>
       affected(cells, area).foldLeft(acc)((acc, cell) =>
-        acc.updatedWith(cell)(_.map(b => (b + brightness(op)) `max` 0))
+        acc.updated(cell, (acc(cell) + brightness(op)) `max` 0)
       )
     }
-      .map((cell, bright) => bright * cell.size)
+      .zip(cells)
+      .map((bright, cell) => bright * cell.size)
       .sum
