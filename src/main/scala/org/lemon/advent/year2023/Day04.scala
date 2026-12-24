@@ -32,5 +32,5 @@ private object Day04:
     if winnings.isEmpty then 0 else winnings.size + winMe(pool, winnings, depth + 1)
 
   def part2(input: String) =
-    val cards = parse(input).toSeq
+    val cards = parse(input).toIndexedSeq
     winMe(cards, cards) + cards.length
