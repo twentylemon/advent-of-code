@@ -16,35 +16,31 @@ private object Day16:
   def maxFlow(startValve: String, timeLimit: Int, turnsRemaining: Int, allValves: Seq[Valve]): Int =
     val valveByName = allValves.map(v => v.id -> v).toMap
     val flowValves = allValves.filter(_.rate > 0)
-    val flowValveIndex = flowValves.zipWithIndex.toMap
+    val start = flowValves.size
 
     val adjacency = (id: String) => valveByName(id).tunnels
-    val sources = startValve +: flowValves.map(_.id)
-    val distances = (for
-      from <- sources
-      (to, distance) <- distanceFrom(adjacency, from)
-    yield (from, to) -> distance).toMap
+    val targets = (flowValves.map(_.id) :+ startValve).map(from =>
+      val distances = distanceFrom(adjacency, from)
+      for (valve, idx) <- flowValves.zipWithIndex; distance <- distances.get(valve.id)
+      yield (idx, distance, valve.rate)
+    ).toIndexedSeq
 
-    lazy val compute: (String, Int, BitSet, Int) => Int = memoize { (valve, timeLeft, openValves, turnsLeft) =>
-      val best = flowValveIndex
-        .filterNot((_, idx) => openValves(idx))
-        .flatMap((target, idx) =>
-          distances.get((valve, target.id))
-            .filter(d => d + 1 < timeLeft)
-            .map(d =>
-              val remaining = timeLeft - d - 1
-              remaining * target.rate + compute(target.id, remaining, openValves + idx, turnsLeft)
-            )
+    lazy val compute: (Int, Int, BitSet, Int) => Int = memoize { (valve, timeLeft, openValves, turnsLeft) =>
+      val best = targets(valve).iterator
+        .filter((idx, distance, _) => !openValves(idx) && distance + 1 < timeLeft)
+        .map((idx, distance, rate) =>
+          val remaining = timeLeft - distance - 1
+          remaining * rate + compute(idx, remaining, openValves + idx, turnsLeft)
         )
         .maxOption
         .getOrElse(0)
 
       // elebro takes over
-      if turnsLeft > 0 then best.max(compute(startValve, timeLimit, openValves, turnsLeft - 1))
+      if turnsLeft > 0 then best.max(compute(start, timeLimit, openValves, turnsLeft - 1))
       else best
     }
 
-    compute(startValve, timeLimit, BitSet.empty, turnsRemaining)
+    compute(start, timeLimit, BitSet.empty, turnsRemaining)
 
   def part1(input: String): Int =
     val allValves = input.linesIterator.map(parseValve).toSeq
